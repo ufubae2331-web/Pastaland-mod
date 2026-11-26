@@ -72,9 +72,9 @@ El modo elegido se guarda y se mantiene aunque el servidor se reinicie.
 
 ![Mobs con gorro de Navidad y Creepers-Krampus](docs/gorros.jpg)
 
-| Krampus |
-|---|
-| ![El Creeper vestido de Krampus](docs/krampus.jpg) |
+| Krampus | Bruja navideña |
+|---|---|
+| ![El Creeper vestido de Krampus](docs/krampus.jpg) | ![La bruja con su sombrero navideño](docs/bruja.jpg) |
 
 Mientras dura el evento:
 
@@ -82,6 +82,8 @@ Mientras dura el evento:
   Nether… El gorro sigue la cabeza del mob al andar y al girarse. En las crías es más pequeño.
 - **El Creeper va vestido de Krampus**: pelaje oscuro, ojos rojos, colmillos, lengua larga, una
   cadena alrededor del cuerpo y cuernos curvados. Explota igual que siempre.
+- **La bruja no lleva gorro encima**: su propio sombrero de punta se vuelve navideño (rojo, con
+  ala de piel blanca, ramita de acebo y pompón) y su túnica lleva ribete blanco y fajín verde.
 - Sin gorro: el Ender Dragon, el Wither, los Ghasts, el Gigante y Papá Noel (que ya lleva el suyo).
 - El gorro se oculta si el mob se vuelve invisible o se tumba a dormir.
 
@@ -200,7 +202,7 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
   luz, la gamerule de altura de nieve y dónde puede ir la nieve.
 - El Nether y el End no se modifican.
 - La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`;
-  el gorro, los cuernos y el Krampus se generan con `tools/generar_gorros_krampus.py`.
+  el gorro, los cuernos, el Krampus y la bruja se generan con `tools/generar_gorros_krampus.py`.
   El paquete se empaqueta de forma reproducible: el mismo contenido siempre da el mismo SHA-1.
 
 ## Compilar

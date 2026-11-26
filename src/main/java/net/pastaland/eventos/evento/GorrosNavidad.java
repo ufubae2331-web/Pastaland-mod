@@ -72,7 +72,6 @@ public final class GorrosNavidad {
             AJUSTES.put(t, Ajuste.gorro(1.98F, 0F, 0F, 0.62F));
         }
         AJUSTES.put(EntityType.WITHER_SKELETON, Ajuste.gorro(2.42F, 0F, 0F, 0.72F));
-        AJUSTES.put(EntityType.WITCH, Ajuste.gorro(2.45F, 0F, 0F, 0.6F));
         AJUSTES.put(EntityType.ENDERMAN, Ajuste.gorro(2.92F, 0F, 0F, 0.62F));
         AJUSTES.put(EntityType.IRON_GOLEM, Ajuste.gorro(2.72F, 0F, 0.05F, 0.66F));
         AJUSTES.put(EntityType.SNOW_GOLEM, Ajuste.gorro(1.88F, 0F, 0F, 0.7F));
@@ -116,9 +115,10 @@ public final class GorrosNavidad {
         AJUSTES.put(EntityType.STRIDER, Ajuste.gorro(1.72F, 0F, 0F, 0.75F));
         AJUSTES.put(EntityType.WARDEN, Ajuste.gorro(2.95F, 0F, 0.1F, 1.0F));
 
-        // Sin gorro: jefes, gigantes y Papá Noel (que ya lleva el suyo).
+        // Sin gorro: jefes, gigantes, Papá Noel (que ya lleva el suyo) y la bruja (su propio sombrero
+        // se vuelve navideño con el paquete de recursos; un gorro encima del otro quedaba raro).
         EXCLUIDOS.addAll(List.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.GHAST, EntityType.HAPPY_GHAST,
-                EntityType.GIANT, EntityType.WANDERING_TRADER));
+                EntityType.GIANT, EntityType.WANDERING_TRADER, EntityType.WITCH));
     }
 
     private static final ItemStack ITEM_GORRO = crearItem(MODELO_GORRO);

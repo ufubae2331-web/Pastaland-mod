@@ -176,4 +176,85 @@ rect(px, *pat["abajo"], PEZUNA, 4)
 tex = RAIZ / "minecraft/textures/entity/creeper/creeper.png"
 tex.parent.mkdir(parents=True, exist_ok=True)
 img.save(tex)
-print("Recursos de gorros y Krampus generados en", RAIZ)
+# ---------------------------------------------------------------- Bruja navideña (64x128)
+# Su propio sombrero de punta pasa a ser un gorro de Navidad (así no lleva un gorro encima del otro).
+PIEL_B, PIEL_B_OSC = (196, 184, 160), (170, 156, 134)
+OJO_B, VERRUGA = (120, 70, 140), (88, 110, 60)
+NARIZ = (150, 100, 70)
+MORADO, MORADO_OSC = (74, 26, 104), (52, 16, 76)
+VERDE, VERDE_OSC = (34, 110, 52), (20, 76, 34)
+MARRON = (78, 58, 40)
+BAYA = (220, 30, 40)
+ORO = (236, 190, 60)
+
+img = Image.new("RGBA", (64, 128), (0, 0, 0, 0))
+px = img.load()
+
+cab = caja(0, 0, 8, 10, 8)
+rect(px, *cab["arriba"], MARRON, 6)
+rect(px, *cab["abajo"], PIEL_B_OSC, 5)
+for (x0, y0, x1, y1) in (cab["der"], cab["frente"], cab["izq"], cab["atras"]):
+    rect(px, x0, y0, x1, y1, PIEL_B, 5)
+    rect(px, x0, y0, x1, y0 + 2, MARRON, 6)          # pelo bajo el sombrero
+for k in ("der", "izq", "atras"):                    # melena
+    x0, y0, x1, y1 = cab[k]
+    rect(px, x0, y0 + 2, x1, y0 + 7, MARRON, 8)
+x0, y0, x1, y1 = cab["frente"]                       # cara
+rect(px, x0 + 1, y0 + 4, x0 + 3, y0 + 5, (250, 250, 250), 2)
+rect(px, x0 + 5, y0 + 4, x0 + 7, y0 + 5, (250, 250, 250), 2)
+px[x0 + 2, y0 + 4] = OJO_B + (255,); px[x0 + 5, y0 + 4] = OJO_B + (255,)
+rect(px, x0 + 1, y0 + 3, x0 + 3, y0 + 4, MARRON, 4)  # cejas
+rect(px, x0 + 5, y0 + 3, x0 + 7, y0 + 4, MARRON, 4)
+rect(px, x0 + 2, y0 + 8, x0 + 6, y0 + 9, (120, 60, 60), 4)  # boca
+rect(px, 0, 0, 4, 2, VERRUGA, 6)                     # verruga (pieza "mole")
+for f in caja(24, 0, 2, 4, 2).values():              # nariz larga
+    rect(px, *f, NARIZ, 6)
+
+for f in caja(16, 20, 8, 12, 6).values():            # cuerpo (bajo la túnica)
+    rect(px, *f, MARRON, 8)
+for f in caja(0, 22, 4, 12, 4).values():             # piernas
+    rect(px, *f, MARRON, 8)
+
+tun = caja(0, 38, 8, 20, 6)                          # túnica morada con ribete de piel y acebo
+rect(px, *tun["arriba"], MORADO, 8)
+rect(px, *tun["abajo"], BLANCO, 4)
+for (x0, y0, x1, y1) in (tun["der"], tun["frente"], tun["izq"], tun["atras"]):
+    rect(px, x0, y0, x1, y1, MORADO, 10)
+    for x in range(x0, x1, 3):
+        rect(px, x, y0 + 2, x + 1, y1 - 3, MORADO_OSC, 6)
+    rect(px, x0, y1 - 3, x1, y1, BLANCO, 5)
+    rect(px, x0, y0 + 7, x1, y0 + 8, VERDE, 6)       # fajín verde
+x0, y0, x1, y1 = tun["frente"]
+rect(px, x0 + 3, y0, x0 + 5, y1 - 3, VERDE_OSC, 6)    # franja central
+rect(px, x0 + 3, y0 + 7, x0 + 5, y0 + 8, ORO, 6)       # broche dorado
+
+for f in caja(44, 22, 4, 8, 4).values():             # brazos y antebrazos
+    rect(px, *f, MORADO, 10)
+for (x0, y0, x1, y1) in [caja(44, 22, 4, 8, 4)[k] for k in ("der", "frente", "izq", "atras")]:
+    rect(px, x0, y1 - 2, x1, y1, BLANCO, 4)
+ant = caja(40, 38, 8, 4, 4)
+for f in ant.values():
+    rect(px, *f, MORADO, 10)
+x0, y0, x1, y1 = ant["frente"]
+rect(px, x0 + 2, y0, x0 + 6, y1, PIEL_B, 5)          # manos
+
+# Sombrero: ala de piel blanca, copa roja con acebo y pompón blanco en la punta.
+for f in caja(0, 64, 10, 2, 10).values():
+    rect(px, *f, BLANCO, 6)
+copa = caja(0, 76, 7, 4, 7)
+for f in copa.values():
+    rect(px, *f, ROJO, 10)
+for (x0, y0, x1, y1) in (copa["der"], copa["frente"], copa["izq"], copa["atras"]):
+    rect(px, x0, y1 - 1, x1, y1, ROJO_OSC, 5)
+x0, y0, x1, y1 = copa["frente"]                      # ramita de acebo
+for (dx, dy, c) in ((1, 1, VERDE), (2, 2, VERDE_OSC), (3, 1, VERDE), (2, 1, BAYA), (4, 2, VERDE_OSC)):
+    px[x0 + dx, y0 + dy] = c + (255,)
+for f in caja(0, 87, 4, 4, 4).values():
+    rect(px, *f, ROJO, 10)
+for f in caja(0, 95, 1, 2, 1).values():
+    rect(px, *f, BLANCO, 3)
+
+tex = RAIZ / "minecraft/textures/entity/witch.png"
+img.save(tex)
+
+print("Recursos de gorros, Krampus y bruja generados en", RAIZ)
