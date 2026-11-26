@@ -234,14 +234,46 @@ con aldeanos, camas o puestos de trabajo cerca). De noche brillan y parpadean. *
 bloque**: son decoración que desaparece al terminar el evento.
 
 ### 🎄 Árbol de Navidad comunitario
-1. El OP se pone en la base de un árbol (por ejemplo, un abeto en el spawn) y usa
-   **`/pastaland arbol aqui`**.
-2. El árbol se llena de bolas de colores y una estrella dorada, y encima aparece un cartel.
-3. Los jugadores **donan con clic derecho en las hojas o el tronco** con un objeto en la mano.
-   **Cuantas más donaciones, más adornos** (y la estrella crece con 20 donaciones).
-4. **En Nochebuena (24 de diciembre, a las 21:00)** reparte todo lo donado, mezclado, entre todos
-   los que han jugado en el evento, más un regalo para cada uno. Quien no esté conectado lo recibe
-   al entrar.
+
+**Poner el árbol**
+1. Elige un árbol con tronco y hojas (natural o construido). Las hojas pueden llegar hasta 6 bloques
+   del tronco.
+2. Ponte pegado al tronco y usa **`/pastaland arbol aqui`** (o el botón "Elegir este árbol" del
+   panel). El mod busca el tronco más cercano; si no lo encuentra, te avisa.
+3. La decoración aparece mientras el evento está activo y hay alguien a menos de 80 bloques. Si
+   alguien pone o rompe hojas, los adornos se recolocan solos.
+
+Funciona también **dentro de la protección del spawn**: los jugadores sin OP donan haciendo clic en
+la parte baja del tronco.
+
+**Donar**
+- Objeto en la mano y **clic derecho en el tronco** (o en las hojas, fuera del spawn).
+- El primer clic **pide confirmación** ("Vas a donar 64× Diamante…"); un segundo clic dona el montón.
+  **Agachado + clic** dona solo 1, sin confirmar.
+- **Con la mano vacía** se abre una ventana con todo lo donado y quién lo donó.
+- El árbol **no acepta** tierra, piedra, roca, arena, grava, carne podrida y otros objetos sin valor
+  (lista `arbolNoAcepta` en la configuración).
+
+**Decoración y metas**
+- Cuantas más donaciones, más bolas de colores y **más regalos al pie del árbol** (hasta 12 cajas).
+- **Metas comunitarias** (se anuncian a todos con un título):
+  - **10 donaciones:** fuegos artificiales sobre el árbol cada anochecer.
+  - **25 donaciones:** nieve dorada alrededor del árbol y una estrella más grande.
+  - **50 donaciones:** cada jugador recibe **un regalo extra** en el reparto.
+- **Villancicos de fondo** cerca del árbol para quien tiene el paquete de recursos.
+
+**La ceremonia del reparto**
+- La lanza el OP **cuando quiera** con **`/pastaland arbol ceremonia`** o con el botón "Ceremonia del
+  árbol ahora" del panel. Así podéis hacerla antes de Navidad, por ejemplo un día que estéis todos.
+- Si nadie la lanza, se hace **sola el 24 de diciembre a las 21:00** (`arbolHoraReparto`). Se puede
+  apagar con el interruptor "Reparto automático en Nochebuena". Si ya se hizo a mano, no se repite.
+- Qué pasa: cuenta atrás de 10 segundos en pantalla, fuegos artificiales, **Papá Noel baja del cielo
+  junto al árbol** (se queda 3 minutos) y se reparte todo.
+- **Reparto justo:** se reparte entre todos los que jugaron durante el evento, pero quien más donó
+  recibe más (hasta 6 veces más turnos), y se intenta que a nadie le toque lo que él mismo donó.
+  Además cada uno recibe un regalo (dos si se cumplió la meta de 50). Quien no esté conectado lo
+  recibe al entrar.
+- Después del reparto el árbol vuelve a cero y se puede seguir donando para otra ceremonia.
 
 ### 🎵 Villancicos
 Cuatro villancicos de dominio público (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls y
@@ -272,7 +304,9 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
 | `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |
 | `/pastaland carrera salida` / `meta` / `empezar` | Carreras de renos. |
-| `/pastaland arbol aqui` / `quitar` / `repartir` | Árbol comunitario. |
+| `/pastaland arbol aqui` / `quitar` | Elige o quita el árbol comunitario (las donaciones se conservan). |
+| `/pastaland arbol ceremonia` | Lanza ahora la ceremonia del reparto. |
+| `/pastaland arbol donaciones` | Muestra lo donado. |
 | `/pastaland rudolph` | Convierte en Rudolph Dorado el caballo que montas o el más cercano. |
 | `/pastaland lista` | Muestra la lista de buenos y malos. |
 
@@ -368,7 +402,10 @@ del comerciante, y no hay gorros ni Krampus.
 | `carreras` | `true` | Carreras de renos. |
 | `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.03` | Rudolph Dorado y su probabilidad. |
 | `lucesNavidad` | `true` | Luces en las vallas de las aldeas. |
-| `arbolComunitario` / `arbolHoraReparto` | `true` / `21` | Árbol comunitario y hora del reparto en Nochebuena. |
+| `arbolComunitario` / `arbolHoraReparto` | `true` / `21` | Árbol comunitario y hora de la ceremonia en Nochebuena. |
+| `arbolRepartoAutomatico` | `true` | Ceremonia automática en Nochebuena si no se hizo antes a mano. |
+| `arbolMusica` | `true` | Villancicos de fondo cerca del árbol. |
+| `arbolNoAcepta` | (lista) | Objetos que el árbol no acepta como donación. |
 | `villancicos` | `true` | Discos de villancicos en los premios. |
 | `cuentaAtrasCielo` | `true` | Cuenta atrás y año nuevo en el cielo. |
 | `fechaPrueba` | `""` | **Solo para probar:** simula otra fecha y hora (`"2026-12-31 23:59"`). Déjalo vacío en el servidor real. |

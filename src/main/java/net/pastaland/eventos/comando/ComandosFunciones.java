@@ -65,8 +65,10 @@ public final class ComandosFunciones {
                             Arbol.borrar();
                             return ok(ctx, "🎄 Árbol comunitario quitado (las donaciones se conservan).");
                         }))
-                        .then(Commands.literal("repartir").executes(ctx -> {
-                            Arbol.repartir(ctx.getSource().getServer());
+                        .then(Commands.literal("ceremonia").executes(ComandosFunciones::ceremonia))
+                        .then(Commands.literal("repartir").executes(ComandosFunciones::ceremonia))
+                        .then(Commands.literal("donaciones").executes(ctx -> {
+                            Arbol.verDonaciones(ctx.getSource().getPlayerOrException());
                             return 1;
                         })))
                 .then(Commands.literal("bolas")
@@ -117,6 +119,12 @@ public final class ComandosFunciones {
                 .then(Commands.literal("ayuda").executes(ComandosFunciones::ayuda))
                 .then(Commands.literal("calendario").executes(ctx ->
                         Calendario.abrirVentana(ctx.getSource().getPlayerOrException()) ? 1 : 0)));
+    }
+
+    private static int ceremonia(CommandContext<CommandSourceStack> ctx) {
+        String error = Arbol.empezarCeremonia(ctx.getSource().getServer());
+        if (error != null) return fallo(ctx, error);
+        return ok(ctx, "🎄 Ceremonia del árbol en marcha. El reparto automático de Nochebuena ya no se hará este año.");
     }
 
     private static int marcarCarrera(CommandContext<CommandSourceStack> ctx, boolean salida) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

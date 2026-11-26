@@ -127,6 +127,19 @@ public final class ConfigEvento {
     public boolean arbolComunitario = true;
     /** Hora (0-23) de Nochebuena a la que el árbol reparte los regalos. */
     public int arbolHoraReparto = 21;
+    /** Si es true, la ceremonia de reparto se hace sola en Nochebuena (si no se hizo antes a mano). */
+    public boolean arbolRepartoAutomatico = true;
+    /** Villancicos de fondo cerca del árbol (solo para quien tiene el paquete de recursos). */
+    public boolean arbolMusica = true;
+    /** Objetos que el árbol no acepta como donación (para que no se llene de cosas sin valor). */
+    public java.util.List<String> arbolNoAcepta = new java.util.ArrayList<>(java.util.List.of(
+            "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:grass_block", "minecraft:cobblestone", "minecraft:stone",
+            "minecraft:cobbled_deepslate", "minecraft:deepslate", "minecraft:netherrack", "minecraft:gravel", "minecraft:sand",
+            "minecraft:red_sand", "minecraft:andesite", "minecraft:diorite", "minecraft:granite", "minecraft:tuff",
+            "minecraft:calcite", "minecraft:cobblestone_slab", "minecraft:rotten_flesh", "minecraft:poisonous_potato",
+            "minecraft:spider_eye", "minecraft:bone", "minecraft:string", "minecraft:wheat_seeds", "minecraft:stick",
+            "minecraft:dead_bush", "minecraft:short_grass", "minecraft:snowball", "minecraft:end_stone", "minecraft:blackstone",
+            "minecraft:basalt", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:mud", "minecraft:clay_ball"));
     /** Villancicos en discos (necesitan el paquete de recursos para oírse). */
     public boolean villancicos = true;
     /** Cuenta atrás dibujada en el cielo en Nochevieja. */
@@ -207,6 +220,7 @@ public final class ConfigEvento {
         nocheKrampusProbabilidad = Math.clamp(nocheKrampusProbabilidad, 0.0, 1.0);
         rudolphDoradoProbabilidad = Math.clamp(rudolphDoradoProbabilidad, 0.0, 1.0);
         arbolHoraReparto = Math.clamp(arbolHoraReparto, 0, 23);
+        if (arbolNoAcepta == null) arbolNoAcepta = new java.util.ArrayList<>();
         maxGorros = Math.clamp(maxGorros, 0, 5000);
         if (paqueteUrl == null) paqueteUrl = "";
         paqueteUrl = paqueteUrl.trim();

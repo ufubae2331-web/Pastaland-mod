@@ -45,6 +45,10 @@ public final class DatosEvento {
     public Posicion arbol = null;
     /** Objetos donados al árbol, guardados como JSON de ItemStack. */
     public List<String> donaciones = new ArrayList<>();
+    /** UUID de quien hizo cada donación (misma posición que en {@link #donaciones}). */
+    public List<String> donantes = new ArrayList<>();
+    /** Nivel de meta comunitaria alcanzado por el árbol (0-3), para anunciar cada nivel una sola vez. */
+    public int nivelArbol = 0;
     public Map<String, Integer> donacionesPorJugador = new HashMap<>();
     public int ultimoRepartoArbol = 0;
     /** Regalos pendientes de entregar (JSON de ItemStack) a jugadores que no estaban conectados. */
@@ -87,6 +91,8 @@ public final class DatosEvento {
         if (malas == null) malas = new HashMap<>();
         if (donaciones == null) donaciones = new ArrayList<>();
         if (donacionesPorJugador == null) donacionesPorJugador = new HashMap<>();
+        if (donantes == null) donantes = new ArrayList<>();
+        while (donantes.size() < donaciones.size()) donantes.add("");
         if (pendientes == null) pendientes = new HashMap<>();
         if (participantes == null) participantes = new HashSet<>();
         if (victoriasCarrera == null) victoriasCarrera = new HashMap<>();

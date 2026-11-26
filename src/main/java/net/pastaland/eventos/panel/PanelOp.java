@@ -71,10 +71,13 @@ public final class PanelOp {
             new Interruptor(Items.GOLDEN_CARROT, "Rudolph Dorado", "Renos especiales muy raros", c -> c.rudolphDorado, (c, v) -> c.rudolphDorado = v),
             new Interruptor(Items.REDSTONE_LAMP, "Luces de Navidad", "Bombillas en las vallas de las aldeas", c -> c.lucesNavidad, (c, v) -> c.lucesNavidad = v),
             new Interruptor(Items.SPRUCE_SAPLING, "Árbol comunitario", "Donaciones y reparto en Nochebuena", c -> c.arbolComunitario, (c, v) -> c.arbolComunitario = v),
+            new Interruptor(Items.BELL, "Reparto automático en Nochebuena", "Ceremonia sola el 24 a la hora configurada", c -> c.arbolRepartoAutomatico, (c, v) -> c.arbolRepartoAutomatico = v),
+            new Interruptor(Items.NOTE_BLOCK, "Música en el árbol", "Villancicos de fondo cerca del árbol", c -> c.arbolMusica, (c, v) -> c.arbolMusica = v),
             new Interruptor(Items.MUSIC_DISC_CAT, "Villancicos", "Discos con villancicos en los premios", c -> c.villancicos, (c, v) -> c.villancicos = v)
     );
 
-    private static final int[] HUECOS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
+    private static final int[] HUECOS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34,
+            37, 38, 39, 40, 41, 42, 43};
 
     private static final List<Accion> ACCIONES = List.of(
             new Accion(Items.SNOWBALL, "Guerra de bolas: empezar / terminar", "Batalla con marcador en pantalla", j -> {
@@ -104,7 +107,10 @@ public final class PanelOp {
                 String error = Arbol.colocar(j);
                 aviso(j, error != null ? error : "🎄 Árbol comunitario elegido.");
             }),
-            new Accion(Items.BUNDLE, "Repartir el árbol ahora", "Reparte lo donado sin esperar a Nochebuena", j -> Arbol.repartir(j.level().getServer())),
+            new Accion(Items.BUNDLE, "Ceremonia del árbol ahora", "Cuenta atrás, Papá Noel y reparto de lo donado", j -> {
+                String error = Arbol.empezarCeremonia(j.level().getServer());
+                if (error != null) aviso(j, error);
+            }),
             new Accion(Items.PAPER, "Ver lista de buenos y malos", "La muestra en el chat", j -> j.sendSystemMessage(BuenosMalos.lista()))
     );
 

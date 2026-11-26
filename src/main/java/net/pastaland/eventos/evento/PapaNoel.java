@@ -205,6 +205,27 @@ public final class PapaNoel {
         return comerciante;
     }
 
+    /**
+     * Hace llegar a Papá Noel bajando del cielo a un punto concreto (ceremonia del árbol). Se queda
+     * {@code minutos} minutos y luego se despide como siempre.
+     */
+    public static WanderingTrader invocarEn(ServerLevel level, BlockPos suelo, float mirando, int minutos) {
+        WanderingTrader comerciante = EntityType.WANDERING_TRADER.create(level, EntitySpawnReason.EVENT);
+        if (comerciante == null) return null;
+        comerciante.snapTo(suelo.getX() + 0.5, suelo.getY() + ALTURA_LLEGADA, suelo.getZ() + 0.5, mirando, 0.0F);
+        comerciante.setWanderTarget(suelo);
+        comerciante.setHomeTo(suelo, 6);
+        convertir(comerciante, level);
+        comerciante.getTags().removeIf(t -> t.startsWith(PREFIJO_SALIDA));
+        comerciante.addTag(PREFIJO_SALIDA + (level.getGameTime() + minutos * 1200L));
+        level.addFreshEntity(comerciante);
+        comerciante.setNoGravity(true);
+        BAJANDO.add(comerciante);
+        particulas(level, ParticleTypes.FIREWORK, comerciante.position(), 30, 0.6, 0.6, 0.6, 0.05);
+        melodia(level, Vec3.atCenterOf(suelo));
+        return comerciante;
+    }
+
     /** Busca un punto de suelo al aire libre, ni agua ni lava, a unos bloques del jugador. */
     private static BlockPos buscarSuelo(ServerLevel level, ServerPlayer jugador) {
         RandomSource random = level.getRandom();
