@@ -83,7 +83,7 @@ public final class PastaLandEventos implements ModInitializer {
         // Clic derecho / izquierdo en regalos y en el árbol (cajas "interaction" invisibles).
         UseEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
             if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j) || golpe != null) return InteractionResult.PASS;
-            if (Duendes.es(entidad)) {
+            if (Duendes.duendeDe(entidad) != null) {
                 if (mano == InteractionHand.MAIN_HAND) Duendes.alInteractuar(j, entidad);
                 return InteractionResult.SUCCESS;
             }

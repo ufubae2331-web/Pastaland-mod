@@ -59,7 +59,11 @@ Ojo:
   de cada jugador se guarda y se devuelve intacto al terminar (también si se desconecta o se cae el
   servidor). Al acabar se vota la mejor obra.
 - **🧝 Duendes de Papá Noel:** aparecen en las aldeas con un encargo distinto cada día. Llevarles lo que
-  piden da 3 puntos buenos y un regalo.
+  piden da 3 puntos buenos y un regalo. Con el paquete de recursos se ven como duendes de verdad: traje
+  verde con cuello rojo, cinturón dorado, piernas a rayas, orejas puntiagudas y gorro verde 3D con
+  cascabel. Sin el paquete se ven como un aldeano pequeño con el nombre "Duende".
+
+  ![Duende](docs/duende.jpg)
 - **🎶 Coro de aldeanos:** por la noche, los aldeanos junto a la campana cantan villancicos con notas
   musicales. No necesita paquete de recursos.
 - **🏆 Premios PastaLand:** al terminar el evento (o cuando el OP quiera), ceremonia con 11 títulos
@@ -249,11 +253,24 @@ al suelo. Hecho con bloques: lo ve todo el mundo.
    puestos, contador de distancia y un regalo para el ganador.
 
 ### ✨ Rudolph Dorado
-- Durante el evento, cada potro que nace o caballo salvaje que aparece tiene un 3 % de ser un
-  **Rudolph Dorado**: nombre dorado, la **velocidad y el salto al máximo posible** y 30 de vida,
-  con la nariz que brilla en rojo y destellos.
-- Nunca se convierte un caballo que ya era de alguien. Los OPs pueden crear uno con
-  **`/pastaland rudolph`** (al caballo que montan o al más cercano).
+
+![Rudolph Dorado con su estela](docs/rudolph-dorado.jpg)
+
+- Durante el evento, cada potro que nace o caballo salvaje que aparece tiene un **10 %** de ser un
+  Rudolph Dorado (nunca se convierte un caballo que ya era de alguien). Los OPs pueden crear uno con
+  **`/pastaland rudolph`**.
+- **Supera los límites de vanilla:**
+
+  | Stat | Rudolph Dorado | Caballo vanilla (máximo) |
+  |---|---|---|
+  | Velocidad | 0,4 (~17 bloques/s) | 0,3375 (~14,5 bloques/s) |
+  | Salto | 1,2 (~7 bloques) | 1,0 (~5,3 bloques) |
+  | Vida | 40 (20 corazones) | 30 (15 corazones) |
+
+- **Aspecto dorado** (con el paquete de recursos): pelaje dorado con destellos, nariz roja, **astas
+  doradas**, aura de destellos y una **estela dorada** al moverse.
+- El pelaje es una "armadura" especial que no se puede quitar en supervivencia (por eso no lleva otra
+  armadura). Da la protección de una armadura de oro. Sin el paquete, el caballo se ve como un reno normal.
 
 ### 💡 Luces de Navidad
 Bombillas de colores sobre las vallas de las aldeas (las que Minecraft considera aldea, es decir,
@@ -439,7 +456,7 @@ del comerciante, y no hay gorros ni Krampus.
 | `buenosMalos` | `true` | Lista de buenos y malos. |
 | `trineo` | `true` | Trineo de Papá Noel cada noche. |
 | `carreras` | `true` | Carreras de renos. |
-| `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.03` | Rudolph Dorado y su probabilidad. |
+| `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.10` | Rudolph Dorado y su probabilidad. |
 | `lucesNavidad` | `true` | Luces en las vallas de las aldeas. |
 | `arbolComunitario` / `arbolHoraReparto` | `true` / `21` | Árbol comunitario y hora de la ceremonia en Nochebuena. |
 | `arbolRepartoAutomatico` | `true` | Ceremonia automática en Nochebuena si no se hizo antes a mano. |

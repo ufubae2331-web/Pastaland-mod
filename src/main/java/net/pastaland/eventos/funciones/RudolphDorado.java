@@ -12,6 +12,18 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.pastaland.eventos.evento.GorrosNavidad;
 import net.pastaland.eventos.PastaLandEventos;
 import net.pastaland.eventos.evento.GestorEvento;
 
@@ -28,6 +40,14 @@ public final class RudolphDorado {
     public static final String ETIQUETA = "pastaland_rudolph";
     private static final String REVISADO = "pastaland_rudolph_revisado";
     private static final DustParticleOptions NARIZ = new DustParticleOptions(0xFF2020, 0.9F);
+    /** ~17 bloques/s (vanilla máx. 14,5). */
+    public static final double VELOCIDAD = 0.4;
+    /** ~7 bloques de salto (vanilla máx. 5,3). */
+    public static final double SALTO = 1.2;
+    /** 20 corazones (vanilla máx. 15). */
+    public static final double VIDA = 40.0;
+    private static final DustParticleOptions ESTELA = new DustParticleOptions(0xFFC832, 1.3F);
+    private static final java.util.Map<Horse, Vec3> ULTIMA_POS = new java.util.WeakHashMap<>();
     private static final Set<Horse> CARGADOS = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private RudolphDorado() {
@@ -50,9 +70,12 @@ public final class RudolphDorado {
         caballo.addTag(ETIQUETA);
         caballo.addTag(REVISADO);
         caballo.setCustomName(Component.literal("Rudolph Dorado").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        fijar(caballo.getAttribute(Attributes.MOVEMENT_SPEED), 0.3375);
-        fijar(caballo.getAttribute(Attributes.JUMP_STRENGTH), 1.0);
-        fijar(caballo.getAttribute(Attributes.MAX_HEALTH), 30.0);
+        // Por encima del máximo de vanilla (0,3375 · 1,0 · 30).
+        fijar(caballo.getAttribute(Attributes.MOVEMENT_SPEED), VELOCIDAD);
+        fijar(caballo.getAttribute(Attributes.JUMP_STRENGTH), SALTO);
+        fijar(caballo.getAttribute(Attributes.MAX_HEALTH), VIDA);
+        ponerPelaje(caballo);
+        GorrosNavidad.refrescar(caballo);
         caballo.setHealth(caballo.getMaxHealth());
         caballo.setPersistenceRequired();
         CARGADOS.add(caballo);
@@ -65,6 +88,48 @@ public final class RudolphDorado {
                 }
             }
         }
+    }
+
+    /**
+     * Pelaje dorado: armadura de caballo con un aspecto propio del paquete de recursos (equipo
+     * "pastaland:rudolph_dorado"), así solo este caballo se ve dorado. Lleva maldición de ligamiento para
+     * que no se pueda quitar en supervivencia. Si el caballo llevaba otra armadura, la suelta.
+     */
+    public static ItemStack pelaje() {
+        ItemStack s = new ItemStack(Items.GOLDEN_HORSE_ARMOR);
+        s.set(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.BODY)
+                .setEquipSound(SoundEvents.HORSE_ARMOR)
+                .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath("pastaland", "rudolph_dorado")))
+                .setAllowedEntities(EntityType.HORSE)
+                .setCanBeSheared(false)
+                .build());
+        s.set(DataComponents.CUSTOM_NAME, Component.literal("Pelaje de Rudolph Dorado").withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
+        s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(etiquetaPelaje()));
+        s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
+        return s;
+    }
+
+    private static net.minecraft.nbt.CompoundTag etiquetaPelaje() {
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putBoolean("pastaland_pelaje_rudolph", true);
+        return t;
+    }
+
+    private static boolean esPelaje(ItemStack s) {
+        var d = s.get(DataComponents.CUSTOM_DATA);
+        return d != null && d.copyTag().getBooleanOr("pastaland_pelaje_rudolph", false);
+    }
+
+    private static void ponerPelaje(Horse caballo) {
+        ItemStack actual = caballo.getItemBySlot(EquipmentSlot.BODY);
+        if (esPelaje(actual)) return;
+        if (!actual.isEmpty() && caballo.level() instanceof ServerLevel level) caballo.spawnAtLocation(level, actual);
+        ItemStack p = pelaje();
+        caballo.level().registryAccess().lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(Enchantments.BINDING_CURSE))
+                .ifPresent(e -> p.enchant(e, 1));
+        caballo.setItemSlot(EquipmentSlot.BODY, p);
+        caballo.setDropChance(EquipmentSlot.BODY, 0F);
     }
 
     private static void fijar(AttributeInstance a, double valor) {
@@ -83,12 +148,23 @@ public final class RudolphDorado {
                 CARGADOS.remove(h);
                 continue;
             }
+            if (tick % 40 == 0 && h.getItemBySlot(EquipmentSlot.BODY).isEmpty()) ponerPelaje(h);
+            // Estela dorada al moverse.
+            Vec3 antes = ULTIMA_POS.put(h, h.position());
+            if (antes != null && antes.distanceToSqr(h.position()) > 0.04) {
+                Vec3 atras = h.position().subtract(h.position().subtract(antes).normalize().scale(0.9));
+                level.sendParticles(ESTELA, atras.x, atras.y + 0.3, atras.z, 6, 0.25, 0.15, 0.25, 0.0);
+                level.sendParticles(ParticleTypes.WAX_ON, atras.x, atras.y + 0.6, atras.z, 2, 0.2, 0.2, 0.2, 0.0);
+                level.sendParticles(ParticleTypes.END_ROD, atras.x, atras.y + 0.4, atras.z, 1, 0.15, 0.1, 0.15, 0.01);
+            }
             float yaw = h.getYHeadRot() * Mth.DEG_TO_RAD;
             float esc = h.getAgeScale();
             Vec3 nariz = h.position().add(-Mth.sin(yaw) * 1.3 * esc, 1.75 * esc, Mth.cos(yaw) * 1.3 * esc);
             level.sendParticles(NARIZ, nariz.x, nariz.y, nariz.z, 2, 0.04, 0.04, 0.04, 0.0);
-            if (tick % 12 == 0) {
-                level.sendParticles(ParticleTypes.WAX_OFF, h.getX(), h.getY() + 1.2 * esc, h.getZ(), 2, 0.5, 0.5, 0.5, 0.0);
+            if (tick % 8 == 0) {
+                // Aura de destellos dorados.
+                level.sendParticles(ParticleTypes.WAX_OFF, h.getX(), h.getY() + 1.2 * esc, h.getZ(), 3, 0.6, 0.6, 0.6, 0.0);
+                level.sendParticles(ParticleTypes.END_ROD, h.getX(), h.getY() + 1.0 * esc, h.getZ(), 1, 0.7, 0.5, 0.7, 0.005);
             }
         }
     }

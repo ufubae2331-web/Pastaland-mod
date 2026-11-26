@@ -44,7 +44,8 @@ public final class GorrosNavidad {
     public enum Adorno {
         GORRO("gorro_navidad"),
         CUERNOS_KRAMPUS("cuernos_krampus"),
-        ASTAS_RENO("astas_reno");
+        ASTAS_RENO("astas_reno"),
+        ASTAS_DORADAS("astas_doradas");
 
         final ItemStack item;
 
@@ -217,7 +218,8 @@ public final class GorrosNavidad {
     }
 
     private static boolean admite(Mob mob) {
-        return mob.isAlive() && !EXCLUIDOS.contains(mob.getType()) && !PapaNoel.es(mob);
+        return mob.isAlive() && !EXCLUIDOS.contains(mob.getType()) && !PapaNoel.es(mob)
+                && !net.pastaland.eventos.funciones.Duendes.es(mob);
     }
 
     private static Ajuste ajuste(Mob mob) {
@@ -238,7 +240,9 @@ public final class GorrosNavidad {
 
         Display.ItemDisplay gorro = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
         gorro.addTag(ETIQUETA);
-        gorro.setItemStack(a.adorno().item);
+        Adorno adorno = a.adorno() == Adorno.ASTAS_RENO && mob.getTags().contains(net.pastaland.eventos.funciones.RudolphDorado.ETIQUETA)
+                ? Adorno.ASTAS_DORADAS : a.adorno();
+        gorro.setItemStack(adorno.item);
         gorro.setItemTransform(ItemDisplayContext.NONE);
         // El modelo está centrado en el origen; se sube medio modelo para que el borde apoye en la cabeza.
         Quaternionf inclinacion = new Quaternionf().rotationZ(a.adorno() == Adorno.GORRO ? (float) Math.toRadians(-8) : 0F);
@@ -301,6 +305,11 @@ public final class GorrosNavidad {
             VIVOS.remove(gorro);
             gorro.discard();
         }
+    }
+
+    /** Rehace el adorno de un mob (por ejemplo, al convertirse en Rudolph Dorado). */
+    public static void refrescar(Mob mob) {
+        quitar(mob);
     }
 
     public static void quitarTodos() {

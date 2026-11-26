@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.pastaland.eventos.evento.GorrosNavidad;
+import net.pastaland.eventos.funciones.Duendes;
 import net.pastaland.eventos.funciones.Piezas;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,7 +32,11 @@ public abstract class EntityMixin {
 
     @Inject(method = "broadcastToPlayer", at = @At("HEAD"), cancellable = true)
     private void pastaland$soloConPaquete(ServerPlayer jugador, CallbackInfoReturnable<Boolean> cir) {
-        if (pastaland$esGorro() && !GorrosNavidad.puedeVer(jugador)) {
+        Entity self = (Entity) (Object) this;
+        if ((pastaland$esGorro() || self.getTags().contains(Duendes.SOLO_PAQUETE)) && !GorrosNavidad.puedeVer(jugador)) {
+            cir.setReturnValue(false);
+        } else if (Duendes.tieneAspecto(self) && GorrosNavidad.puedeVer(jugador)) {
+            // Quien tiene el paquete ve el maniquí con la skin de duende, no el aldeano.
             cir.setReturnValue(false);
         }
     }

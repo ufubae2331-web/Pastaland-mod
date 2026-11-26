@@ -13,6 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,6 +61,103 @@ public final class Duendes {
 
     private static final Set<Villager> CARGADOS = Collections.newSetFromMap(new IdentityHashMap<>());
 
+    /** Etiqueta de lo que solo ven quienes tienen el paquete de recursos (el maniquí y el gorro). */
+    public static final String SOLO_PAQUETE = "pastaland_solo_paquete";
+    private static final float ESCALA = 0.55F;
+    private static final ResolvableProfile PERFIL = perfil();
+    private static final ItemStack GORRO = gorro();
+
+    /** Aspecto de cada duende: un maniquí con la skin de duende y su gorro, que siguen al aldeano. */
+    private record Aspecto(Mannequin cuerpo, Display.ItemDisplay gorro) {
+    }
+
+    private static final java.util.Map<Villager, Aspecto> ASPECTOS = new IdentityHashMap<>();
+    private static final java.util.Map<Entity, Villager> DE_MANIQUI = new IdentityHashMap<>();
+
+    private static ResolvableProfile perfil() {
+        var json = com.google.gson.JsonParser.parseString("{\"texture\":\"pastaland:entity/duende\",\"model\":\"wide\"}");
+        return ResolvableProfile.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+    }
+
+    private static ItemStack gorro() {
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath("pastaland", "gorro_duende"));
+        return s;
+    }
+
+    /** El duende (aldeano) al que pertenece esta entidad, sea el aldeano o su maniquí. */
+    public static Villager duendeDe(Entity e) {
+        if (es(e)) return (Villager) e;
+        return DE_MANIQUI.get(e);
+    }
+
+    /** ¿Tiene ahora mismo aspecto de duende (para ocultar el aldeano a quien tiene el paquete)? */
+    public static boolean tieneAspecto(Entity e) {
+        return e instanceof Villager v && ASPECTOS.containsKey(v);
+    }
+
+    private static void crearAspecto(Villager d) {
+        if (!(d.level() instanceof ServerLevel level) || ASPECTOS.containsKey(d)) return;
+        Mannequin m = new Mannequin(EntityType.MANNEQUIN, level);
+        m.setProfile(PERFIL);
+        m.setHideDescription(true);
+        m.setImmovable(true);
+        m.setNoGravity(true);
+        m.setInvulnerable(true);
+        m.setSilent(true);
+        m.noPhysics = true;
+        var escala = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (escala != null) escala.setBaseValue(ESCALA);
+        m.setCustomName(Component.literal("🎄 Duende").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        m.setCustomNameVisible(true);
+        m.snapTo(d.getX(), d.getY(), d.getZ(), d.yBodyRot, 0F);
+        Piezas.registrar(m).addTag(SOLO_PAQUETE);
+
+        Display.ItemDisplay g = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+        g.setItemStack(GORRO.copy());
+        g.setItemTransform(net.minecraft.world.item.ItemDisplayContext.NONE);
+        float t = 0.62F * ESCALA;
+        g.setTransformation(new com.mojang.math.Transformation(new org.joml.Vector3f(0F, t * 0.45F, 0F),
+                new org.joml.Quaternionf().rotationZ((float) Math.toRadians(-8)), new org.joml.Vector3f(t), new org.joml.Quaternionf()));
+        g.setPosRotInterpolationDuration(2);
+        Piezas.registrar(g).addTag(SOLO_PAQUETE);
+        Piezas.anadir(level, m);
+        Piezas.anadir(level, g);
+        ASPECTOS.put(d, new Aspecto(m, g));
+        DE_MANIQUI.put(m, d);
+    }
+
+    private static void quitarAspecto(Villager d) {
+        Aspecto a = ASPECTOS.remove(d);
+        if (a == null) return;
+        DE_MANIQUI.remove(a.cuerpo());
+        Piezas.quitar(a.cuerpo());
+        Piezas.quitar(a.gorro());
+    }
+
+    /** Cada tick: el maniquí y el gorro siguen al aldeano (posición, cuerpo y cabeza). */
+    private static void moverAspectos() {
+        for (var it = ASPECTOS.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            Villager d = e.getKey();
+            Aspecto a = e.getValue();
+            if (d.isRemoved() || !d.isAlive() || a.cuerpo().isRemoved() || a.cuerpo().level() != d.level()) {
+                DE_MANIQUI.remove(a.cuerpo());
+                Piezas.quitar(a.cuerpo());
+                Piezas.quitar(a.gorro());
+                it.remove();
+                continue;
+            }
+            Mannequin m = a.cuerpo();
+            m.noPhysics = true;
+            m.snapTo(d.getX(), d.getY(), d.getZ(), d.yBodyRot, d.getXRot());
+            m.setYBodyRot(d.yBodyRot);
+            m.setYHeadRot(d.getYHeadRot());
+            m.setDeltaMovement(d.getDeltaMovement());
+            a.gorro().snapTo(d.getX(), d.getY() + 1.98 * ESCALA, d.getZ(), d.getYHeadRot(), 0F);
+        }
+    }
+
     private Duendes() {
     }
 
@@ -83,13 +183,18 @@ public final class Duendes {
             return;
         }
         CARGADOS.add((Villager) e);
+        crearAspecto((Villager) e);
     }
 
     public static void alDescargarEntidad(Entity e) {
-        if (e instanceof Villager v) CARGADOS.remove(v);
+        if (e instanceof Villager v) {
+            CARGADOS.remove(v);
+            quitarAspecto(v);
+        }
     }
 
     public static void alTick(MinecraftServer server, int tick) {
+        moverAspectos();
         if (tick % 600 != 0) return;
         if (!activos()) {
             for (Villager d : List.copyOf(CARGADOS)) despedir(d);
@@ -119,6 +224,7 @@ public final class Duendes {
         d.setPersistenceRequired();
         level.addFreshEntity(d);
         CARGADOS.add(d);
+        crearAspecto(d);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, sitio.x, sitio.y + 0.6, sitio.z, 20, 0.4, 0.4, 0.4, 0.0);
         level.playSound(null, BlockPos.containing(sitio), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1F, 1.8F);
     }
@@ -128,6 +234,7 @@ public final class Duendes {
             level.sendParticles(ParticleTypes.CLOUD, d.getX(), d.getY() + 0.5, d.getZ(), 12, 0.3, 0.3, 0.3, 0.02);
         }
         CARGADOS.remove(d);
+        quitarAspecto(d);
         d.discard();
     }
 
@@ -135,8 +242,8 @@ public final class Duendes {
 
     /** Clic derecho a un duende: si lleva lo que pide, entrega; si no, el duende dice qué necesita. */
     public static boolean alInteractuar(ServerPlayer j, Entity e) {
-        if (!es(e)) return false;
-        Villager d = (Villager) e;
+        Villager d = duendeDe(e);
+        if (d == null) return false;
         if (!activos()) return true;
         Encargo enc = encargo(d);
         Component que = Calendario.describir(List.of(new ItemStack(enc.item(), enc.cantidad())));

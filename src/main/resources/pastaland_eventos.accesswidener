@@ -12,3 +12,8 @@ mutable field net/minecraft/world/level/biome/Biome temperatureCache Ljava/lang/
 
 # IA de Papá Noel: se quitan las metas de beber pociones de invisibilidad.
 accessible field net/minecraft/world/entity/Mob goalSelector Lnet/minecraft/world/entity/ai/goal/GoalSelector;
+
+# Aspecto de los duendes: maniquí con su skin del paquete de recursos.
+accessible method net/minecraft/world/entity/decoration/Mannequin setProfile (Lnet/minecraft/world/item/component/ResolvableProfile;)V
+accessible method net/minecraft/world/entity/decoration/Mannequin setHideDescription (Z)V
+accessible method net/minecraft/world/entity/decoration/Mannequin setImmovable (Z)V

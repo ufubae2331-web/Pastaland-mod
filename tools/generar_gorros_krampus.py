@@ -290,7 +290,7 @@ NARIZ_ROJA, NARIZ_BRILLO = (226, 26, 30), (255, 150, 140)
 PEZUNA_RENO = (40, 32, 28)
 COLLAR, CASCABEL = (180, 24, 32), (240, 196, 60)
 
-for variante, base in COLORES_CABALLO.items():
+def reno(variante, base):
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     px = img.load()
     oscuro = tono(base, 0.78)
@@ -372,9 +372,32 @@ for variante, base in COLORES_CABALLO.items():
     for (x0, y0, x1, y1) in (col["der"], col["frente"], col["izq"], col["atras"]):
         pelo(px, x0, y0, x1, y0 + 6, (236, 232, 224), 6)
 
+    return img
+
+
+for variante, base in COLORES_CABALLO.items():
     tex = RAIZ / f"minecraft/textures/entity/horse/horse_{variante}.png"
     tex.parent.mkdir(parents=True, exist_ok=True)
-    img.save(tex)
+    reno(variante, base).save(tex)
+
+# ---------------------------------------------------------------- Rudolph Dorado
+# Pelaje dorado: se pone como "armadura" del caballo (capa horse_body de un equipo propio), así solo lo
+# lleva el Rudolph Dorado y no cambia ningún otro caballo.
+ORO_BASE = (232, 182, 48)
+img = reno("dorado", ORO_BASE)
+px = img.load()
+for x in range(64):
+    for y in range(64):
+        r, g, b, a = px[x, y]
+        if a == 0 or (r > 200 and g < 60):      # deja la nariz roja tal cual
+            continue
+        if rnd.random() < 0.06:                 # destellos
+            px[x, y] = (255, 246, 196, 255)
+tex = RAIZ / "pastaland/textures/entity/equipment/horse_body/rudolph_dorado.png"
+tex.parent.mkdir(parents=True, exist_ok=True)
+img.save(tex)
+guardar_json(RAIZ / "pastaland/equipment/rudolph_dorado.json",
+             {"layers": {"horse_body": [{"texture": "pastaland:rudolph_dorado"}]}})
 
 # ---------------------------------------------------------------- Astas de reno (modelo 3D)
 img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -414,5 +437,118 @@ guardar_json(RAIZ / "pastaland/models/item/astas_reno.json", {
 })
 guardar_json(RAIZ / "pastaland/items/astas_reno.json",
              {"model": {"type": "minecraft:model", "model": "pastaland:item/astas_reno"}})
+
+
+# ---------------------------------------------------------------- Astas doradas (Rudolph Dorado)
+img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+px = img.load()
+rect(px, 0, 0, 8, 8, (196, 146, 30), 8)
+rect(px, 8, 0, 16, 8, (238, 190, 54), 8)
+rect(px, 0, 8, 8, 16, (255, 236, 150), 8)
+img.save(RAIZ / "pastaland/textures/item/astas_doradas.png")
+guardar_json(RAIZ / "pastaland/models/item/astas_doradas.json", {
+    "textures": {"t": "pastaland:item/astas_doradas", "particle": "pastaland:item/astas_doradas"},
+    "elements": asta(-1) + asta(1),
+})
+guardar_json(RAIZ / "pastaland/items/astas_doradas.json",
+             {"model": {"type": "minecraft:model", "model": "pastaland:item/astas_doradas"}})
+
+# ---------------------------------------------------------------- Duende: piel (formato de skin de jugador 64x64)
+PIEL_D, PIEL_D_OSC = (240, 196, 160), (214, 166, 132)
+PELO_D = (150, 86, 40)
+VERDE_D, VERDE_D_OSC, VERDE_D_CLARO = (44, 140, 62), (28, 98, 42), (86, 178, 92)
+ROJO_D = (204, 36, 40)
+BLANCO_D = (246, 244, 236)
+ORO_D = (240, 196, 60)
+NEGRO_D = (40, 30, 26)
+
+img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+px = img.load()
+cab = caja(0, 0, 8, 8, 8)
+for f in cab.values():
+    rect(px, *f, PIEL_D, 4)
+rect(px, *cab["arriba"], PELO_D, 6)
+for k in ("der", "izq", "atras"):
+    x0, y0, x1, y1 = cab[k]
+    rect(px, x0, y0, x1, y0 + 3, PELO_D, 6)
+x0, y0, x1, y1 = cab["atras"]
+rect(px, x0, y0, x1, y0 + 6, PELO_D, 6)
+x0, y0, x1, y1 = cab["frente"]                 # cara (8,8)-(16,16)
+rect(px, x0, y0, x1, y0 + 2, PELO_D, 6)        # flequillo
+px[x0 + 1, y0 + 4] = BLANCO_D + (255,); px[x0 + 2, y0 + 4] = (60, 120, 60, 255)
+px[x0 + 5, y0 + 4] = (60, 120, 60, 255); px[x0 + 6, y0 + 4] = BLANCO_D + (255,)
+px[x0 + 1, y0 + 5] = (236, 150, 140, 255); px[x0 + 6, y0 + 5] = (236, 150, 140, 255)   # mofletes
+rect(px, x0 + 3, y0 + 6, x0 + 5, y0 + 7, (170, 70, 60), 3)    # sonrisa
+px[x0 + 2, y0 + 6] = (170, 70, 60, 255); px[x0 + 5, y0 + 6] = (170, 70, 60, 255)
+for k in ("der", "izq"):                       # orejas puntiagudas
+    x0, y0, x1, y1 = cab[k]
+    cx = x0 + 3
+    rect(px, cx, y0 + 3, cx + 2, y0 + 6, PIEL_D_OSC, 3)
+    px[cx + (1 if k == "der" else 0), y0 + 2] = PIEL_D_OSC + (255,)
+# capa del sombrero (32,0): orejas que asoman por fuera
+gor = caja(32, 0, 8, 8, 8)
+for k in ("der", "izq"):
+    x0, y0, x1, y1 = gor[k]
+    cx = x0 + 3
+    rect(px, cx, y0 + 2, cx + 2, y0 + 5, PIEL_D, 3)
+    px[cx + (1 if k == "der" else 0), y0 + 1] = PIEL_D + (255,)
+
+def ropa(u, v, w, h, d, color, ruido=8):
+    c = caja(u, v, w, h, d)
+    for f in c.values():
+        rect(px, *f, color, ruido)
+    return c
+
+cuerpo = ropa(16, 16, 8, 12, 4, VERDE_D)
+for (x0, y0, x1, y1) in (cuerpo["der"], cuerpo["frente"], cuerpo["izq"], cuerpo["atras"]):
+    rect(px, x0, y0, x1, y0 + 2, ROJO_D, 5)          # cuello rojo
+    rect(px, x0, y0 + 7, x1, y0 + 8, NEGRO_D, 3)     # cinturón
+    rect(px, x0, y1 - 2, x1, y1, ROJO_D, 5)          # bajo de la túnica en picos
+    for x in range(x0, x1, 2):
+        px[x, y1 - 3] = ROJO_D + (255,)
+x0, y0, x1, y1 = cuerpo["frente"]
+rect(px, x0 + 3, y0 + 7, x0 + 5, y0 + 8, ORO_D, 4)   # hebilla
+for y in (y0 + 3, y0 + 5):
+    px[x0 + 4, y] = ORO_D + (255,)                   # botones
+for (u, v) in ((40, 16), (32, 48)):                  # brazos
+    b = ropa(u, v, 4, 12, 4, VERDE_D)
+    for (x0, y0, x1, y1) in (b["der"], b["frente"], b["izq"], b["atras"]):
+        rect(px, x0, y1 - 4, x1, y1 - 2, ROJO_D, 4)  # puño rojo
+        rect(px, x0, y1 - 2, x1, y1, PIEL_D, 3)      # mano
+    rect(px, *b["abajo"], PIEL_D, 3)
+for (u, v) in ((0, 16), (16, 48)):                   # piernas a rayas y zapatos rojos
+    pi = ropa(u, v, 4, 12, 4, VERDE_D_CLARO)
+    for (x0, y0, x1, y1) in (pi["der"], pi["frente"], pi["izq"], pi["atras"]):
+        for y in range(y0, y1 - 3, 2):
+            rect(px, x0, y, x1, y + 1, BLANCO_D, 3)
+        rect(px, x0, y1 - 3, x1, y1, ROJO_D, 4)
+    rect(px, *pi["abajo"], ROJO_D, 4)
+tex = RAIZ / "pastaland/textures/entity/duende.png"
+tex.parent.mkdir(parents=True, exist_ok=True)
+img.save(tex)
+
+# ---------------------------------------------------------------- Gorro de duende (modelo 3D)
+img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+px = img.load()
+rect(px, 0, 0, 8, 8, VERDE_D, 8)
+rect(px, 8, 0, 16, 8, ROJO_D, 6)
+rect(px, 0, 8, 8, 16, ORO_D, 6)
+rect(px, 8, 8, 16, 16, VERDE_D_OSC, 6)
+img.save(RAIZ / "pastaland/textures/item/gorro_duende.png")
+V, R, O, VO = [0, 0, 8, 8], [8, 0, 16, 8], [0, 8, 8, 16], [8, 8, 16, 16]
+guardar_json(RAIZ / "pastaland/models/item/gorro_duende.json", {
+    "textures": {"t": "pastaland:item/gorro_duende", "particle": "pastaland:item/gorro_duende"},
+    "elements": [
+        {"from": [3, 0, 3], "to": [13, 2, 13], "faces": caras(R)},                       # borde rojo
+        {"from": [4, 2, 4], "to": [12, 5, 12], "faces": caras(V, sin_abajo=True)},
+        {"from": [5, 5, 5.5], "to": [11, 8, 11.5], "faces": caras(V, sin_abajo=True)},
+        {"from": [6, 8, 7], "to": [10, 11, 11], "faces": caras(VO, sin_abajo=True)},
+        {"from": [7, 10.5, 9], "to": [9, 13, 13], "faces": caras(V),
+         "rotation": {"angle": -22.5, "axis": "x", "origin": [8, 11, 10]}},             # punta caída
+        {"from": [6.75, 9.5, 13], "to": [9.25, 12, 15.5], "faces": caras(O)},            # cascabel
+    ],
+})
+guardar_json(RAIZ / "pastaland/items/gorro_duende.json",
+             {"model": {"type": "minecraft:model", "model": "pastaland:item/gorro_duende"}})
 
 print("Recursos de gorros, Krampus, bruja y renos generados en", RAIZ)
