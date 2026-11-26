@@ -63,6 +63,12 @@ public final class Regalos {
 
     private static final Map<Interaction, Regalo> REGALOS = new IdentityHashMap<>();
     private static final Map<UUID, Integer> PROXIMO = new HashMap<>();
+    /** Última posición y segundo en que cada jugador se movió de verdad (para no premiar a quien está AFK). */
+    private static final Map<UUID, Vec3> ULTIMA_POS = new HashMap<>();
+    private static final Map<UUID, Integer> ULTIMO_MOVIMIENTO = new HashMap<>();
+    private static int segundos = 0;
+    /** Segundos sin moverse a partir de los cuales se considera que el jugador está AFK. */
+    private static final int AFK = 5 * 60;
 
     private Regalos() {
     }
@@ -125,14 +131,9 @@ public final class Regalos {
         DatosEvento datos = DatosEvento.get();
         datos.nombres.put(uuid, jugador.getGameProfile().name());
         int total = DatosEvento.sumar(datos.regalosEncontrados, uuid, 1);
-        StringBuilder que = new StringBuilder();
-        for (ItemStack s : contenido) {
-            if (!que.isEmpty()) que.append(", ");
-            que.append(s.getCount()).append("× ").append(s.getHoverName().getString());
-        }
         jugador.sendSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("🎁 ¡Regalo abierto! ").withStyle(ChatFormatting.GREEN))
-                .append(Component.literal(que.toString()).withStyle(ChatFormatting.WHITE))
+                .append(Calendario.describir(contenido).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(" (llevas " + total + ")").withStyle(ChatFormatting.GRAY)));
     }
 
@@ -179,9 +180,16 @@ public final class Regalos {
     private static void esconder(MinecraftServer server) {
         if (!GestorEvento.activo() || !PastaLandEventos.config().regalosEscondidos) return;
         int cada = PastaLandEventos.config().regalosCadaMinutos * 60;
+        segundos++;
         ServerLevel level = server.overworld();
         for (ServerPlayer jugador : level.players()) {
             if (jugador.isSpectator()) continue;
+            Vec3 antes = ULTIMA_POS.get(jugador.getUUID());
+            if (antes == null || antes.distanceToSqr(jugador.position()) > 16) {
+                ULTIMA_POS.put(jugador.getUUID(), jugador.position());
+                ULTIMO_MOVIMIENTO.put(jugador.getUUID(), segundos);
+            }
+            if (segundos - ULTIMO_MOVIMIENTO.getOrDefault(jugador.getUUID(), segundos) > AFK) continue;
             int quedan = PROXIMO.merge(jugador.getUUID(), -1, Integer::sum);
             if (quedan > 0) continue;
             PROXIMO.put(jugador.getUUID(), cada);

@@ -61,6 +61,7 @@ public final class PanelOp {
             new Interruptor(Items.CLOCK, "Números en el cielo", "La cuenta atrás se dibuja en el cielo", c -> c.cuentaAtrasCielo, (c, v) -> c.cuentaAtrasCielo = v),
             new Interruptor(Items.CHEST, "Regalos escondidos", "Aparecen regalos cerca de los jugadores", c -> c.regalosEscondidos, (c, v) -> c.regalosEscondidos = v),
             new Interruptor(Items.BOOK, "Calendario de Adviento", "Del 1 al 24 de diciembre (/calendario)", c -> c.calendarioAdviento, (c, v) -> c.calendarioAdviento = v),
+            new Interruptor(Items.ENDER_CHEST, "Recuperar días del calendario", "Abrir más tarde los días perdidos", c -> c.calendarioRecuperar, (c, v) -> c.calendarioRecuperar = v),
             new Interruptor(Items.SNOWBALL, "Guerra de bolas", "Retroceso extra y batallas con marcador", c -> c.guerraBolas, (c, v) -> c.guerraBolas = v),
             new Interruptor(Items.CARVED_PUMPKIN, "Muñeco de la suerte", "Bendición al construir un gólem de nieve", c -> c.munecoSuerte, (c, v) -> c.munecoSuerte = v),
             new Interruptor(Items.CREEPER_HEAD, "Noche del Krampus", "Algunas noches salen los Krampus", c -> c.nocheKrampus, (c, v) -> c.nocheKrampus = v),
@@ -131,6 +132,8 @@ public final class PanelOp {
                 "Noche del Krampus: " + (Krampus.activa() ? "en curso" : "no"),
                 "Donaciones al árbol: " + Arbol.donaciones()));
         cont.setItem(8, icono(Items.BARRIER, "Cerrar", ChatFormatting.RED));
+        cont.setItem(7, icono(Items.COMPARATOR, "Recargar configuración", ChatFormatting.AQUA,
+                "Vuelve a leer config/pastaland-eventos.json", "(por si lo editaste a mano)"));
 
         for (int i = 0; i < INTERRUPTORES.size(); i++) {
             Interruptor it = INTERRUPTORES.get(i);
@@ -166,6 +169,12 @@ public final class PanelOp {
         if (slot == 8) {
             op.closeContainer();
             return;
+        }
+        if (slot == 7) {
+            PastaLandEventos.recargarConfig();
+            GestorEvento.sincronizar(op.level().getServer(), true);
+            aviso(op, "Configuración recargada.");
+            c = PastaLandEventos.config();
         }
         if (slot == 4) {
             c.modo = switch (c.modo) {

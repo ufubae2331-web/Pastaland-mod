@@ -1,7 +1,17 @@
 package net.pastaland.eventos.funciones;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -54,41 +64,82 @@ public final class Calendario {
         return dias != null && dias.contains(ano() + "-" + dia);
     }
 
-    /** Premio de cada día. */
-    public static List<ItemStack> premio(int dia) {
+    /** Un premio del calendario: lo que se entrega y una descripción corta para la ventana. */
+    private static ItemStack libro(HolderLookup.Provider reg, ResourceKey<Enchantment> encantamiento, int nivel) {
+        Holder<Enchantment> h = reg.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(encantamiento);
+        return EnchantmentHelper.createBook(new EnchantmentInstance(h, nivel));
+    }
+
+    /**
+     * Premio de cada día, pensado para un survival avanzado: libros encantados de nivel máximo,
+     * materiales escasos y cosas que ahorran tiempo, pero nada que rompa el juego (ni élitros, ni
+     * manzanas encantadas, ni armadura hecha). El día 24 es el más especial.
+     */
+    public static List<ItemStack> premio(int dia, HolderLookup.Provider reg) {
         List<ItemStack> p = new ArrayList<>();
         switch (dia) {
-            case 1 -> p.add(new ItemStack(Items.COOKIE, 16));
-            case 2 -> p.add(new ItemStack(Items.SNOWBALL, 16));
-            case 3 -> p.add(new ItemStack(Items.EMERALD, 4));
-            case 4 -> p.add(new ItemStack(Items.FIREWORK_ROCKET, 8));
-            case 5 -> p.add(new ItemStack(Items.PUMPKIN_PIE, 6));
-            case 6 -> p.add(Premios.disco(0));
-            case 7 -> p.add(new ItemStack(Items.GOLDEN_CARROT, 8));
-            case 8 -> p.add(new ItemStack(Items.GOLD_INGOT, 6));
-            case 9 -> p.add(new ItemStack(Items.CAKE));
-            case 10 -> p.add(new ItemStack(Items.EXPERIENCE_BOTTLE, 12));
-            case 11 -> p.add(new ItemStack(Items.NAME_TAG, 2));
-            case 12 -> p.add(Premios.disco(1));
-            case 13 -> p.add(new ItemStack(Items.EMERALD, 8));
-            case 14 -> p.add(new ItemStack(Items.GLOW_BERRIES, 16));
-            case 15 -> p.add(new ItemStack(Items.DIAMOND, 1));
-            case 16 -> p.add(new ItemStack(Items.FIREWORK_ROCKET, 16));
-            case 17 -> p.add(new ItemStack(Items.GOLDEN_APPLE, 2));
-            case 18 -> p.add(Premios.disco(2));
-            case 19 -> p.add(new ItemStack(Items.SADDLE));
-            case 20 -> p.add(new ItemStack(Items.IRON_BLOCK, 2));
-            case 21 -> p.add(new ItemStack(Items.EXPERIENCE_BOTTLE, 24));
-            case 22 -> p.add(new ItemStack(Items.DIAMOND, 2));
-            case 23 -> p.add(Premios.disco(3));
+            case 1 -> p.add(new ItemStack(Items.GOLDEN_CARROT, 32));
+            case 2 -> p.add(libro(reg, Enchantments.UNBREAKING, 3));
+            case 3 -> p.add(new ItemStack(Items.ENDER_PEARL, 16));
+            case 4 -> p.add(new ItemStack(Items.SHULKER_SHELL, 2));
+            case 5 -> p.add(new ItemStack(Items.EXPERIENCE_BOTTLE, 16));
+            case 6 -> {
+                p.add(Premios.disco(0));
+                p.add(new ItemStack(Items.COOKIE, 16));
+            }
+            case 7 -> p.add(libro(reg, Enchantments.EFFICIENCY, 5));
+            case 8 -> p.add(new ItemStack(Items.DIAMOND, 4));
+            case 9 -> p.add(new ItemStack(Items.BLAZE_ROD, 12));
+            case 10 -> p.add(libro(reg, Enchantments.PROTECTION, 4));
+            case 11 -> p.add(new ItemStack(Items.ANCIENT_DEBRIS, 2));
+            case 12 -> {
+                p.add(Premios.disco(1));
+                p.add(new ItemStack(Items.CAKE));
+            }
+            case 13 -> p.add(libro(reg, Enchantments.FEATHER_FALLING, 4));
+            case 14 -> p.add(new ItemStack(Items.GOLDEN_APPLE, 6));
+            case 15 -> p.add(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE));
+            case 16 -> p.add(libro(reg, Enchantments.FORTUNE, 3));
+            case 17 -> p.add(new ItemStack(Items.SHULKER_SHELL, 2));
+            case 18 -> {
+                p.add(Premios.disco(2));
+                p.add(new ItemStack(Items.NAME_TAG, 3));
+            }
+            case 19 -> p.add(libro(reg, Enchantments.MENDING, 1));
+            case 20 -> p.add(new ItemStack(Items.TOTEM_OF_UNDYING));
+            case 21 -> p.add(new ItemStack(Items.EXPERIENCE_BOTTLE, 32));
+            case 22 -> p.add(libro(reg, Enchantments.LOOTING, 3));
+            case 23 -> {
+                p.add(Premios.disco(3));
+                p.add(new ItemStack(Items.ANCIENT_DEBRIS, 2));
+            }
             case 24 -> {
                 p.add(Premios.gorroEdicion(ano()));
+                p.add(new ItemStack(Items.NETHERITE_INGOT));
                 p.add(new ItemStack(Items.CAKE));
-                p.add(new ItemStack(Items.FIREWORK_ROCKET, 32));
+                p.add(new ItemStack(Items.FIREWORK_ROCKET, 16));
             }
             default -> p.add(new ItemStack(Items.COOKIE, 8));
         }
         return p;
+    }
+
+    /** Nombre traducible de un premio (cada jugador lo ve en su idioma): "2× Libro encantado (Reparación)". */
+    public static MutableComponent describir(List<ItemStack> premios) {
+        MutableComponent texto = Component.empty();
+        for (int i = 0; i < premios.size(); i++) {
+            ItemStack s = premios.get(i);
+            if (i > 0) texto.append(Component.literal(", "));
+            if (s.getCount() > 1) texto.append(Component.literal(s.getCount() + "× "));
+            texto.append(s.getHoverName());
+            ItemEnchantments libro = s.get(DataComponents.STORED_ENCHANTMENTS);
+            if (libro != null && !libro.isEmpty()) {
+                for (var e : libro.entrySet()) {
+                    texto.append(Component.literal(" (")).append(Enchantment.getFullname(e.getKey(), e.getIntValue())).append(Component.literal(")"));
+                }
+            }
+        }
+        return texto;
     }
 
     // ---- Ventana ------------------------------------------------------------------------
@@ -108,13 +159,20 @@ public final class Calendario {
     }
 
     private static void rellenar(SimpleContainer cont, ServerPlayer jugador, int hoy) {
+        boolean recuperar = PastaLandEventos.config().calendarioRecuperar;
         for (int dia = 1; dia <= 24; dia++) {
             ItemStack icono;
             if (abierto(jugador, dia)) {
-                icono = icono(Items.LIME_STAINED_GLASS_PANE, "Día " + dia + " ✔", ChatFormatting.GREEN, "Ya lo abriste");
+                icono = icono(Items.LIME_STAINED_GLASS_PANE, "Día " + dia + " ✔", ChatFormatting.GREEN, "Ya lo abriste:");
+                List<Component> lore = new ArrayList<>(icono.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
+                lore.add(describir(premio(dia, jugador.registryAccess())).withStyle(st -> st.withItalic(false).withColor(ChatFormatting.WHITE)));
+                icono.set(DataComponents.LORE, new ItemLore(lore));
             } else if (dia == hoy) {
                 icono = icono(Items.CHEST, "Día " + dia + " · ¡Ábreme!", ChatFormatting.GOLD, "Haz clic para abrir el regalo de hoy");
                 icono.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            } else if (dia < hoy && recuperar) {
+                icono = icono(Items.ENDER_CHEST, "Día " + dia + " · sin abrir", ChatFormatting.YELLOW,
+                        "Te lo perdiste, pero aún puedes abrirlo", "Haz clic para recuperarlo");
             } else if (dia < hoy) {
                 icono = icono(Items.GRAY_STAINED_GLASS_PANE, "Día " + dia, ChatFormatting.DARK_GRAY, "Este día ya pasó");
             } else {
@@ -124,7 +182,9 @@ public final class Calendario {
             cont.setItem(dia - 1, icono);
         }
         cont.setItem(26, icono(Items.BOOK, "¿Cómo funciona?", ChatFormatting.AQUA,
-                "Cada día del 1 al 24 de diciembre", "puedes abrir un regalo.", "¡El del día 24 es especial!"));
+                "Cada día del 1 al 24 de diciembre", "puedes abrir un regalo.",
+                recuperar ? "Los días que te pierdas se pueden recuperar." : "Si te pierdes un día, se pierde.",
+                "¡El del día 24 es especial!"));
     }
 
     static ItemStack icono(Item item, String nombre, ChatFormatting color, String... lore) {
@@ -138,32 +198,35 @@ public final class Calendario {
 
     private static void reclamar(ServerPlayer jugador, int dia, SimpleContainer cont) {
         int hoy = diaDeHoy();
-        if (dia != hoy || abierto(jugador, dia)) {
+        boolean valido = dia == hoy || (dia < hoy && PastaLandEventos.config().calendarioRecuperar);
+        if (!valido || abierto(jugador, dia)) {
             Premios.sonar(jugador, SoundEvents.VILLAGER_NO, 0.8F, 1.0F);
             return;
         }
         DatosEvento datos = DatosEvento.get();
         datos.calendario.computeIfAbsent(jugador.getUUID().toString(), k -> new HashSet<>()).add(ano() + "-" + dia);
         DatosEvento.marcar();
-        StringBuilder que = new StringBuilder();
-        for (ItemStack s : premio(dia)) {
-            if (!que.isEmpty()) que.append(", ");
-            que.append(s.getCount()).append("× ").append(s.getHoverName().getString());
-            Premios.dar(jugador, s);
-        }
+        List<ItemStack> premios = premio(dia, jugador.registryAccess());
+        premios.forEach(s -> Premios.dar(jugador, s.copy()));
         Premios.sonar(jugador, SoundEvents.PLAYER_LEVELUP, 0.8F, 1.4F);
         jugador.sendSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("🎄 Día " + dia + ": ").withStyle(ChatFormatting.GOLD))
-                .append(Component.literal(que.toString()).withStyle(ChatFormatting.WHITE)));
+                .append(describir(premios).withStyle(ChatFormatting.WHITE)));
         rellenar(cont, jugador, hoy);
     }
 
     /** Al conectarse: avisa si tiene el regalo de hoy sin abrir. */
     public static void alConectar(ServerPlayer jugador) {
         int hoy = diaDeHoy();
-        if (hoy > 0 && !abierto(jugador, hoy)) {
+        if (hoy == 0) return;
+        int pendientes = 0;
+        for (int d = PastaLandEventos.config().calendarioRecuperar ? 1 : hoy; d <= hoy; d++) {
+            if (!abierto(jugador, d)) pendientes++;
+        }
+        if (pendientes > 0) {
             jugador.sendSystemMessage(GestorEvento.prefijo()
-                    .append(Component.literal("🎄 ¡Tienes el regalo del día " + hoy + " sin abrir! Usa ").withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal("🎄 Tienes " + (pendientes == 1 ? "1 regalo" : pendientes + " regalos")
+                            + " del Calendario de Adviento sin abrir. Usa ").withStyle(ChatFormatting.WHITE))
                     .append(Component.literal("/calendario").withStyle(ChatFormatting.GOLD)));
         }
     }

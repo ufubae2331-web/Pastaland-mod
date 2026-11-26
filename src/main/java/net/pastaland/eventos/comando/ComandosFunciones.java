@@ -112,6 +112,7 @@ public final class ComandosFunciones {
 
         d.register(Commands.literal("navidad").executes(ComandosFunciones::miNavidad)
                 .then(Commands.literal("ranking").executes(ComandosFunciones::ranking))
+                .then(Commands.literal("ayuda").executes(ComandosFunciones::ayuda))
                 .then(Commands.literal("calendario").executes(ctx ->
                         Calendario.abrirVentana(ctx.getSource().getPlayerOrException()) ? 1 : 0)));
     }
@@ -143,6 +144,19 @@ public final class ComandosFunciones {
                 .append(linea("Carreras ganadas", String.valueOf(datos.victoriasCarrera.getOrDefault(id, 0))))
                 .append(linea("Guerras de bolas ganadas", String.valueOf(datos.victoriasBolas.getOrDefault(id, 0))))
                 .append(linea("Calendario", dia > 0 ? "día " + dia + " · /calendario" : "se abre el 1 de diciembre"));
+        ctx.getSource().sendSuccess(() -> m, false);
+        return 1;
+    }
+
+    private static int ayuda(CommandContext<CommandSourceStack> ctx) {
+        MutableComponent m = GestorEvento.prefijo().append(Component.literal("Navidad en PastaLand").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                .append(linea("/calendario", "abre el regalo de hoy (1 al 24 de diciembre)"))
+                .append(linea("/navidad", "tu resumen: lista de Papá Noel, regalos, victorias"))
+                .append(linea("/navidad ranking", "quién ha encontrado más regalos"))
+                .append(linea("Regalos", "aparecen escondidos cerca de ti, ábrelos con clic"))
+                .append(linea("Papá Noel", "cambia leche por galletas; pórtate bien para mejores tratos"))
+                .append(linea("Árbol", "dona objetos con clic derecho; reparte todo en Nochebuena"))
+                .append(linea("Muñeco de nieve", "constrúyelo y te dará suerte"));
         ctx.getSource().sendSuccess(() -> m, false);
         return 1;
     }

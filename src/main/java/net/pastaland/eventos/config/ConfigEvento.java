@@ -100,6 +100,8 @@ public final class ConfigEvento {
     public int regalosCadaMinutos = 10;
     /** Calendario de Adviento (del 1 al 24 de diciembre, aunque el evento no haya empezado). */
     public boolean calendarioAdviento = true;
+    /** Permite abrir más tarde los días del calendario que un jugador se perdió (hasta el 24). */
+    public boolean calendarioRecuperar = true;
     /** Retroceso extra de las bolas de nieve entre jugadores y guerras de bolas. */
     public boolean guerraBolas = true;
     /** Minutos que dura una guerra de bolas. */

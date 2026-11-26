@@ -213,8 +213,9 @@ public final class Arbol {
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.x, p.y, p.z, 25, 1.0, 1.0, 1.0, 0.0);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1F, 1.3F);
         level.getServer().getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
-                .append(Component.literal("🎄 " + j.getGameProfile().name() + " ha donado " + donado.getCount() + "× "
-                        + donado.getHoverName().getString() + " al árbol (" + d.donaciones.size() + " en total)").withStyle(ChatFormatting.GREEN)), false);
+                .append(Component.literal("🎄 " + j.getGameProfile().name() + " ha donado ").withStyle(ChatFormatting.GREEN))
+                .append(Calendario.describir(List.of(donado)).withStyle(ChatFormatting.WHITE))
+                .append(Component.literal(" al árbol (" + d.donaciones.size() + " en total)").withStyle(ChatFormatting.GREEN)), false);
         adornosPuestos = -2; // fuerza a rehacer los adornos con el nuevo total
         return true;
     }

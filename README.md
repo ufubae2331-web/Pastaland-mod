@@ -134,6 +134,7 @@ Con **`/pastaland panel`** se abre una ventana de cofre con todo el evento:
   lanzar el trineo, empezar una carrera, traer a Papá Noel, probar el Año Nuevo, poner el árbol,
   repartir el árbol y ver la lista de buenos y malos.
 
+Arriba a la derecha hay un botón para **recargar la configuración** si editaste el archivo a mano.
 Cada vez que un OP cambia algo desde el panel queda apuntado en el registro del servidor.
 
 ## Funciones del evento
@@ -149,16 +150,34 @@ Cada vez que un OP cambia algo desde el panel queda apuntado en el registro del 
 
 ### 🎄 Calendario de Adviento
 - **Del 1 al 24 de diciembre**, aunque el evento de nieve aún no haya empezado.
-- Cada jugador abre un regalo al día con **`/calendario`**. Los días pasados se pierden, como en un
-  calendario de verdad.
-- Al conectarse, avisa si el regalo del día está sin abrir.
-- Premios de cada día: galletas, esmeraldas, cohetes, discos de villancicos, diamantes… y el
-  **día 24** un **Gorro de Navidad · Edición PastaLand** (casco rojo irrompible y brillante) con
-  tarta y 32 cohetes.
+- Cada jugador abre un regalo al día con **`/calendario`**. Al pasar el ratón por un día ya abierto
+  se ve lo que te tocó.
+- **Días perdidos:** si alguien no pudo conectarse, puede abrir más tarde los días que se perdió
+  (salen como cofres de ender) hasta el 24. Se puede desactivar en el panel.
+- Al conectarse, avisa de cuántos regalos tiene sin abrir.
+
+Los premios están pensados para un **survival avanzado**: útiles y valiosos, pero nada que rompa el
+juego (ni élitros, ni manzanas encantadas, ni armaduras hechas).
+
+| Día | Premio | Día | Premio |
+|---|---|---|---|
+| 1 | 32 zanahorias doradas | 13 | Libro: Caída de pluma IV |
+| 2 | Libro: Irrompibilidad III | 14 | 6 manzanas doradas |
+| 3 | 16 perlas de ender | 15 | Plantilla de mejora de netherita |
+| 4 | 2 caparazones de shulker | 16 | Libro: Fortuna III |
+| 5 | 16 frascos de experiencia | 17 | 2 caparazones de shulker |
+| 6 | Disco *Jingle Bells* + 16 galletas | 18 | Disco *Deck the Halls* + 3 etiquetas |
+| 7 | Libro: Eficiencia V | 19 | Libro: Reparación |
+| 8 | 4 diamantes | 20 | Tótem de inmortalidad |
+| 9 | 12 varas de blaze | 21 | 32 frascos de experiencia |
+| 10 | Libro: Protección IV | 22 | Libro: Saqueo III |
+| 11 | 2 escombros ancestrales | 23 | Disco *Noche de Paz* + 2 escombros ancestrales |
+| 12 | Disco *We Wish You…* + tarta | **24** | **Gorro Edición PastaLand + lingote de netherita + tarta + 16 cohetes** |
 
 ### 🎁 Regalos escondidos
 - Cada 10 minutos aparece un regalo (caja de colores con lazo) en algún sitio a 18–40 bloques de
   cada jugador, con un aviso en pantalla y un destello para encontrarlo.
+- Solo para jugadores activos: quien lleva 5 minutos sin moverse (AFK) no recibe regalos.
 - Se abre con clic. Da 1 o 2 cosas al azar (galletas, cohetes, esmeraldas, manzana dorada, algún
   diamante y, con suerte, un disco de villancico).
 - Desaparece a los 15 minutos si nadie lo encuentra. **`/navidad ranking`** muestra quién ha
@@ -241,6 +260,7 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/calendario` | Abre el Calendario de Adviento (del 1 al 24 de diciembre). |
 | `/navidad` | Tu resumen: lista de Papá Noel, regalos, donaciones, victorias. |
 | `/navidad ranking` | Ranking de regalos encontrados. |
+| `/navidad ayuda` | Explica todo lo que hay en el evento. |
 
 ## Comandos de OP
 
@@ -339,6 +359,7 @@ del comerciante, y no hay gorros ni Krampus.
 | `maxGorros` | `400` | Máximo de gorros a la vez en todo el servidor. |
 | `regalosEscondidos` / `regalosCadaMinutos` | `true` / `10` | Regalos escondidos y cada cuánto aparece uno por jugador. |
 | `calendarioAdviento` | `true` | Calendario de Adviento. |
+| `calendarioRecuperar` | `true` | Permite abrir más tarde los días que un jugador se perdió. |
 | `guerraBolas` / `guerraBolasMinutos` | `true` / `5` | Guerra de bolas y duración de cada batalla. |
 | `munecoSuerte` | `true` | Bendición al construir un gólem de nieve. |
 | `nocheKrampus` / `nocheKrampusProbabilidad` | `true` / `0.2` | Noches del Krampus y probabilidad por noche (0 a 1). |
@@ -379,6 +400,7 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
   temporales que **nunca se guardan en el mundo**: si el servidor se apaga de golpe, desaparecen solas
   al volver a cargar.
 - Los villancicos se generan con `tools/generar_villancicos.py`.
+- Los nombres de los objetos en los mensajes se muestran en el idioma de cada jugador.
 - La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`;
   el gorro, los cuernos, el Krampus, la bruja, los renos y sus astas se generan con
   `tools/generar_gorros_krampus.py`.
