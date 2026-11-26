@@ -19,6 +19,7 @@ public abstract class ServerCommonPacketListenerImplMixin {
         if (!((Object) this instanceof ServerGamePacketListenerImpl juego) || !PaqueteRecursos.ID.equals(paquete.id())) {
             return;
         }
+        PaqueteRecursos.respuesta(juego.player, paquete.action());
         switch (paquete.action()) {
             case SUCCESSFULLY_LOADED -> GorrosNavidad.paqueteCargado(juego.player);
             case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> GorrosNavidad.paqueteQuitado(juego.player.getUUID());

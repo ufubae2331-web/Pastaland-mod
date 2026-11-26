@@ -1,6 +1,7 @@
 package net.pastaland.eventos.comando;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -41,6 +42,10 @@ public final class ComandoNavidad {
                         .then(Commands.literal("auto").executes(ctx -> cambiarModo(ctx, Modo.AUTO)))
                         .then(Commands.literal("estado").executes(ComandoNavidad::estado))
                         .then(Commands.literal("recargar").executes(ComandoNavidad::recargar))
+                        .then(Commands.literal("paquete")
+                                .executes(ComandoNavidad::ayudaPaquete)
+                                .then(Commands.argument("enlace", StringArgumentType.greedyString())
+                                        .executes(ComandoNavidad::ponerPaquete)))
                         .then(Commands.literal("probar-ano-nuevo").executes(ComandoNavidad::probarAnoNuevo))
                         .then(Commands.literal("papanoel")
                                 .executes(ctx -> invocarPapaNoel(ctx, ctx.getSource().getPlayerOrException()))
@@ -81,15 +86,45 @@ public final class ComandoNavidad {
                 .append(linea("Papá Noel", !config.papaNoelActivo ? "desactivado"
                         : PapaNoel.cantidad() + " cargado(s), se queda " + config.papaNoelMinutos + " min"
                         + (config.papaNoelVisitaCadaMinutos > 0 ? ", visita cada " + config.papaNoelVisitaCadaMinutos + " min" : ""), ChatFormatting.WHITE))
-                .append(linea("Traje (paquete)", PaqueteRecursos.configurado() ? "enviándose" : "sin enlace en paqueteUrl",
-                        PaqueteRecursos.configurado() ? ChatFormatting.GREEN : ChatFormatting.YELLOW))
+                .append(lineaPaquete(ctx.getSource().getServer(), activo))
                 .append(linea("Año Nuevo", config.celebrarAnoNuevo ? "celebración activada" : "sin celebración", ChatFormatting.WHITE)), false);
         return activo ? 1 : 0;
+    }
+
+    private static int ayudaPaquete(CommandContext<CommandSourceStack> ctx) {
+        ctx.getSource().sendSuccess(() -> GestorEvento.prefijo().append(Component.literal(
+                "Sube config/pastaland-eventos/PastaLand-Navidad.zip (del servidor) a mc-packs.net, copia el «Download URL» y usa:\n"
+                        + "/pastaland navidad paquete <enlace>").withStyle(ChatFormatting.YELLOW)), false);
+        return 1;
+    }
+
+    private static int ponerPaquete(CommandContext<CommandSourceStack> ctx) {
+        String enlace = StringArgumentType.getString(ctx, "enlace").trim();
+        if (!enlace.startsWith("http://") && !enlace.startsWith("https://")) {
+            ctx.getSource().sendFailure(GestorEvento.prefijo().append(Component.literal(
+                    "Eso no parece un enlace (tiene que empezar por https://).").withStyle(ChatFormatting.RED)));
+            return 0;
+        }
+        ConfigEvento config = PastaLandEventos.config();
+        config.paqueteUrl = enlace;
+        config.paqueteSha1 = "";
+        config.guardar();
+        reenviarPaquete(ctx.getSource().getServer());
+        ctx.getSource().sendSuccess(() -> GestorEvento.prefijo().append(Component.literal(
+                "Enlace guardado. Comprobando que el .zip es el correcto…").withStyle(ChatFormatting.GREEN)), true);
+        return 1;
+    }
+
+    /** Comprueba el enlace y vuelve a ofrecer el paquete a quien ya está conectado. */
+    private static void reenviarPaquete(net.minecraft.server.MinecraftServer server) {
+        PaqueteRecursos.verificar(server);
+        if (GestorEvento.activo()) PaqueteRecursos.enviarATodos(server);
     }
 
     private static int recargar(CommandContext<CommandSourceStack> ctx) {
         PastaLandEventos.recargarConfig();
         GestorEvento.sincronizar(ctx.getSource().getServer(), true);
+        reenviarPaquete(ctx.getSource().getServer());
         ctx.getSource().sendSuccess(() -> GestorEvento.prefijo()
                 .append(Component.literal("Configuración recargada desde config/pastaland-eventos.json").withStyle(ChatFormatting.GREEN)), true);
         return 1;
@@ -124,6 +159,23 @@ public final class ComandoNavidad {
         ctx.getSource().sendSuccess(() -> GestorEvento.prefijo().append(Component.literal(
                 n == 0 ? "No hay ningún Papá Noel cerca de jugadores." : "Papá Noel se despide (" + n + ").").withStyle(ChatFormatting.GREEN)), true);
         return n;
+    }
+
+    private static Component lineaPaquete(net.minecraft.server.MinecraftServer server, boolean activo) {
+        if (!PaqueteRecursos.configurado()) {
+            return linea("Paquete de recursos", "sin enlace (usa /pastaland navidad paquete <enlace>)", ChatFormatting.YELLOW);
+        }
+        String v = PaqueteRecursos.verificacion();
+        net.minecraft.network.chat.MutableComponent c = Component.empty()
+                .append(linea("Paquete de recursos", activo ? "se envía a los jugadores" : "listo, se enviará cuando el evento esté activo",
+                        activo ? ChatFormatting.GREEN : ChatFormatting.YELLOW))
+                .append(linea("  Enlace", v == null ? "sin comprobar" : v,
+                        PaqueteRecursos.verificacionOk() ? ChatFormatting.GREEN : ChatFormatting.RED));
+        for (var j : server.getPlayerList().getPlayers()) {
+            String e = PaqueteRecursos.estadoDe(j.getUUID());
+            c.append(linea("  " + j.getGameProfile().name(), e, e.startsWith("cargado") ? ChatFormatting.GREEN : ChatFormatting.RED));
+        }
+        return c;
     }
 
     private static Component linea(String clave, String valor, ChatFormatting color) {

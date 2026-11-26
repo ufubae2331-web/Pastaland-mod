@@ -58,6 +58,7 @@ le salen en el autocompletado.
 | `/pastaland navidad auto` | Modo automático: se activa solo entre las fechas configuradas. |
 | `/pastaland navidad estado` | Muestra si está activo, el modo, las fechas y la hora del servidor. |
 | `/pastaland navidad recargar` | Vuelve a leer `config/pastaland-eventos.json`. |
+| `/pastaland navidad paquete <enlace>` | Pone el enlace del paquete de recursos, lo comprueba y lo envía. |
 | `/pastaland navidad probar-ano-nuevo` | Lanza ahora la celebración de Año Nuevo, para probarla. |
 | `/pastaland navidad papanoel` | Hace llegar a Papá Noel junto a ti. |
 | `/pastaland navidad papanoel <jugador>` | Hace llegar a Papá Noel junto a ese jugador. |
@@ -350,9 +351,16 @@ desde un enlace:
 2. Súbelo a una web gratuita que dé un **enlace de descarga directa**. Por ejemplo
    [mc-packs.net](https://mc-packs.net), que está hecha justo para esto, o Dropbox cambiando
    `?dl=0` por `?dl=1` al final del enlace. Google Drive no sirve.
-3. Pega el enlace en `paqueteUrl` dentro de `config/pastaland-eventos.json` y usa
-   `/pastaland navidad recargar`.
-4. Comprueba con `/pastaland navidad estado` que pone "Traje (paquete): enviándose".
+3. En el juego, siendo OP: **`/pastaland navidad paquete <enlace>`** (o pon el enlace a mano en
+   `paqueteUrl` dentro de `config/pastaland-eventos.json` y usa `/pastaland navidad recargar`).
+4. El mod descarga el enlace y comprueba que es el paquete correcto. Si el enlace es una página web o
+   el `.zip` es de otra versión, te lo dice.
+5. **`/pastaland navidad estado`** muestra, jugador por jugador, si tiene el paquete "cargado ✔",
+   "rechazado" o si falló la descarga. A quien le falla se le explica en el chat cómo arreglarlo.
+
+> Ponerse el paquete a mano en la carpeta `resourcepacks` sirve para ver los trajes, pero **no para
+> los gorros**: el servidor solo envía los gorros a quien ha recibido el paquete desde el servidor.
+> Y el paquete solo se envía mientras el evento está activo.
 
 Si no subes el paquete, Papá Noel funciona igual (nombre, trato y animaciones), pero con la ropa
 del comerciante, y no hay gorros ni Krampus.
