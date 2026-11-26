@@ -73,6 +73,7 @@ public final class PastaLandEventos implements ModInitializer {
         UseEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
             if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j) || golpe != null) return InteractionResult.PASS;
             if (mano == InteractionHand.MAIN_HAND && Regalos.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
+            if (Arbol.alInteractuar(j, entidad, mano)) return InteractionResult.SUCCESS;
             return InteractionResult.PASS;
         });
         UseBlockCallback.EVENT.register((jugador, mundo, mano, golpe) -> {

@@ -18,6 +18,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,6 +51,7 @@ public final class Arbol {
 
     private static final List<Display> ADORNOS = new ArrayList<>();
     private static Display.TextDisplay cartel;
+    private static Interaction caja;
     private static int alturaActual = 8;
     private static int adornosPuestos = -1;
 
@@ -59,11 +62,31 @@ public final class Arbol {
         return GestorEvento.activo() && PastaLandEventos.config().arbolComunitario;
     }
 
-    public static void colocar(ServerPlayer op) {
+    /**
+     * Elige el árbol: busca el tronco más cercano al OP (a 3 bloques o menos) y toma como base su bloque más
+     * bajo. Devuelve un mensaje de error, o null si todo fue bien.
+     */
+    public static String colocar(ServerPlayer op) {
+        ServerLevel level = (ServerLevel) op.level();
+        BlockPos pie = op.blockPosition();
+        BlockPos mejor = null;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                for (int dy = -2; dy <= 3; dy++) {
+                    BlockPos p = pie.offset(dx, dy, dz);
+                    if (!level.getBlockState(p).is(BlockTags.LOGS)) continue;
+                    if (mejor == null || p.distSqr(pie) < mejor.distSqr(pie)) mejor = p;
+                }
+            }
+        }
+        if (mejor == null) {
+            return "No encuentro ningún tronco a tu lado. Ponte pegado al tronco del árbol y vuelve a usar el comando.";
+        }
+        while (level.getBlockState(mejor.below()).is(BlockTags.LOGS)) mejor = mejor.below();
         quitar();
-        BlockPos p = op.blockPosition();
-        DatosEvento.get().arbol = new DatosEvento.Posicion(op.level().dimension().identifier().toString(), p.getX(), p.getY(), p.getZ());
+        DatosEvento.get().arbol = new DatosEvento.Posicion(level.dimension().identifier().toString(), mejor.getX(), mejor.getY(), mejor.getZ());
         DatosEvento.marcar();
+        return null;
     }
 
     public static void borrar() {
@@ -165,9 +188,16 @@ public final class Arbol {
                 new Vector3f(est), giro, true));
         for (Display d : ADORNOS) Piezas.anadir(level, d);
         cartel = Piezas.texto(level, base.add(0, alto + 2.6, 0), Component.literal("🎄 Árbol de PastaLand 🎄\n").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                .append(Component.literal("Clic derecho en el árbol con un objeto para donarlo\n").withStyle(ChatFormatting.WHITE))
+                .append(Component.literal("Clic derecho en el tronco con un objeto para donarlo\n").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(donaciones + " donaciones · se reparte en Nochebuena").withStyle(ChatFormatting.GRAY)));
         Piezas.anadir(level, cartel);
+        // Zona de clic invisible alrededor de la parte baja del tronco. Sirve para donar aunque el árbol
+        // esté dentro de la protección del spawn (allí los jugadores sin OP no pueden usar bloques).
+        boolean grueso = level.getBlockState(pie.offset(1, 0, 0)).is(BlockTags.LOGS)
+                && level.getBlockState(pie.offset(0, 0, 1)).is(BlockTags.LOGS);
+        Vec3 centro = grueso ? base.add(0.5, 0, 0.5) : base;
+        caja = Piezas.interaccion(level, centro, grueso ? 2.3F : 1.3F, Math.min(3F, alto));
+        Piezas.anadir(level, caja);
         alturaActual = alto;
         adornosPuestos = n;
     }
@@ -176,7 +206,9 @@ public final class Arbol {
         ADORNOS.forEach(Piezas::quitar);
         ADORNOS.clear();
         if (cartel != null) Piezas.quitar(cartel);
+        if (caja != null) Piezas.quitar(caja);
         cartel = null;
+        caja = null;
         adornosPuestos = -1;
     }
 
@@ -193,12 +225,23 @@ public final class Arbol {
     /** Clic derecho en una hoja o en el tronco del árbol: dona lo que lleva en la mano. */
     public static boolean alUsarBloque(ServerPlayer j, BlockPos pos, InteractionHand mano) {
         if (!activo() || !(j.level() instanceof ServerLevel level) || !esDelArbol(level, pos)) return false;
-        if (mano != InteractionHand.MAIN_HAND) return true;
+        if (mano == InteractionHand.MAIN_HAND) donar(j, level, pos);
+        return true;
+    }
+
+    /** Clic en la zona invisible del tronco. */
+    public static boolean alInteractuar(ServerPlayer j, Entity e, InteractionHand mano) {
+        if (caja == null || e != caja || !activo()) return false;
+        if (mano == InteractionHand.MAIN_HAND) donar(j, (ServerLevel) j.level(), caja.blockPosition().above());
+        return true;
+    }
+
+    private static void donar(ServerPlayer j, ServerLevel level, BlockPos pos) {
         ItemStack enMano = j.getMainHandItem();
         if (enMano.isEmpty()) {
             j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal(
-                    "🎄 Ten un objeto en la mano y haz clic derecho en el árbol para donarlo.").withStyle(ChatFormatting.YELLOW)));
-            return true;
+                    "🎄 Ten un objeto en la mano y haz clic derecho en el tronco para donarlo.").withStyle(ChatFormatting.YELLOW)));
+            return;
         }
         ItemStack donado = enMano.copy();
         enMano.setCount(0);
@@ -217,7 +260,6 @@ public final class Arbol {
                 .append(Calendario.describir(List.of(donado)).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(" al árbol (" + d.donaciones.size() + " en total)").withStyle(ChatFormatting.GREEN)), false);
         adornosPuestos = -2; // fuerza a rehacer los adornos con el nuevo total
-        return true;
     }
 
     // ---- Reparto de Nochebuena -----------------------------------------------------------

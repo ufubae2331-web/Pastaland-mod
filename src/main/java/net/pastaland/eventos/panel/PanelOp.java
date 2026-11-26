@@ -100,7 +100,10 @@ public final class PanelOp {
             }),
             new Accion(Items.FIREWORK_ROCKET, "Probar Año Nuevo", "Lanza la celebración ahora", j ->
                     AnoNuevo.celebrar(j.level().getServer(), PastaLandEventos.config().ahora().getYear() + 1)),
-            new Accion(Items.SPRUCE_LOG, "Poner el árbol aquí", "Tu posición será la base del árbol", Arbol::colocar),
+            new Accion(Items.SPRUCE_LOG, "Elegir este árbol", "Ponte pegado al tronco antes de pulsar", j -> {
+                String error = Arbol.colocar(j);
+                aviso(j, error != null ? error : "🎄 Árbol comunitario elegido.");
+            }),
             new Accion(Items.BUNDLE, "Repartir el árbol ahora", "Reparte lo donado sin esperar a Nochebuena", j -> Arbol.repartir(j.level().getServer())),
             new Accion(Items.PAPER, "Ver lista de buenos y malos", "La muestra en el chat", j -> j.sendSystemMessage(BuenosMalos.lista()))
     );

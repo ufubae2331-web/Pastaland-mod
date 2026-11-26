@@ -56,8 +56,10 @@ public final class ComandosFunciones {
                         })))
                 .then(Commands.literal("arbol")
                         .then(Commands.literal("aqui").executes(ctx -> {
-                            Arbol.colocar(ctx.getSource().getPlayerOrException());
-                            return ok(ctx, "🎄 Árbol comunitario colocado aquí. Los jugadores donan con clic derecho en su base.");
+                            String error = Arbol.colocar(ctx.getSource().getPlayerOrException());
+                            if (error != null) return fallo(ctx, error);
+                            return ok(ctx, "🎄 Árbol comunitario elegido. Los jugadores donan con clic derecho en el tronco"
+                                    + " (los adornos aparecen mientras el evento esté activo).");
                         }))
                         .then(Commands.literal("quitar").executes(ctx -> {
                             Arbol.borrar();
