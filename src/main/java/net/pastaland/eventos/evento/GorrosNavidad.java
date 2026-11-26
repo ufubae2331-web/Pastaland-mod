@@ -28,7 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Gorros de Navidad en todos los mobs y cuernos de Krampus en los Creepers.
+ * Gorros de Navidad en todos los mobs, cuernos de Krampus en los Creepers y astas de reno en los caballos.
  * <p>
  * Cada gorro es una entidad "item display" (vanilla) con un modelo 3D del paquete de recursos, que se
  * mueve con la cabeza del mob. No se monta sobre el mob: así no impide montar caballos, cerdos o
@@ -40,8 +40,19 @@ import java.util.UUID;
 public final class GorrosNavidad {
 
     public static final String ETIQUETA = "pastaland_gorro";
-    private static final Identifier MODELO_GORRO = Identifier.fromNamespaceAndPath("pastaland", "gorro_navidad");
-    private static final Identifier MODELO_CUERNOS = Identifier.fromNamespaceAndPath("pastaland", "cuernos_krampus");
+    /** Qué lleva cada mob en la cabeza (modelos 3D del paquete de recursos). */
+    public enum Adorno {
+        GORRO("gorro_navidad"),
+        CUERNOS_KRAMPUS("cuernos_krampus"),
+        ASTAS_RENO("astas_reno");
+
+        final ItemStack item;
+
+        Adorno(String modelo) {
+            this.item = new ItemStack(Items.PAPER);
+            this.item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("pastaland", modelo));
+        }
+    }
     /** Ticks de interpolación del movimiento en el cliente (suaviza el seguimiento). */
     private static final int INTERPOLACION = 3;
 
@@ -52,11 +63,11 @@ public final class GorrosNavidad {
      * @param cuello    distancia hacia delante según el cuerpo (dónde está el cuello)
      * @param cabeza    distancia hacia delante según hacia dónde mira la cabeza
      * @param escala    tamaño del gorro (1 = 1 bloque de ancho de borde a borde ~0,6)
-     * @param cuernos   true = cuernos de Krampus en lugar de gorro
+     * @param adorno    gorro, cuernos de Krampus o astas de reno
      */
-    public record Ajuste(float alto, float cuello, float cabeza, float escala, boolean cuernos) {
+    public record Ajuste(float alto, float cuello, float cabeza, float escala, Adorno adorno) {
         static Ajuste gorro(float alto, float cuello, float cabeza, float escala) {
-            return new Ajuste(alto, cuello, cabeza, escala, false);
+            return new Ajuste(alto, cuello, cabeza, escala, Adorno.GORRO);
         }
     }
 
@@ -76,7 +87,7 @@ public final class GorrosNavidad {
         AJUSTES.put(EntityType.IRON_GOLEM, Ajuste.gorro(2.72F, 0F, 0.05F, 0.66F));
         AJUSTES.put(EntityType.SNOW_GOLEM, Ajuste.gorro(1.88F, 0F, 0F, 0.7F));
         AJUSTES.put(EntityType.BLAZE, Ajuste.gorro(1.8F, 0F, 0F, 0.62F));
-        AJUSTES.put(EntityType.CREEPER, new Ajuste(1.62F, 0F, 0F, 0.78F, true));
+        AJUSTES.put(EntityType.CREEPER, new Ajuste(1.62F, 0F, 0F, 0.78F, Adorno.CUERNOS_KRAMPUS));
         // Animales de cuatro patas: la cabeza va por delante del cuerpo.
         AJUSTES.put(EntityType.COW, Ajuste.gorro(1.5F, 0.3F, 0.38F, 0.62F));
         AJUSTES.put(EntityType.MOOSHROOM, Ajuste.gorro(1.5F, 0.3F, 0.38F, 0.62F));
@@ -93,7 +104,9 @@ public final class GorrosNavidad {
         AJUSTES.put(EntityType.PANDA, Ajuste.gorro(1.42F, 0.5F, 0.3F, 0.7F));
         AJUSTES.put(EntityType.LLAMA, Ajuste.gorro(2.02F, 0.3F, 0.22F, 0.5F));
         AJUSTES.put(EntityType.TRADER_LLAMA, Ajuste.gorro(2.02F, 0.3F, 0.22F, 0.5F));
-        for (EntityType<?> t : List.of(EntityType.HORSE, EntityType.DONKEY, EntityType.MULE,
+        // Los caballos son renos (textura del paquete) y llevan astas en lugar de gorro.
+        AJUSTES.put(EntityType.HORSE, new Ajuste(1.98F, 0.6F, 0.22F, 0.8F, Adorno.ASTAS_RENO));
+        for (EntityType<?> t : List.of(EntityType.DONKEY, EntityType.MULE,
                 EntityType.SKELETON_HORSE, EntityType.ZOMBIE_HORSE)) {
             AJUSTES.put(t, Ajuste.gorro(2.05F, 0.6F, 0.25F, 0.5F));
         }
@@ -121,8 +134,6 @@ public final class GorrosNavidad {
                 EntityType.GIANT, EntityType.WANDERING_TRADER, EntityType.WITCH));
     }
 
-    private static final ItemStack ITEM_GORRO = crearItem(MODELO_GORRO);
-    private static final ItemStack ITEM_CUERNOS = crearItem(MODELO_CUERNOS);
 
     /** Jugadores que han cargado el paquete de recursos de Navidad. */
     private static final Set<UUID> CON_PAQUETE = new HashSet<>();
@@ -136,11 +147,6 @@ public final class GorrosNavidad {
     private GorrosNavidad() {
     }
 
-    private static ItemStack crearItem(Identifier modelo) {
-        ItemStack stack = new ItemStack(Items.PAPER);
-        stack.set(DataComponents.ITEM_MODEL, modelo);
-        return stack;
-    }
 
     // ---- Estado del paquete por jugador ------------------------------------------------
 
@@ -232,12 +238,12 @@ public final class GorrosNavidad {
 
         Display.ItemDisplay gorro = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
         gorro.addTag(ETIQUETA);
-        gorro.setItemStack(a.cuernos() ? ITEM_CUERNOS : ITEM_GORRO);
+        gorro.setItemStack(a.adorno().item);
         gorro.setItemTransform(ItemDisplayContext.NONE);
         // El modelo está centrado en el origen; se sube medio modelo para que el borde apoye en la cabeza.
-        Quaternionf inclinacion = new Quaternionf().rotationZ(a.cuernos() ? 0F : (float) Math.toRadians(-8));
+        Quaternionf inclinacion = new Quaternionf().rotationZ(a.adorno() == Adorno.GORRO ? (float) Math.toRadians(-8) : 0F);
         gorro.setTransformation(new Transformation(
-                new Vector3f(0F, escala * 0.5F - (a.cuernos() ? escala * 0.1F : escala * 0.06F), 0F),
+                new Vector3f(0F, escala * 0.5F - (a.adorno() == Adorno.GORRO ? escala * 0.06F : escala * 0.1F), 0F),
                 inclinacion,
                 new Vector3f(escala, escala, escala),
                 new Quaternionf()));

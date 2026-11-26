@@ -257,4 +257,162 @@ for f in caja(0, 95, 1, 2, 1).values():
 tex = RAIZ / "minecraft/textures/entity/witch.png"
 img.save(tex)
 
-print("Recursos de gorros, Krampus y bruja generados en", RAIZ)
+# ---------------------------------------------------------------- Renos (caballos, 64x64)
+# Un reno por cada color de caballo, respetando su tono. Solo cambia la textura: el mob sigue siendo
+# un caballo, y las manchas, monturas y armaduras (texturas aparte) se siguen viendo encima.
+COLORES_CABALLO = {
+    "white": (226, 222, 214),
+    "creamy": (198, 166, 116),
+    "chestnut": (152, 88, 50),
+    "brown": (120, 80, 50),
+    "black": (46, 40, 38),
+    "gray": (130, 126, 122),
+    "darkbrown": (80, 54, 36),
+}
+
+
+def tono(c, f):
+    """Aclara (f>1) u oscurece (f<1) un color."""
+    if f >= 1:
+        return tuple(int(v + (255 - v) * (f - 1)) for v in c)
+    return tuple(int(v * f) for v in c)
+
+
+def pelo(px, x0, y0, x1, y1, base, ruido=9):
+    for x in range(x0, x1):
+        for y in range(y0, y1):
+            r = rnd.random()
+            c = tono(base, 0.88) if r < 0.25 else tono(base, 1.08) if r > 0.85 else base
+            px[x, y] = variar(c, ruido)
+
+
+NARIZ_ROJA, NARIZ_BRILLO = (226, 26, 30), (255, 150, 140)
+PEZUNA_RENO = (40, 32, 28)
+COLLAR, CASCABEL = (180, 24, 32), (240, 196, 60)
+
+for variante, base in COLORES_CABALLO.items():
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = img.load()
+    oscuro = tono(base, 0.78)
+    claro = tono(base, 1.55) if variante not in ("white",) else tono(base, 1.25)
+    gola = tono(base, 1.7) if variante != "black" else (196, 190, 180)  # pelo largo y claro del cuello
+
+    # Cuerpo 10x10x22 en (0,32): lomo del color, vientre más claro.
+    cue = caja(0, 32, 10, 10, 22)
+    for f in cue.values():
+        pelo(px, *f, base)
+    pelo(px, *cue["abajo"], claro)
+    for k in ("der", "izq"):
+        x0, y0, x1, y1 = cue[k]
+        pelo(px, x0, y1 - 3, x1, y1, claro)          # transición al vientre
+        pelo(px, x0, y0, x1, y0 + 2, oscuro)         # lomo más oscuro
+    pelo(px, *cue["atras"], claro)                   # grupa clara, como los renos
+
+    # Cuello 4x12x7 en (0,35): melena clara por delante y collar rojo con cascabel.
+    cuello = caja(0, 35, 4, 12, 7)
+    for f in cuello.values():
+        pelo(px, *f, base)
+    pelo(px, *cuello["frente"], gola, 12)
+    for k in ("der", "izq"):
+        x0, y0, x1, y1 = cuello[k]
+        pelo(px, x0, y0 + 3, x0 + 3, y1, gola, 12)   # la gola asoma por los lados
+    for (x0, y0, x1, y1) in (cuello["der"], cuello["frente"], cuello["izq"], cuello["atras"]):
+        rect(px, x0, y1 - 3, x1, y1 - 2, COLLAR, 6)
+    x0, y0, x1, y1 = cuello["frente"]
+    rect(px, x0 + 1, y1 - 2, x0 + 3, y1, CASCABEL, 8)
+
+    # Crin 2x16x2 en (56,36): pelo claro y desgreñado.
+    for f in caja(56, 36, 2, 16, 2).values():
+        pelo(px, *f, gola, 14)
+
+    # Cabeza 6x5x7 en (0,13): un poco más oscura, ojos negros.
+    cab = caja(0, 13, 6, 5, 7)
+    for f in cab.values():
+        pelo(px, *f, tono(base, 0.92))
+    for k in ("der", "izq"):                         # ojos, hacia la parte delantera de la cabeza
+        x0, y0, x1, y1 = cab[k]
+        ox = x1 - 3 if k == "der" else x0 + 2
+        px[ox, y0 + 2] = (18, 14, 14, 255)
+        px[ox, y0 + 1] = tono(base, 0.6) + (255,)    # ceja
+
+    # Hocico 4x5x5 en (0,25): claro alrededor y nariz roja brillante delante.
+    hoc = caja(0, 25, 4, 5, 5)
+    for f in hoc.values():
+        pelo(px, *f, tono(base, 1.2) if variante != "white" else tono(base, 0.95))
+    x0, y0, x1, y1 = hoc["frente"]                   # (5,30)-(9,35)
+    rect(px, x0, y0, x1, y0 + 3, NARIZ_ROJA, 10)
+    px[x0 + 1, y0] = NARIZ_BRILLO + (255,)
+    px[x0 + 2, y0 + 1] = NARIZ_BRILLO + (255,)
+    x0, y0, x1, y1 = hoc["arriba"]                   # la nariz asoma por encima del hocico
+    rect(px, x0, y1 - 2, x1, y1, NARIZ_ROJA, 10)
+    px[x0 + 1, y1 - 2] = NARIZ_BRILLO + (255,)
+    for k in ("der", "izq"):                         # y por los lados de la punta
+        a0, b0, a1, b1 = hoc[k]
+        cx = a1 - 1 if k == "der" else a0           # el extremo que da hacia delante
+        rect(px, cx, b0, cx + 1, b0 + 3, NARIZ_ROJA, 10)
+
+    # Orejas 2x3x1 en (19,16).
+    for f in caja(19, 16, 2, 3, 1).values():
+        pelo(px, *f, oscuro)
+
+    # Patas 4x11x4 en (48,21): más oscuras abajo y pezuñas.
+    pat = caja(48, 21, 4, 11, 4)
+    for f in pat.values():
+        pelo(px, *f, base)
+    for (x0, y0, x1, y1) in (pat["der"], pat["frente"], pat["izq"], pat["atras"]):
+        pelo(px, x0, y0 + 5, x1, y1 - 2, oscuro)
+        rect(px, x0, y1 - 2, x1, y1, PEZUNA_RENO, 5)
+        rect(px, x0, y0 + 5, x1, y0 + 6, claro, 6)   # franja clara sobre la caña
+    rect(px, *pat["abajo"], PEZUNA_RENO, 5)
+
+    # Cola 3x14x4 en (42,36): corta y blanca (lo que sobra queda del color del lomo).
+    col = caja(42, 36, 3, 14, 4)
+    for f in col.values():
+        pelo(px, *f, base)
+    for (x0, y0, x1, y1) in (col["der"], col["frente"], col["izq"], col["atras"]):
+        pelo(px, x0, y0, x1, y0 + 6, (236, 232, 224), 6)
+
+    tex = RAIZ / f"minecraft/textures/entity/horse/horse_{variante}.png"
+    tex.parent.mkdir(parents=True, exist_ok=True)
+    img.save(tex)
+
+# ---------------------------------------------------------------- Astas de reno (modelo 3D)
+img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+px = img.load()
+rect(px, 0, 0, 8, 8, (112, 82, 56), 8)      # base
+rect(px, 8, 0, 16, 8, (150, 116, 80), 8)    # tramo medio
+rect(px, 0, 8, 8, 16, (206, 186, 150), 8)   # puntas claras
+img.save(RAIZ / "pastaland/textures/item/astas_reno.png")
+AB, AM, AP = [0, 0, 8, 8], [8, 0, 16, 8], [0, 8, 8, 16]
+
+
+def asta(lado):
+    """Asta que sube abriéndose hacia fuera, con dos puntas hacia delante (-z)."""
+    piezas = [  # (x0, x1, y0, y1, z0, z1, uv)
+        (5.6, 7.0, 0.0, 3.5, 8.6, 10.0, AB),      # base
+        (4.4, 5.8, 3.0, 6.0, 8.8, 10.2, AB),
+        (3.0, 4.6, 5.5, 8.5, 9.2, 10.6, AM),
+        (1.6, 3.2, 8.0, 11.0, 9.6, 11.0, AM),     # viga principal
+        (0.6, 2.0, 10.5, 14.0, 10.0, 11.4, AP),
+        (1.2, 2.4, 13.5, 15.5, 9.2, 10.6, AP),    # punta superior curvada hacia delante
+        (4.0, 5.2, 6.0, 7.2, 5.4, 9.2, AM),       # punta delantera baja (luchadera)
+        (4.0, 5.2, 7.0, 9.0, 4.4, 5.6, AP),
+        (2.0, 3.2, 10.5, 11.7, 6.2, 9.8, AM),     # punta delantera media
+        (2.0, 3.2, 11.5, 13.5, 5.2, 6.4, AP),
+    ]
+    elementos = []
+    for (x0, x1, y0, y1, z0, z1, uv) in piezas:
+        if lado > 0:
+            x0, x1 = 16 - x1, 16 - x0
+        elementos.append({"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": caras(uv)})
+    return elementos
+
+
+guardar_json(RAIZ / "pastaland/models/item/astas_reno.json", {
+    "textures": {"t": "pastaland:item/astas_reno", "particle": "pastaland:item/astas_reno"},
+    "elements": asta(-1) + asta(1),
+})
+guardar_json(RAIZ / "pastaland/items/astas_reno.json",
+             {"model": {"type": "minecraft:model", "model": "pastaland:item/astas_reno"}})
+
+print("Recursos de gorros, Krampus, bruja y renos generados en", RAIZ)

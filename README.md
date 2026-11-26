@@ -21,6 +21,7 @@ Mientras el evento está activo:
   un título de "¡Feliz Año Nuevo!" y fuegos artificiales alrededor de cada jugador que esté al aire libre.
 - Mensaje de bienvenida a quien se conecta durante el evento.
 - **Gorros de Navidad** en todos los mobs y **Creepers vestidos de Krampus** (ver abajo).
+- **Los caballos son renos** con nariz roja de Rudolph y astas (ver abajo).
 - **Papá Noel** (ver abajo): el comerciante ambulante se convierte en Papá Noel y cambia
   **1 cubo de leche por 10 galletas**.
 
@@ -99,6 +100,26 @@ Cómo funciona y por qué es seguro para el servidor:
 - **Necesitan el paquete de recursos**, igual que el traje de Papá Noel. A quien no lo tiene,
   el servidor no le envía los gorros (vería cubos de "modelo que falta") y ve los Creepers normales.
 
+## Renos 🦌
+
+![Renos de todos los colores, con montura y armadura](docs/renos.jpg)
+
+| Rudolph | Montando un reno |
+|---|---|
+| ![Nariz roja](docs/reno-rudolph.jpg) | ![Montura](docs/reno-montura.jpg) |
+
+Mientras dura el evento, **los caballos se ven como renos**. Solo cambia la apariencia: siguen
+siendo caballos, así que se domestican, se crían, saltan y corren igual, y **las monturas y las
+armaduras funcionan y se ven** como siempre.
+
+- **Un reno por cada color de caballo**, con su tono: blanco, crema, castaño, marrón, negro, gris y
+  marrón oscuro. Las manchas de cada caballo (calcetines, lunares…) se siguen viendo encima.
+- **Nariz roja de Rudolph**, gola de pelo claro en el cuello, collar rojo con cascabel dorado,
+  vientre y grupa más claros, pezuñas oscuras y cola corta blanca.
+- **Astas 3D** con varias puntas, que siguen la cabeza como los gorros (los caballos llevan astas en
+  lugar de gorro). Burros, mulas y caballos esqueleto o zombi siguen llevando gorro.
+- Como el resto de adornos, necesita el paquete de recursos y desaparece al terminar el evento.
+
 ## Papá Noel 🎅
 
 ![Papá Noel en la aldea](docs/papanoel.jpg)
@@ -125,7 +146,8 @@ Mientras dura el evento:
 
 ### El paquete de recursos (traje, gorros y Krampus)
 
-Para que Papá Noel se vea **vestido**, los mobs lleven **gorro** y los Creepers sean **Krampus**,
+Para que Papá Noel se vea **vestido**, los mobs lleven **gorro**, los Creepers sean **Krampus** y los
+caballos sean **renos**,
 el servidor manda a los jugadores un pequeño paquete de recursos **solo durante el evento**. Al
 entrar les aparece un aviso de PastaLand y lo aceptan. Al terminar el evento se les quita solo. Si
 alguien lo rechaza, puede jugar igual, pero verá al comerciante con su ropa normal.
@@ -202,7 +224,8 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
   luz, la gamerule de altura de nieve y dónde puede ir la nieve.
 - El Nether y el End no se modifican.
 - La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`;
-  el gorro, los cuernos, el Krampus y la bruja se generan con `tools/generar_gorros_krampus.py`.
+  el gorro, los cuernos, el Krampus, la bruja, los renos y sus astas se generan con
+  `tools/generar_gorros_krampus.py`.
   El paquete se empaqueta de forma reproducible: el mismo contenido siempre da el mismo SHA-1.
 
 ## Compilar
