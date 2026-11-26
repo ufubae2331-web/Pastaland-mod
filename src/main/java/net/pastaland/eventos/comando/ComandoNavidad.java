@@ -169,7 +169,8 @@ public final class ComandoNavidad {
         net.minecraft.network.chat.MutableComponent c = Component.empty()
                 .append(linea("Paquete de recursos", activo ? "se envía a los jugadores" : "listo, se enviará cuando el evento esté activo",
                         activo ? ChatFormatting.GREEN : ChatFormatting.YELLOW))
-                .append(linea("  Enlace", v == null ? "sin comprobar" : v,
+                .append(linea("  Enlace guardado", PastaLandEventos.config().paqueteUrl, ChatFormatting.WHITE))
+                .append(linea("  Comprobación", v == null ? "sin comprobar" : v,
                         PaqueteRecursos.verificacionOk() ? ChatFormatting.GREEN : ChatFormatting.RED));
         for (var j : server.getPlayerList().getPlayers()) {
             String e = PaqueteRecursos.estadoDe(j.getUUID());

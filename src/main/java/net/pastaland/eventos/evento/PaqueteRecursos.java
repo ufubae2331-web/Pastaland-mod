@@ -79,9 +79,12 @@ public final class PaqueteRecursos {
         return sha1Incluido;
     }
 
+    /**
+     * ¿Hay enlace al paquete? El paquete lleva el traje de Papá Noel, los gorros, los renos, el Krampus y la
+     * música, así que se envía siempre que haya enlace, aunque alguna de esas funciones esté apagada.
+     */
     public static boolean configurado() {
-        ConfigEvento config = PastaLandEventos.config();
-        return config.papaNoelActivo && !config.paqueteUrl.isEmpty();
+        return !PastaLandEventos.config().paqueteUrl.isEmpty();
     }
 
     public static void enviar(ServerPlayer jugador) {
