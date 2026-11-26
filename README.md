@@ -264,11 +264,13 @@ al suelo. Hecho con bloques: lo ve todo el mundo.
   | Stat | Rudolph Dorado | Caballo vanilla (máximo) |
   |---|---|---|
   | Velocidad | 0,4 (~17 bloques/s) | 0,3375 (~14,5 bloques/s) |
-  | Salto | 1,2 (~7 bloques) | 1,0 (~5,3 bloques) |
+  | Salto | 1,2 (~8 bloques con el salto bien cargado) | 1,0 (~5,3 bloques) |
   | Vida | 40 (20 corazones) | 30 (15 corazones) |
 
 - **Aspecto dorado** (con el paquete de recursos): pelaje dorado con destellos, nariz roja, **astas
-  doradas**, aura de destellos y una **estela dorada** al moverse.
+  doradas**, aura de destellos y una **estela dorada** al moverse, también galopando a toda velocidad.
+
+  ![Galopando con su estela](docs/rudolph-galope.jpg)
 - El pelaje es una "armadura" especial que no se puede quitar en supervivencia (por eso no lleva otra
   armadura). Da la protección de una armadura de oro. Sin el paquete, el caballo se ve como un reno normal.
 

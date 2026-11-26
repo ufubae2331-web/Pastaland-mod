@@ -246,11 +246,13 @@ public final class GorrosNavidad {
         gorro.setItemTransform(ItemDisplayContext.NONE);
         // El modelo está centrado en el origen; se sube medio modelo para que el borde apoye en la cabeza.
         Quaternionf inclinacion = new Quaternionf().rotationZ(a.adorno() == Adorno.GORRO ? (float) Math.toRadians(-8) : 0F);
-        gorro.setTransformation(new Transformation(
+        Transformation base = new Transformation(
                 new Vector3f(0F, escala * 0.5F - (a.adorno() == Adorno.GORRO ? escala * 0.06F : escala * 0.1F), 0F),
                 inclinacion,
                 new Vector3f(escala, escala, escala),
-                new Quaternionf()));
+                new Quaternionf());
+        gorro.setTransformation(base);
+        BASES.put(gorro, base);
         gorro.setPosRotInterpolationDuration(INTERPOLACION);
         gorro.setViewRange(0.75F);
         colocar(gorro, mob, a);
@@ -287,7 +289,19 @@ public final class GorrosNavidad {
         return mob.getScale() * mob.getAgeScale();
     }
 
+    /** Transformación original de cada gorro (para restaurarla cuando el mob deja de ir montado). */
+    private static final Map<Display.ItemDisplay, Transformation> BASES = new java.util.WeakHashMap<>();
+
     private static void colocar(Display.ItemDisplay gorro, Mob mob, Ajuste a) {
+        if (mob.getControllingPassenger() instanceof ServerPlayer jinete) {
+            colocarMontado(gorro, mob, a, jinete);
+            return;
+        }
+        if (gorro.isPassenger()) {
+            gorro.stopRiding();
+            Transformation base = BASES.get(gorro);
+            if (base != null) gorro.setTransformation(base);
+        }
         float tam = tamano(mob);
         float cuerpo = mob.yBodyRot * Mth.DEG_TO_RAD;
         float cabeza = mob.getYHeadRot() * Mth.DEG_TO_RAD;
@@ -296,6 +310,37 @@ public final class GorrosNavidad {
         // Las crías tienen la cabeza proporcionalmente más grande: el gorro va un poco más alto.
         double y = mob.getY() + a.alto() * tam + (mob.isBaby() ? 0.07 : 0.0);
         gorro.snapTo(x, y, z, mob.getYHeadRot(), 0F);
+    }
+
+    /**
+     * Mob montado por un jugador (caballos, renos…): el juego de quien monta mueve al animal por delante del
+     * servidor, así que el gorro iría con retraso. Por eso el gorro va como segundo pasajero del propio animal
+     * (el cliente lo mueve junto con él, sin retraso) y se coloca sobre su cabeza con un desplazamiento
+     * calculado en el servidor. El jinete sigue siendo el primer pasajero, el que lo controla.
+     */
+    private static void colocarMontado(Display.ItemDisplay gorro, Mob mob, Ajuste a, ServerPlayer jinete) {
+        if (gorro.getVehicle() != mob) {
+            gorro.stopRiding();
+            if (!gorro.startRiding(mob, true, false)) {
+                // No se pudo: se queda como antes, siguiendo al animal desde el servidor.
+                gorro.snapTo(mob.getX(), mob.getY() + a.alto() * tamano(mob), mob.getZ(), mob.getYHeadRot(), 0F);
+                return;
+            }
+        }
+        float tam = tamano(mob);
+        float cuerpo = mob.yBodyRot * Mth.DEG_TO_RAD;
+        float cabeza = mob.getYHeadRot() * Mth.DEG_TO_RAD;
+        double x = mob.getX() - Mth.sin(cuerpo) * a.cuello() * tam - Mth.sin(cabeza) * a.cabeza() * tam;
+        double z = mob.getZ() + Mth.cos(cuerpo) * a.cuello() * tam + Mth.cos(cabeza) * a.cabeza() * tam;
+        double y = mob.getY() + a.alto() * tam + (mob.isBaby() ? 0.07 : 0.0);
+        net.minecraft.world.phys.Vec3 sitio = mob.getPassengerRidingPosition(gorro);
+        Transformation base = BASES.getOrDefault(gorro, Transformation.identity());
+        org.joml.Matrix4f m = new org.joml.Matrix4f()
+                .translate((float) (x - sitio.x), (float) (y - sitio.y), (float) (z - sitio.z))
+                .rotateY(-mob.getYHeadRot() * Mth.DEG_TO_RAD)
+                .mul(base.getMatrix());
+        gorro.setYRot(0F);
+        gorro.setTransformation(new Transformation(m));
     }
 
     private static void quitar(Mob mob) {

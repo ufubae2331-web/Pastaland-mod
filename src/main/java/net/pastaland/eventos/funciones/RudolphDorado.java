@@ -46,8 +46,10 @@ public final class RudolphDorado {
     public static final double SALTO = 1.2;
     /** 20 corazones (vanilla máx. 15). */
     public static final double VIDA = 40.0;
-    private static final DustParticleOptions ESTELA = new DustParticleOptions(0xFFC832, 1.3F);
+    private static final DustParticleOptions ESTELA = new DustParticleOptions(0xFFC832, 1.6F);
     private static final java.util.Map<Horse, Vec3> ULTIMA_POS = new java.util.WeakHashMap<>();
+    private static final java.util.Map<Horse, Double> VEL = new java.util.WeakHashMap<>();
+    private static final java.util.Map<Horse, Vec3> DIR = new java.util.WeakHashMap<>();
     private static final Set<Horse> CARGADOS = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private RudolphDorado() {
@@ -141,30 +143,54 @@ public final class RudolphDorado {
     }
 
     /** Nariz brillante y destellos dorados mientras dura el evento. */
+    /** Partículas de la estela en un punto, forzadas para que se vean aunque el jugador vaya a toda velocidad. */
+    private static void estela(ServerLevel level, Vec3 p) {
+        for (var j : level.players()) {
+            if (j.distanceToSqr(p) > 64 * 64) continue;
+            level.sendParticles(j, ESTELA, true, true, p.x, p.y + 0.5, p.z, 3, 0.2, 0.25, 0.2, 0.0);
+            level.sendParticles(j, ParticleTypes.WAX_ON, true, true, p.x, p.y + 0.9, p.z, 1, 0.15, 0.2, 0.15, 0.0);
+        }
+    }
+
     public static void alTick(MinecraftServer server, int tick) {
-        if (CARGADOS.isEmpty() || tick % 4 != 0 || !GestorEvento.activo()) return;
+        if (CARGADOS.isEmpty() || !GestorEvento.activo()) return;
         for (Horse h : java.util.List.copyOf(CARGADOS)) {
             if (h.isRemoved() || !(h.level() instanceof ServerLevel level)) {
                 CARGADOS.remove(h);
                 continue;
             }
             if (tick % 40 == 0 && h.getItemBySlot(EquipmentSlot.BODY).isEmpty()) ponerPelaje(h);
-            // Estela dorada al moverse.
+            // Estela dorada continua. Si alguien lo monta, el servidor ve al caballo algo por detrás de donde lo
+            // ve el jinete (unos 2-3 ticks de movimiento), así que todo se adelanta según su velocidad.
             Vec3 antes = ULTIMA_POS.put(h, h.position());
-            if (antes != null && antes.distanceToSqr(h.position()) > 0.04) {
-                Vec3 atras = h.position().subtract(h.position().subtract(antes).normalize().scale(0.9));
-                level.sendParticles(ESTELA, atras.x, atras.y + 0.3, atras.z, 6, 0.25, 0.15, 0.25, 0.0);
-                level.sendParticles(ParticleTypes.WAX_ON, atras.x, atras.y + 0.6, atras.z, 2, 0.2, 0.2, 0.2, 0.0);
-                level.sendParticles(ParticleTypes.END_ROD, atras.x, atras.y + 0.4, atras.z, 1, 0.15, 0.1, 0.15, 0.01);
+            Vec3 adelanto = Vec3.ZERO;
+            if (antes != null) {
+                double d = antes.distanceTo(h.position());
+                double v = VEL.merge(h, d, (viejo, nuevo) -> viejo * 0.7 + nuevo * 0.3);
+                if (d > 0.08 && d < 8) DIR.put(h, h.position().subtract(antes).normalize());
+                Vec3 dir = DIR.getOrDefault(h, Vec3.ZERO);
+                if (h.getControllingPassenger() != null) adelanto = dir.scale(v * 4.0);
+                if (v > 0.06 && d < 8) {
+                    // Desde la grupa hacia atrás, cubriendo lo recorrido en este tick.
+                    Vec3 hasta = h.position().add(adelanto).subtract(dir.scale(1.3));
+                    Vec3 desde = hasta.subtract(dir.scale(Math.max(d, v)));
+                    int pasos = Math.max(1, (int) Math.ceil(Math.max(d, v) / 0.4));
+                    for (int i = 0; i < pasos; i++) estela(level, desde.lerp(hasta, (double) i / pasos));
+                    if (tick % 2 == 0) {
+                        level.sendParticles(ParticleTypes.END_ROD, hasta.x, hasta.y + 0.6, hasta.z, 1, 0.1, 0.1, 0.1, 0.01);
+                    }
+                }
             }
+            if (tick % 4 != 0) continue;
             float yaw = h.getYHeadRot() * Mth.DEG_TO_RAD;
             float esc = h.getAgeScale();
-            Vec3 nariz = h.position().add(-Mth.sin(yaw) * 1.3 * esc, 1.75 * esc, Mth.cos(yaw) * 1.3 * esc);
+            Vec3 nariz = h.position().add(adelanto).add(-Mth.sin(yaw) * 1.3 * esc, 1.75 * esc, Mth.cos(yaw) * 1.3 * esc);
             level.sendParticles(NARIZ, nariz.x, nariz.y, nariz.z, 2, 0.04, 0.04, 0.04, 0.0);
             if (tick % 8 == 0) {
                 // Aura de destellos dorados.
-                level.sendParticles(ParticleTypes.WAX_OFF, h.getX(), h.getY() + 1.2 * esc, h.getZ(), 3, 0.6, 0.6, 0.6, 0.0);
-                level.sendParticles(ParticleTypes.END_ROD, h.getX(), h.getY() + 1.0 * esc, h.getZ(), 1, 0.7, 0.5, 0.7, 0.005);
+                Vec3 c = h.position().add(adelanto);
+                level.sendParticles(ParticleTypes.WAX_OFF, c.x, c.y + 1.2 * esc, c.z, 3, 0.6, 0.6, 0.6, 0.0);
+                level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1.0 * esc, c.z, 1, 0.7, 0.5, 0.7, 0.005);
             }
         }
     }
