@@ -69,7 +69,7 @@ public final class ComandoNavidad {
     private static int estado(CommandContext<CommandSourceStack> ctx) {
         ConfigEvento config = PastaLandEventos.config();
         boolean activo = GestorEvento.activo();
-        ZonedDateTime ahora = ZonedDateTime.now(config.zona());
+        ZonedDateTime ahora = config.ahora();
         ctx.getSource().sendSuccess(() -> GestorEvento.prefijo()
                 .append(Component.literal("Evento de Navidad y Año Nuevo").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
                 .append(linea("Estado", activo ? "ACTIVO ❄" : "INACTIVO", activo ? ChatFormatting.GREEN : ChatFormatting.RED))
@@ -97,7 +97,7 @@ public final class ComandoNavidad {
 
     private static int probarAnoNuevo(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack fuente = ctx.getSource();
-        AnoNuevo.celebrar(fuente.getServer(), ZonedDateTime.now(PastaLandEventos.config().zona()).getYear() + 1);
+        AnoNuevo.celebrar(fuente.getServer(), PastaLandEventos.config().ahora().getYear() + 1);
         fuente.sendSuccess(() -> GestorEvento.prefijo()
                 .append(Component.literal("Celebración de Año Nuevo lanzada (prueba).").withStyle(ChatFormatting.GREEN)), true);
         return 1;

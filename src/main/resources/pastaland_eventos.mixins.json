@@ -4,11 +4,17 @@
   "package": "net.pastaland.eventos.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AbstractVillagerMixin",
+    "AnimalMixin",
     "BiomeMixin",
+    "CarvedPumpkinBlockMixin",
+    "CreeperMixin",
     "EntityMixin",
     "ServerCommonPacketListenerImplMixin",
+    "SnowballMixin",
     "SnowLayerBlockMixin",
-    "SynchronizeRegistriesTaskMixin"
+    "SynchronizeRegistriesTaskMixin",
+    "WanderingTraderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

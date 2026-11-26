@@ -1,0 +1,10 @@
+{
+  "sound_event": {
+    "sound_id": "pastaland:musica.deck_the_halls"
+  },
+  "description": {
+    "text": "Deck the Halls · PastaLand"
+  },
+  "length_in_seconds": 41,
+  "comparator_output": 5
+}

@@ -51,6 +51,12 @@ public final class ConfigEvento {
     /** Zona horaria para las fechas y la medianoche de Año Nuevo. Vacío = la del servidor. */
     public String zonaHoraria = "";
 
+    /**
+     * Solo para pruebas: simula otra fecha y hora (formato "2026-12-05 21:30"). Vacío = la fecha real.
+     * Sirve para probar el calendario, el reparto del árbol o el Año Nuevo antes de tiempo.
+     */
+    public String fechaPrueba = "";
+
     /** Mantiene el cielo nevando durante todo el evento. */
     public boolean nevadaContinua = true;
     /** Columnas extra por jugador y tick en las que se acumula nieve (0 = ritmo vanilla). */
@@ -86,6 +92,43 @@ public final class ConfigEvento {
     public int radioGorros = 48;
     /** Máximo de gorros a la vez en todo el servidor (protege el rendimiento con granjas grandes). */
     public int maxGorros = 400;
+
+    // ---- Panel de funciones (se cambian desde /pastaland panel) -------------------------
+    /** Regalos escondidos que aparecen cerca de los jugadores. */
+    public boolean regalosEscondidos = true;
+    /** Minutos entre regalos escondidos para cada jugador. */
+    public int regalosCadaMinutos = 10;
+    /** Calendario de Adviento (del 1 al 24 de diciembre, aunque el evento no haya empezado). */
+    public boolean calendarioAdviento = true;
+    /** Retroceso extra de las bolas de nieve entre jugadores y guerras de bolas. */
+    public boolean guerraBolas = true;
+    /** Minutos que dura una guerra de bolas. */
+    public int guerraBolasMinutos = 5;
+    /** Bendición al construir un gólem de nieve. */
+    public boolean munecoSuerte = true;
+    /** Noches del Krampus. */
+    public boolean nocheKrampus = true;
+    /** Probabilidad (0-1) de que una noche del evento sea Noche del Krampus. */
+    public double nocheKrampusProbabilidad = 0.2;
+    /** Lista de niños buenos y malos (Papá Noel da carbón a los malos). */
+    public boolean buenosMalos = true;
+    /** Trineo de Papá Noel cruzando el cielo cada noche. */
+    public boolean trineo = true;
+    /** Carreras de renos. */
+    public boolean carreras = true;
+    /** Probabilidad (0-1) de que un potro o caballo salvaje sea un Rudolph Dorado. */
+    public boolean rudolphDorado = true;
+    public double rudolphDoradoProbabilidad = 0.03;
+    /** Luces de Navidad en las vallas de las aldeas. */
+    public boolean lucesNavidad = true;
+    /** Árbol de Navidad comunitario. */
+    public boolean arbolComunitario = true;
+    /** Hora (0-23) de Nochebuena a la que el árbol reparte los regalos. */
+    public int arbolHoraReparto = 21;
+    /** Villancicos en discos (necesitan el paquete de recursos para oírse). */
+    public boolean villancicos = true;
+    /** Cuenta atrás dibujada en el cielo en Nochevieja. */
+    public boolean cuentaAtrasCielo = true;
 
     /** Enlace directo al paquete de recursos que viste a Papá Noel. Vacío = sin traje (solo nombre). */
     public String paqueteUrl = "";
@@ -140,6 +183,8 @@ public final class ConfigEvento {
             fechaFin = "01-06";
         }
         if (zonaHoraria == null) zonaHoraria = "";
+        if (fechaPrueba == null) fechaPrueba = "";
+        cargadaEn = System.currentTimeMillis();
         if (!zonaHoraria.isBlank()) {
             try {
                 ZoneId.of(zonaHoraria);
@@ -155,6 +200,11 @@ public final class ConfigEvento {
         papaNoelVisitaCadaMinutos = Math.clamp(papaNoelVisitaCadaMinutos, 0, 1440);
         papaNoelUsos = Math.clamp(papaNoelUsos, 1, 999);
         radioGorros = Math.clamp(radioGorros, 8, 128);
+        regalosCadaMinutos = Math.clamp(regalosCadaMinutos, 1, 120);
+        guerraBolasMinutos = Math.clamp(guerraBolasMinutos, 1, 30);
+        nocheKrampusProbabilidad = Math.clamp(nocheKrampusProbabilidad, 0.0, 1.0);
+        rudolphDoradoProbabilidad = Math.clamp(rudolphDoradoProbabilidad, 0.0, 1.0);
+        arbolHoraReparto = Math.clamp(arbolHoraReparto, 0, 23);
         maxGorros = Math.clamp(maxGorros, 0, 5000);
         if (paqueteUrl == null) paqueteUrl = "";
         paqueteUrl = paqueteUrl.trim();
@@ -163,6 +213,24 @@ public final class ConfigEvento {
     }
 
     // ---- Utilidades ------------------------------------------------------------------------
+
+    /** Fecha y hora actuales del evento (la real, o la de {@link #fechaPrueba} si está puesta). */
+    public java.time.ZonedDateTime ahora() {
+        if (fechaPrueba != null && !fechaPrueba.isBlank()) {
+            try {
+                java.time.LocalDateTime base = java.time.LocalDateTime.parse(fechaPrueba.trim(),
+                        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+                // La hora avanza a partir del momento en que se cargó la configuración.
+                long transcurrido = System.currentTimeMillis() - cargadaEn;
+                return base.atZone(zona()).plusNanos(transcurrido * 1_000_000L);
+            } catch (DateTimeParseException e) {
+                return java.time.ZonedDateTime.now(zona());
+            }
+        }
+        return java.time.ZonedDateTime.now(zona());
+    }
+
+    private transient long cargadaEn = System.currentTimeMillis();
 
     public ZoneId zona() {
         return zonaHoraria.isBlank() ? ZoneId.systemDefault() : ZoneId.of(zonaHoraria);

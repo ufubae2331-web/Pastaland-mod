@@ -20,6 +20,7 @@ import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.pastaland.eventos.PastaLandEventos;
 import net.pastaland.eventos.config.ConfigEvento;
+import net.pastaland.eventos.funciones.CieloNumeros;
 
 import java.time.Month;
 import java.time.ZonedDateTime;
@@ -48,19 +49,32 @@ public final class AnoNuevo {
     private static final PriorityQueue<Lanzamiento> PENDIENTES = new PriorityQueue<>(Comparator.comparingInt(Lanzamiento::tick));
     private static int ultimoSegundoMostrado = -1;
     private static int tickActual = 0;
+    /** Ticks que queda el año nuevo dibujado en el cielo. */
+    private static int anoEnCielo = 0;
+    private static int anoMostrado = 0;
 
     private AnoNuevo() {
     }
 
     static void alTick(MinecraftServer server, int tick) {
         tickActual = tick;
+        CieloNumeros.alTick(server);
+        if (anoEnCielo > 0) {
+            anoEnCielo--;
+            if (anoEnCielo % 10 == 0) {
+                int[] colores = {0xFF3B3B, 0x3BFF6E, 0x3BA8FF, 0xFFD23C, 0xD23BFF};
+                for (ServerPlayer j : server.getPlayerList().getPlayers()) {
+                    CieloNumeros.dibujar(j, String.valueOf(anoMostrado), colores[(anoEnCielo / 10) % colores.length]);
+                }
+            }
+        }
         procesarLanzamientos(server, tick);
 
         ConfigEvento config = PastaLandEventos.config();
         if (!config.celebrarAnoNuevo || !GestorEvento.activo()) {
             return;
         }
-        ZonedDateTime ahora = ZonedDateTime.now(config.zona());
+        ZonedDateTime ahora = config.ahora();
         int segundo = ahora.getSecond();
         if (segundo == ultimoSegundoMostrado) {
             return;
@@ -84,6 +98,9 @@ public final class AnoNuevo {
         for (ServerPlayer jugador : server.getPlayerList().getPlayers()) {
             jugador.connection.send(new ClientboundSetActionBarTextPacket(texto));
             jugador.level().playSound(null, jugador.blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.MASTER, 1.0F, 1.0F);
+            if (PastaLandEventos.config().cuentaAtrasCielo) {
+                CieloNumeros.dibujar(jugador, String.valueOf(segundosRestantes), 0xFFD23C);
+            }
         }
     }
 
@@ -93,6 +110,10 @@ public final class AnoNuevo {
         server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("¡Feliz Año Nuevo " + ano + "! Gracias por otro año en PastaLand. ✨")
                         .withStyle(ChatFormatting.GOLD)), false);
+        if (PastaLandEventos.config().cuentaAtrasCielo) {
+            anoMostrado = ano;
+            anoEnCielo = 20 * 8;
+        }
         int cohetes = PastaLandEventos.config().cohetesPorJugador;
         for (ServerPlayer jugador : server.getPlayerList().getPlayers()) {
             GestorEvento.titulo(jugador,

@@ -1,0 +1,10 @@
+{
+  "sound_event": {
+    "sound_id": "pastaland:musica.we_wish_you"
+  },
+  "description": {
+    "text": "We Wish You a Merry Christmas · PastaLand"
+  },
+  "length_in_seconds": 38,
+  "comparator_output": 5
+}

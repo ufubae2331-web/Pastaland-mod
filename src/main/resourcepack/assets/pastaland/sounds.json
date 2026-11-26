@@ -1,0 +1,34 @@
+{
+  "musica.jingle_bells": {
+    "sounds": [
+      {
+        "name": "pastaland:musica/jingle_bells",
+        "stream": true
+      }
+    ]
+  },
+  "musica.we_wish_you": {
+    "sounds": [
+      {
+        "name": "pastaland:musica/we_wish_you",
+        "stream": true
+      }
+    ]
+  },
+  "musica.deck_the_halls": {
+    "sounds": [
+      {
+        "name": "pastaland:musica/deck_the_halls",
+        "stream": true
+      }
+    ]
+  },
+  "musica.noche_de_paz": {
+    "sounds": [
+      {
+        "name": "pastaland:musica/noche_de_paz",
+        "stream": true
+      }
+    ]
+  }
+}

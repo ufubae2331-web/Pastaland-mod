@@ -120,6 +120,142 @@ armaduras funcionan y se ven** como siempre.
   lugar de gorro). Burros, mulas y caballos esqueleto o zombi siguen llevando gorro.
 - Como el resto de adornos, necesita el paquete de recursos y desaparece al terminar el evento.
 
+## Panel del OP ⚙
+
+![Panel de Navidad](docs/panel.jpg)
+
+Con **`/pastaland panel`** se abre una ventana de cofre con todo el evento:
+
+- **Arriba:** el estado del evento (clic para cambiar entre AUTO → ACTIVADO → DESACTIVADO), un
+  resumen y el botón de cerrar.
+- **En medio:** un interruptor por cada función. Brilla si está activada y se apaga o enciende con
+  un clic. Los cambios se guardan al momento en la configuración.
+- **Abajo:** botones de acción: empezar o terminar una guerra de bolas, la Noche del Krampus,
+  lanzar el trineo, empezar una carrera, traer a Papá Noel, probar el Año Nuevo, poner el árbol,
+  repartir el árbol y ver la lista de buenos y malos.
+
+Cada vez que un OP cambia algo desde el panel queda apuntado en el registro del servidor.
+
+## Funciones del evento
+
+| | |
+|---|---|
+| ![Calendario](docs/calendario.jpg) | ![Regalo](docs/regalo.jpg) |
+| ![Trineo de Papá Noel](docs/trineo.jpg) | ![Árbol comunitario de noche](docs/arbol.jpg) |
+| ![Noche del Krampus](docs/noche-krampus.jpg) | ![Guerra de bolas](docs/guerra-bolas.jpg) |
+| ![Luces en las vallas](docs/luces.jpg) | ![Rudolph Dorado](docs/rudolph-dorado.jpg) |
+
+![Cuenta atrás de Año Nuevo en el cielo](docs/ano-nuevo-cielo.jpg)
+
+### 🎄 Calendario de Adviento
+- **Del 1 al 24 de diciembre**, aunque el evento de nieve aún no haya empezado.
+- Cada jugador abre un regalo al día con **`/calendario`**. Los días pasados se pierden, como en un
+  calendario de verdad.
+- Al conectarse, avisa si el regalo del día está sin abrir.
+- Premios de cada día: galletas, esmeraldas, cohetes, discos de villancicos, diamantes… y el
+  **día 24** un **Gorro de Navidad · Edición PastaLand** (casco rojo irrompible y brillante) con
+  tarta y 32 cohetes.
+
+### 🎁 Regalos escondidos
+- Cada 10 minutos aparece un regalo (caja de colores con lazo) en algún sitio a 18–40 bloques de
+  cada jugador, con un aviso en pantalla y un destello para encontrarlo.
+- Se abre con clic. Da 1 o 2 cosas al azar (galletas, cohetes, esmeraldas, manzana dorada, algún
+  diamante y, con suerte, un disco de villancico).
+- Desaparece a los 15 minutos si nadie lo encuentra. **`/navidad ranking`** muestra quién ha
+  encontrado más.
+- Los regalos están hechos con bloques normales de Minecraft: **los ve todo el mundo**, sin paquete.
+
+### ❄ Guerra de bolas de nieve
+- Durante el evento, las bolas de nieve empujan un poco a los jugadores (sin hacer daño).
+- Un OP empieza una **batalla de 5 minutos** con marcador en pantalla. Gana quien más veces
+  acierte a otros jugadores, con podio en el chat y un regalo para el primero.
+
+### ⛄ Muñeco de nieve de la suerte
+Quien construye un gólem de nieve recibe velocidad, salto y suerte un rato, con una lluvia de copos.
+Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
+
+### 😈 Noche del Krampus
+- Algunas noches del evento (20 % de probabilidad) salen grupos de Krampus, con título en
+  pantalla, niebla roja y ruido de cadenas.
+- **Los Krampus de esta noche no rompen bloques**: su explosión hace daño pero no destroza casas.
+  Los Creepers normales explotan como siempre.
+- Al amanecer desaparecen y **quien sobrevivió sin morir recibe un regalo de Papá Noel**.
+
+### 📜 Lista de buenos y malos
+- Matar aldeanos, gólems, comerciantes o mascotas te apunta en la lista de **malos**. Comerciar con
+  aldeanos, criar animales y donar al árbol suma puntos de **buenos** (con tope, para no hacerlo
+  con granjas).
+- Papá Noel cambia sus tratos según la lista: **a los malos les da carbón** por la leche; **a los
+  buenos, 16 galletas** por la leche, regalos y discos.
+- A medianoche, **el Krampus visita a los malos**.
+- Cada jugador ve su estado con **`/navidad`**.
+
+### 🛷 Trineo de Papá Noel
+Una vez por noche, el trineo (Papá Noel, su saco y 4 renos, uno con la nariz roja brillante) cruza
+el cielo sobre un jugador al azar, con estela de chispas y cascabeles, **soltando regalos** que caen
+al suelo. Hecho con bloques: lo ve todo el mundo.
+
+### 🦌 Carreras de renos
+1. El OP marca la salida y la meta: **`/pastaland carrera salida`** y **`/pastaland carrera meta`**.
+2. **`/pastaland carrera empezar`**: los jugadores tienen 30 segundos para ir a la salida montados
+   en un reno.
+3. Cuenta atrás y ¡ya! Gana el primero en llegar a la meta (marcada con una columna de luz). Hay
+   puestos, contador de distancia y un regalo para el ganador.
+
+### ✨ Rudolph Dorado
+- Durante el evento, cada potro que nace o caballo salvaje que aparece tiene un 3 % de ser un
+  **Rudolph Dorado**: nombre dorado, la **velocidad y el salto al máximo posible** y 30 de vida,
+  con la nariz que brilla en rojo y destellos.
+- Nunca se convierte un caballo que ya era de alguien. Los OPs pueden crear uno con
+  **`/pastaland rudolph`** (al caballo que montan o al más cercano).
+
+### 💡 Luces de Navidad
+Bombillas de colores sobre las vallas de las aldeas (las que Minecraft considera aldea, es decir,
+con aldeanos, camas o puestos de trabajo cerca). De noche brillan y parpadean. **No se toca ningún
+bloque**: son decoración que desaparece al terminar el evento.
+
+### 🎄 Árbol de Navidad comunitario
+1. El OP se pone en la base de un árbol (por ejemplo, un abeto en el spawn) y usa
+   **`/pastaland arbol aqui`**.
+2. El árbol se llena de bolas de colores y una estrella dorada, y encima aparece un cartel.
+3. Los jugadores **donan con clic derecho en las hojas o el tronco** con un objeto en la mano.
+   **Cuantas más donaciones, más adornos** (y la estrella crece con 20 donaciones).
+4. **En Nochebuena (24 de diciembre, a las 21:00)** reparte todo lo donado, mezclado, entre todos
+   los que han jugado en el evento, más un regalo para cada uno. Quien no esté conectado lo recibe
+   al entrar.
+
+### 🎵 Villancicos
+Cuatro villancicos de dominio público (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls y
+Noche de Paz), con arreglos propios de campanas, bajo y cascabeles. Salen como discos en el
+calendario, en los regalos y en los tratos de Papá Noel. Se ponen en cualquier tocadiscos.
+**Para oírlos hace falta el paquete de recursos.**
+
+### 🎆 Año Nuevo en el cielo
+La cuenta atrás de los últimos 10 segundos del 31 de diciembre se ve **en grande en el cielo**, y a
+medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos artificiales.
+
+## Comandos para todos los jugadores
+
+| Comando | Qué hace |
+|---|---|
+| `/calendario` | Abre el Calendario de Adviento (del 1 al 24 de diciembre). |
+| `/navidad` | Tu resumen: lista de Papá Noel, regalos, donaciones, victorias. |
+| `/navidad ranking` | Ranking de regalos encontrados. |
+
+## Comandos de OP
+
+| Comando | Qué hace |
+|---|---|
+| `/pastaland panel` | Abre el panel con todos los interruptores y acciones. |
+| `/pastaland regalo` | Suelta un regalo delante de ti (para dar sorpresas). |
+| `/pastaland trineo` | Hace pasar el trineo ahora. |
+| `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
+| `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |
+| `/pastaland carrera salida` / `meta` / `empezar` | Carreras de renos. |
+| `/pastaland arbol aqui` / `quitar` / `repartir` | Árbol comunitario. |
+| `/pastaland rudolph` | Convierte en Rudolph Dorado el caballo que montas o el más cercano. |
+| `/pastaland lista` | Muestra la lista de buenos y malos. |
+
 ## Papá Noel 🎅
 
 ![Papá Noel en la aldea](docs/papanoel.jpg)
@@ -201,6 +337,20 @@ del comerciante, y no hay gorros ni Krampus.
 | `gorrosActivos` | `true` | Gorros de Navidad en los mobs y cuernos de Krampus en los Creepers. |
 | `radioGorros` | `48` | Radio en bloques alrededor de cada jugador en el que los mobs llevan gorro. |
 | `maxGorros` | `400` | Máximo de gorros a la vez en todo el servidor. |
+| `regalosEscondidos` / `regalosCadaMinutos` | `true` / `10` | Regalos escondidos y cada cuánto aparece uno por jugador. |
+| `calendarioAdviento` | `true` | Calendario de Adviento. |
+| `guerraBolas` / `guerraBolasMinutos` | `true` / `5` | Guerra de bolas y duración de cada batalla. |
+| `munecoSuerte` | `true` | Bendición al construir un gólem de nieve. |
+| `nocheKrampus` / `nocheKrampusProbabilidad` | `true` / `0.2` | Noches del Krampus y probabilidad por noche (0 a 1). |
+| `buenosMalos` | `true` | Lista de buenos y malos. |
+| `trineo` | `true` | Trineo de Papá Noel cada noche. |
+| `carreras` | `true` | Carreras de renos. |
+| `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.03` | Rudolph Dorado y su probabilidad. |
+| `lucesNavidad` | `true` | Luces en las vallas de las aldeas. |
+| `arbolComunitario` / `arbolHoraReparto` | `true` / `21` | Árbol comunitario y hora del reparto en Nochebuena. |
+| `villancicos` | `true` | Discos de villancicos en los premios. |
+| `cuentaAtrasCielo` | `true` | Cuenta atrás y año nuevo en el cielo. |
+| `fechaPrueba` | `""` | **Solo para probar:** simula otra fecha y hora (`"2026-12-31 23:59"`). Déjalo vacío en el servidor real. |
 | `paqueteUrl` | `""` | Enlace directo al paquete del traje (ver "El traje"). |
 | `paqueteSha1` | `""` | Déjalo vacío: el mod ya conoce el SHA-1 de su paquete. Solo hace falta si subes un paquete modificado. |
 | `paqueteObligatorio` | `false` | Si es `true`, quien rechace el paquete no puede entrar durante el evento. |
@@ -223,6 +373,12 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
 - La acumulación extra usa la misma rutina de Minecraft (`tickPrecipitation`), así que respeta la
   luz, la gamerule de altura de nieve y dónde puede ir la nieve.
 - El Nether y el End no se modifican.
+- Los rankings, el calendario, la lista de buenos y malos, el árbol y las carreras se guardan en
+  `<mundo>/pastaland-eventos-datos.json`, así que se conservan entre reinicios.
+- Todas las decoraciones (regalos, trineo, adornos del árbol, luces, textos) son entidades
+  temporales que **nunca se guardan en el mundo**: si el servidor se apaga de golpe, desaparecen solas
+  al volver a cargar.
+- Los villancicos se generan con `tools/generar_villancicos.py`.
 - La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`;
   el gorro, los cuernos, el Krampus, la bruja, los renos y sus astas se generan con
   `tools/generar_gorros_krampus.py`.

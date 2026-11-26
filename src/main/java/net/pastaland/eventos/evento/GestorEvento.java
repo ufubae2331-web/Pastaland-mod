@@ -15,6 +15,17 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.pastaland.eventos.PastaLandEventos;
 import net.pastaland.eventos.config.ConfigEvento;
+import net.pastaland.eventos.datos.DatosEvento;
+import net.pastaland.eventos.funciones.Arbol;
+import net.pastaland.eventos.funciones.BuenosMalos;
+import net.pastaland.eventos.funciones.Calendario;
+import net.pastaland.eventos.funciones.Carreras;
+import net.pastaland.eventos.funciones.GuerraBolas;
+import net.pastaland.eventos.funciones.Krampus;
+import net.pastaland.eventos.funciones.Luces;
+import net.pastaland.eventos.funciones.Regalos;
+import net.pastaland.eventos.funciones.RudolphDorado;
+import net.pastaland.eventos.funciones.Trineo;
 
 import java.time.MonthDay;
 import java.time.ZonedDateTime;
@@ -52,11 +63,12 @@ public final class GestorEvento {
         return switch (config.modo) {
             case ACTIVADO -> true;
             case DESACTIVADO -> false;
-            case AUTO -> config.dentroDeFechas(MonthDay.from(ZonedDateTime.now(config.zona())));
+            case AUTO -> config.dentroDeFechas(MonthDay.from(config.ahora()));
         };
     }
 
     public static void alIniciarServidor(MinecraftServer server) {
+        DatosEvento.cargar(server);
         activo = false;
         nevadaForzada = false;
         contadorTicks = 0;
@@ -72,6 +84,10 @@ public final class GestorEvento {
         ClimaInvernal.restaurar();
         PapaNoel.reiniciar();
         GorrosNavidad.olvidarPaquetes();
+        Regalos.quitarTodos();
+        Luces.quitarTodas();
+        if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
+        DatosEvento.guardar();
     }
 
     public static void alTick(MinecraftServer server) {
@@ -91,6 +107,16 @@ public final class GestorEvento {
         }
         PapaNoel.alTick(server, contadorTicks);
         GorrosNavidad.alTick(server, contadorTicks);
+        Regalos.alTick(server, contadorTicks);
+        GuerraBolas.alTick(server);
+        Krampus.alTick(server, contadorTicks);
+        BuenosMalos.alTick(server);
+        Trineo.alTick(server, contadorTicks);
+        Carreras.alTick(server, contadorTicks);
+        RudolphDorado.alTick(server, contadorTicks);
+        Luces.alTick(server, contadorTicks);
+        Arbol.alTick(server, contadorTicks);
+        if (contadorTicks % 600 == 0) DatosEvento.guardarSiHaceFalta();
         AnoNuevo.alTick(server, contadorTicks);
     }
 
@@ -137,6 +163,8 @@ public final class GestorEvento {
         PapaNoel.despedirTodos();
         PaqueteRecursos.retirarATodos(server);
         GorrosNavidad.olvidarPaquetes();
+        Regalos.quitarTodos();
+        if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo DESACTIVADO");
         if (anunciar) {
             server.getPlayerList().broadcastSystemMessage(prefijo()
@@ -146,9 +174,13 @@ public final class GestorEvento {
     }
 
     public static void alConectarJugador(ServerPlayer jugador) {
+        Calendario.alConectar(jugador);
+        Arbol.entregarPendientes(jugador);
         if (!activo) {
             return;
         }
+        DatosEvento.get().participantes.add(jugador.getUUID().toString());
+        DatosEvento.marcar();
         PaqueteRecursos.enviar(jugador);
         jugador.sendSystemMessage(prefijo()
                 .append(Component.literal("¡Felices fiestas, ").withStyle(ChatFormatting.WHITE))

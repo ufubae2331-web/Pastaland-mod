@@ -1,0 +1,10 @@
+{
+  "sound_event": {
+    "sound_id": "pastaland:musica.jingle_bells"
+  },
+  "description": {
+    "text": "Jingle Bells · PastaLand"
+  },
+  "length_in_seconds": 44,
+  "comparator_output": 5
+}

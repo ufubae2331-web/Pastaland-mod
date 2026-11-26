@@ -2,11 +2,26 @@ package net.pastaland.eventos;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.pastaland.eventos.funciones.Arbol;
+import net.pastaland.eventos.funciones.BuenosMalos;
+import net.pastaland.eventos.funciones.Krampus;
+import net.pastaland.eventos.funciones.Piezas;
+import net.pastaland.eventos.funciones.Regalos;
+import net.pastaland.eventos.funciones.RudolphDorado;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.pastaland.eventos.comando.ComandoNavidad;
+import net.pastaland.eventos.comando.ComandosFunciones;
 import net.pastaland.eventos.config.ConfigEvento;
 import net.pastaland.eventos.evento.GestorEvento;
 import net.pastaland.eventos.evento.GorrosNavidad;
@@ -32,8 +47,10 @@ public final class PastaLandEventos implements ModInitializer {
         config = ConfigEvento.cargar();
         PaqueteRecursos.exportar();
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                ComandoNavidad.registrar(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            ComandoNavidad.registrar(dispatcher);
+            ComandosFunciones.registrar(dispatcher);
+        });
 
         ServerLifecycleEvents.SERVER_STARTED.register(GestorEvento::alIniciarServidor);
         ServerLifecycleEvents.SERVER_STOPPING.register(GestorEvento::alDetenerServidor);
@@ -42,6 +59,30 @@ public final class PastaLandEventos implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> GorrosNavidad.alCargarEntidad(entidad));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> GorrosNavidad.paqueteQuitado(handler.player.getUUID()));
         ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> PapaNoel.alDescargarEntidad(entidad));
+        ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> {
+            Piezas.alCargarEntidad(entidad);
+            RudolphDorado.alCargarEntidad(entidad);
+        });
+        ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> RudolphDorado.alDescargarEntidad(entidad));
+        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, asesino, victima, dano) ->
+                BuenosMalos.alMatar(level, asesino, victima));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> {
+            if (entidad instanceof ServerPlayer j) Krampus.alMorir(j);
+        });
+        // Clic derecho / izquierdo en regalos y en el árbol (cajas "interaction" invisibles).
+        UseEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
+            if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j) || golpe != null) return InteractionResult.PASS;
+            if (mano == InteractionHand.MAIN_HAND && Regalos.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
+            return InteractionResult.PASS;
+        });
+        UseBlockCallback.EVENT.register((jugador, mundo, mano, golpe) -> {
+            if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j)) return InteractionResult.PASS;
+            return Arbol.alUsarBloque(j, golpe.getBlockPos(), mano) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        });
+        AttackEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
+            if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j)) return InteractionResult.PASS;
+            return Regalos.alInteractuar(j, entidad) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GestorEvento.alConectarJugador(handler.player));
 
