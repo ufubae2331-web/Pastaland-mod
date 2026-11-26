@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "pastaland_mate",
+  "version": "${version}",
+  "name": "PastaLand Mate",
+  "description": "Mate para el servidor PastaLand: yerba, mate, termo, agua caliente, cebar y pasar el mate. Mod solo de servidor: los jugadores no necesitan instalar nada.",
+  "authors": ["PastaLand"],
+  "license": "MIT",
+  "icon": "assets/pastaland_mate/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.pastaland.mate.PastaLandMate"]
+  },
+  "mixins": ["pastaland_mate.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

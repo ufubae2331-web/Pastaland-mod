@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "I",
+    "G",
+    "I"
+  ],
+  "result": {
+    "id": "minecraft:poisonous_potato",
+    "components": {
+      "minecraft:custom_data": {
+        "pastaland_mate": "termo"
+      },
+      "minecraft:item_model": "pastaland_mate:termo",
+      "minecraft:item_name": {
+        "text": "Termo"
+      },
+      "minecraft:lore": [
+        {
+          "text": "Vacío",
+          "color": "gray",
+          "italic": false
+        },
+        {
+          "text": "Llénalo con clic derecho en el agua",
+          "color": "gray",
+          "italic": false
+        }
+      ],
+      "!minecraft:food": {},
+      "!minecraft:consumable": {},
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:pumpkin",
+    "minecraft:iron_nugget"
+  ],
+  "result": {
+    "id": "minecraft:poisonous_potato",
+    "components": {
+      "minecraft:custom_data": {
+        "pastaland_mate": "mate"
+      },
+      "minecraft:item_model": "pastaland_mate:mate_vacio",
+      "minecraft:item_name": {
+        "text": "Mate"
+      },
+      "minecraft:lore": [
+        {
+          "text": "Sin yerba",
+          "color": "gray",
+          "italic": false
+        },
+        {
+          "text": "Cárgalo: mate en una mano y yerba en la otra",
+          "color": "gray",
+          "italic": false
+        }
+      ],
+      "!minecraft:food": {},
+      "!minecraft:consumable": {},
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

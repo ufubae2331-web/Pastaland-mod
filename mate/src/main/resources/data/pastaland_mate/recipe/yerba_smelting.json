@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "#minecraft:leaves",
+  "result": {
+    "id": "minecraft:poisonous_potato",
+    "components": {
+      "minecraft:custom_data": {
+        "pastaland_mate": "yerba"
+      },
+      "minecraft:item_model": "pastaland_mate:yerba",
+      "minecraft:item_name": {
+        "text": "Yerba mate"
+      },
+      "minecraft:lore": [
+        {
+          "text": "Mate en una mano y yerba en la otra: clic derecho",
+          "color": "gray",
+          "italic": false
+        }
+      ],
+      "!minecraft:food": {},
+      "!minecraft:consumable": {}
+    }
+  }
+}
