@@ -31,7 +31,7 @@ import java.util.UUID;
 public final class PaqueteRecursos {
 
     private static final String RECURSO = "/pastaland_eventos/PastaLand-Navidad.zip";
-    private static final UUID ID = UUID.nameUUIDFromBytes("pastaland:navidad".getBytes());
+    public static final UUID ID = UUID.nameUUIDFromBytes("pastaland:navidad".getBytes());
     public static final Path EXPORTADO = FabricLoader.getInstance().getConfigDir()
             .resolve("pastaland-eventos").resolve("PastaLand-Navidad.zip");
 

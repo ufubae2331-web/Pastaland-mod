@@ -20,6 +20,7 @@ Mientras el evento está activo:
 - **Año Nuevo**: cuenta atrás en los últimos 10 segundos del 31 de diciembre y, a medianoche,
   un título de "¡Feliz Año Nuevo!" y fuegos artificiales alrededor de cada jugador que esté al aire libre.
 - Mensaje de bienvenida a quien se conecta durante el evento.
+- **Gorros de Navidad** en todos los mobs y **Creepers vestidos de Krampus** (ver abajo).
 - **Papá Noel** (ver abajo): el comerciante ambulante se convierte en Papá Noel y cambia
   **1 cubo de leche por 10 galletas**.
 
@@ -67,6 +68,35 @@ El modo elegido se guarda y se mantiene aunque el servidor se reinicie.
 > Para ver la nevada del cielo en biomas cálidos (en vez de lluvia), hay que **salir y volver a entrar**.
 > El mod se lo avisa a todos en el chat al empezar el evento.
 
+## Gorros de Navidad y Krampus 🎄😈
+
+![Mobs con gorro de Navidad y Creepers-Krampus](docs/gorros.jpg)
+
+| Krampus |
+|---|
+| ![El Creeper vestido de Krampus](docs/krampus.jpg) |
+
+Mientras dura el evento:
+
+- **Todos los mobs llevan un gorro de Navidad 3D**: animales, aldeanos, gólems, monstruos, del
+  Nether… El gorro sigue la cabeza del mob al andar y al girarse. En las crías es más pequeño.
+- **El Creeper va vestido de Krampus**: pelaje oscuro, ojos rojos, colmillos, lengua larga, una
+  cadena alrededor del cuerpo y cuernos curvados. Explota igual que siempre.
+- Sin gorro: el Ender Dragon, el Wither, los Ghasts, el Gigante y Papá Noel (que ya lleva el suyo).
+- El gorro se oculta si el mob se vuelve invisible o se tumba a dormir.
+
+Cómo funciona y por qué es seguro para el servidor:
+
+- Cada gorro es un objeto decorativo de Minecraft (un "item display") que el servidor mueve con
+  la cabeza del mob. **No va montado encima del mob**, así que se puede seguir montando caballos,
+  cerdos y camellos, y meter aldeanos en barcas y vagonetas como siempre.
+- Los gorros **nunca se guardan en el mundo**: se crean al vuelo cerca de los jugadores (radio de
+  48 bloques) y desaparecen al terminar el evento.
+- Hay un **máximo de 400 gorros** a la vez en todo el servidor, para que las granjas grandes no
+  afecten al rendimiento.
+- **Necesitan el paquete de recursos**, igual que el traje de Papá Noel. A quien no lo tiene,
+  el servidor no le envía los gorros (vería cubos de "modelo que falta") y ve los Creepers normales.
+
 ## Papá Noel 🎅
 
 ![Papá Noel en la aldea](docs/papanoel.jpg)
@@ -91,9 +121,9 @@ Mientras dura el evento:
 - No se bebe pociones de invisibilidad por la noche y no se le puede hacer daño.
 - Su tiempo se guarda en el propio personaje, así que se respeta aunque el servidor se reinicie.
 
-### El traje (paquete de recursos)
+### El paquete de recursos (traje, gorros y Krampus)
 
-Para que se vea **vestido** (traje rojo, barba blanca, gorro con pompón y cinturón con hebilla),
+Para que Papá Noel se vea **vestido**, los mobs lleven **gorro** y los Creepers sean **Krampus**,
 el servidor manda a los jugadores un pequeño paquete de recursos **solo durante el evento**. Al
 entrar les aparece un aviso de PastaLand y lo aceptan. Al terminar el evento se les quita solo. Si
 alguien lo rechaza, puede jugar igual, pero verá al comerciante con su ropa normal.
@@ -111,7 +141,10 @@ desde un enlace:
 4. Comprueba con `/pastaland navidad estado` que pone "Traje (paquete): enviándose".
 
 Si no subes el paquete, Papá Noel funciona igual (nombre, trato y animaciones), pero con la ropa
-del comerciante.
+del comerciante, y no hay gorros ni Krampus.
+
+> **Si actualizas el mod**, vuelve a subir el `.zip` nuevo: el paquete cambia cuando se añaden
+> cosas (como los gorros) y Minecraft no lo usará si no coincide con el del mod.
 
 ## Instalación
 
@@ -141,6 +174,9 @@ del comerciante.
 | `papaNoelMinutos` | `20` | Minutos que se queda cada Papá Noel antes de despedirse. |
 | `papaNoelVisitaCadaMinutos` | `60` | Cada cuánto llega Papá Noel solo junto a un jugador (`0` = solo comerciantes naturales y el comando). |
 | `papaNoelUsos` | `32` | Veces que se puede hacer el trato con cada Papá Noel. |
+| `gorrosActivos` | `true` | Gorros de Navidad en los mobs y cuernos de Krampus en los Creepers. |
+| `radioGorros` | `48` | Radio en bloques alrededor de cada jugador en el que los mobs llevan gorro. |
+| `maxGorros` | `400` | Máximo de gorros a la vez en todo el servidor. |
 | `paqueteUrl` | `""` | Enlace directo al paquete del traje (ver "El traje"). |
 | `paqueteSha1` | `""` | Déjalo vacío: el mod ya conoce el SHA-1 de su paquete. Solo hace falta si subes un paquete modificado. |
 | `paqueteObligatorio` | `false` | Si es `true`, quien rechace el paquete no puede entrar durante el evento. |
@@ -163,7 +199,8 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
 - La acumulación extra usa la misma rutina de Minecraft (`tickPrecipitation`), así que respeta la
   luz, la gamerule de altura de nieve y dónde puede ir la nieve.
 - El Nether y el End no se modifican.
-- La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`.
+- La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`;
+  el gorro, los cuernos y el Krampus se generan con `tools/generar_gorros_krampus.py`.
   El paquete se empaqueta de forma reproducible: el mismo contenido siempre da el mismo SHA-1.
 
 ## Compilar

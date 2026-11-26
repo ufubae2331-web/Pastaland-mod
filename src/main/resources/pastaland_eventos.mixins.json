@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "BiomeMixin",
+    "EntityMixin",
+    "ServerCommonPacketListenerImplMixin",
     "SnowLayerBlockMixin",
     "SynchronizeRegistriesTaskMixin"
   ],

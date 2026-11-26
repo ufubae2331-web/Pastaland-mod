@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.pastaland.eventos.comando.ComandoNavidad;
 import net.pastaland.eventos.config.ConfigEvento;
 import net.pastaland.eventos.evento.GestorEvento;
+import net.pastaland.eventos.evento.GorrosNavidad;
 import net.pastaland.eventos.evento.PapaNoel;
 import net.pastaland.eventos.evento.PaqueteRecursos;
 import org.slf4j.Logger;
@@ -38,6 +39,8 @@ public final class PastaLandEventos implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(GestorEvento::alDetenerServidor);
         ServerTickEvents.END_SERVER_TICK.register(GestorEvento::alTick);
         ServerEntityEvents.ENTITY_LOAD.register(PapaNoel::alCargarEntidad);
+        ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> GorrosNavidad.alCargarEntidad(entidad));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> GorrosNavidad.paqueteQuitado(handler.player.getUUID()));
         ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> PapaNoel.alDescargarEntidad(entidad));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GestorEvento.alConectarJugador(handler.player));

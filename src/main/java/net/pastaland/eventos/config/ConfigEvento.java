@@ -80,6 +80,13 @@ public final class ConfigEvento {
     /** Veces que se puede hacer el trato (1 cubo de leche → 10 galletas) con cada Papá Noel. */
     public int papaNoelUsos = 32;
 
+    /** Gorro de Navidad en todos los mobs y Creepers vestidos de Krampus (necesita el paquete de recursos). */
+    public boolean gorrosActivos = true;
+    /** Radio alrededor de cada jugador en el que los mobs llevan gorro. */
+    public int radioGorros = 48;
+    /** Máximo de gorros a la vez en todo el servidor (protege el rendimiento con granjas grandes). */
+    public int maxGorros = 400;
+
     /** Enlace directo al paquete de recursos que viste a Papá Noel. Vacío = sin traje (solo nombre). */
     public String paqueteUrl = "";
     /** SHA-1 del paquete. Vacío = el del paquete incluido en el mod (lo normal). */
@@ -147,6 +154,8 @@ public final class ConfigEvento {
         papaNoelMinutos = Math.clamp(papaNoelMinutos, 1, 240);
         papaNoelVisitaCadaMinutos = Math.clamp(papaNoelVisitaCadaMinutos, 0, 1440);
         papaNoelUsos = Math.clamp(papaNoelUsos, 1, 999);
+        radioGorros = Math.clamp(radioGorros, 8, 128);
+        maxGorros = Math.clamp(maxGorros, 0, 5000);
         if (paqueteUrl == null) paqueteUrl = "";
         paqueteUrl = paqueteUrl.trim();
         if (paqueteSha1 == null) paqueteSha1 = "";

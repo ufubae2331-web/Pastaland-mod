@@ -71,6 +71,7 @@ public final class GestorEvento {
         activo = false;
         ClimaInvernal.restaurar();
         PapaNoel.reiniciar();
+        GorrosNavidad.olvidarPaquetes();
     }
 
     public static void alTick(MinecraftServer server) {
@@ -89,6 +90,7 @@ public final class GestorEvento {
             }
         }
         PapaNoel.alTick(server, contadorTicks);
+        GorrosNavidad.alTick(server, contadorTicks);
         AnoNuevo.alTick(server, contadorTicks);
     }
 
@@ -134,6 +136,7 @@ public final class GestorEvento {
         }
         PapaNoel.despedirTodos();
         PaqueteRecursos.retirarATodos(server);
+        GorrosNavidad.olvidarPaquetes();
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo DESACTIVADO");
         if (anunciar) {
             server.getPlayerList().broadcastSystemMessage(prefijo()
