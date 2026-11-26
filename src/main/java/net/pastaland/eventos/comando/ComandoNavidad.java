@@ -1,0 +1,97 @@
+package net.pastaland.eventos.comando;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.pastaland.eventos.PastaLandEventos;
+import net.pastaland.eventos.config.ConfigEvento;
+import net.pastaland.eventos.config.ConfigEvento.Modo;
+import net.pastaland.eventos.evento.AnoNuevo;
+import net.pastaland.eventos.evento.ClimaInvernal;
+import net.pastaland.eventos.evento.GestorEvento;
+
+import java.time.ZonedDateTime;
+
+/**
+ * {@code /pastaland navidad <activar|desactivar|auto|estado|recargar|probar-ano-nuevo>}
+ * <p>
+ * Todo el árbol exige nivel de permiso de OP (gamemaster, nivel 2). Los jugadores sin OP ni siquiera
+ * ven el comando en el autocompletado.
+ */
+public final class ComandoNavidad {
+
+    private ComandoNavidad() {
+    }
+
+    public static void registrar(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("pastaland")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("navidad")
+                        .executes(ComandoNavidad::estado)
+                        .then(Commands.literal("activar").executes(ctx -> cambiarModo(ctx, Modo.ACTIVADO)))
+                        .then(Commands.literal("desactivar").executes(ctx -> cambiarModo(ctx, Modo.DESACTIVADO)))
+                        .then(Commands.literal("auto").executes(ctx -> cambiarModo(ctx, Modo.AUTO)))
+                        .then(Commands.literal("estado").executes(ComandoNavidad::estado))
+                        .then(Commands.literal("recargar").executes(ComandoNavidad::recargar))
+                        .then(Commands.literal("probar-ano-nuevo").executes(ComandoNavidad::probarAnoNuevo))));
+    }
+
+    private static int cambiarModo(CommandContext<CommandSourceStack> ctx, Modo modo) {
+        CommandSourceStack fuente = ctx.getSource();
+        ConfigEvento config = PastaLandEventos.config();
+        config.modo = modo;
+        config.guardar();
+        GestorEvento.sincronizar(fuente.getServer(), true);
+
+        MutableComponent mensaje = switch (modo) {
+            case ACTIVADO -> Component.literal("Evento ACTIVADO manualmente. Seguirá activo hasta que lo desactives o vuelvas a modo auto.");
+            case DESACTIVADO -> Component.literal("Evento DESACTIVADO manualmente. No se activará solo hasta que vuelvas a modo auto.");
+            case AUTO -> Component.literal("Modo AUTO: el evento se activa solo del " + config.fechaInicio + " al " + config.fechaFin
+                    + " (MM-dd). Ahora mismo está " + (GestorEvento.activo() ? "ACTIVO" : "INACTIVO") + ".");
+        };
+        fuente.sendSuccess(() -> GestorEvento.prefijo().append(mensaje.withStyle(ChatFormatting.GREEN)), true);
+        return 1;
+    }
+
+    private static int estado(CommandContext<CommandSourceStack> ctx) {
+        ConfigEvento config = PastaLandEventos.config();
+        boolean activo = GestorEvento.activo();
+        ZonedDateTime ahora = ZonedDateTime.now(config.zona());
+        ctx.getSource().sendSuccess(() -> GestorEvento.prefijo()
+                .append(Component.literal("Evento de Navidad y Año Nuevo").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD))
+                .append(linea("Estado", activo ? "ACTIVO ❄" : "INACTIVO", activo ? ChatFormatting.GREEN : ChatFormatting.RED))
+                .append(linea("Modo", config.modo.name(), ChatFormatting.YELLOW))
+                .append(linea("Fechas (auto)", config.fechaInicio + " → " + config.fechaFin, ChatFormatting.WHITE))
+                .append(linea("Hora del servidor", ahora.toLocalDate() + " " + ahora.toLocalTime().withNano(0) + " (" + config.zona() + ")", ChatFormatting.WHITE))
+                .append(linea("Biomas enfriados", ClimaInvernal.aplicado() ? "sí" : "no", ChatFormatting.WHITE))
+                .append(linea("Congelar agua", config.congelarAgua ? "sí" : "no", ChatFormatting.WHITE))
+                .append(linea("Año Nuevo", config.celebrarAnoNuevo ? "celebración activada" : "sin celebración", ChatFormatting.WHITE)), false);
+        return activo ? 1 : 0;
+    }
+
+    private static int recargar(CommandContext<CommandSourceStack> ctx) {
+        PastaLandEventos.recargarConfig();
+        GestorEvento.sincronizar(ctx.getSource().getServer(), true);
+        ctx.getSource().sendSuccess(() -> GestorEvento.prefijo()
+                .append(Component.literal("Configuración recargada desde config/pastaland-eventos.json").withStyle(ChatFormatting.GREEN)), true);
+        return 1;
+    }
+
+    private static int probarAnoNuevo(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack fuente = ctx.getSource();
+        AnoNuevo.celebrar(fuente.getServer(), ZonedDateTime.now(PastaLandEventos.config().zona()).getYear() + 1);
+        fuente.sendSuccess(() -> GestorEvento.prefijo()
+                .append(Component.literal("Celebración de Año Nuevo lanzada (prueba).").withStyle(ChatFormatting.GREEN)), true);
+        return 1;
+    }
+
+    private static Component linea(String clave, String valor, ChatFormatting color) {
+        return Component.literal("\n » ").withStyle(ChatFormatting.DARK_GRAY)
+                .append(Component.literal(clave + ": ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(valor).withStyle(color));
+    }
+}

@@ -1,0 +1,11 @@
+accessWidener v2 named
+
+# Clima de los biomas: se sustituye temporalmente durante el evento y se restaura al terminar.
+accessible class net/minecraft/world/level/biome/Biome$ClimateSettings
+accessible method net/minecraft/world/level/biome/Biome$ClimateSettings <init> (ZFLnet/minecraft/world/level/biome/Biome$TemperatureModifier;F)V
+accessible field net/minecraft/world/level/biome/Biome climateSettings Lnet/minecraft/world/level/biome/Biome$ClimateSettings;
+mutable field net/minecraft/world/level/biome/Biome climateSettings Lnet/minecraft/world/level/biome/Biome$ClimateSettings;
+
+# Caché de temperatura por hilo: se reinicia al cambiar el clima para que el cambio sea inmediato.
+accessible field net/minecraft/world/level/biome/Biome temperatureCache Ljava/lang/ThreadLocal;
+mutable field net/minecraft/world/level/biome/Biome temperatureCache Ljava/lang/ThreadLocal;

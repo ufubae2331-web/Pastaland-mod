@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.pastaland.eventos.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BiomeMixin",
+    "SnowLayerBlockMixin",
+    "SynchronizeRegistriesTaskMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
