@@ -445,6 +445,7 @@ public final class Arbol {
         DatosEvento.sumar(d.donacionesPorJugador, id, 1);
         d.participantes.add(id);
         BuenosMalos.alDonar(j);
+        Estadisticas.sumar(j, Estadisticas.DONACIONES, 1);
         Vec3 p = Vec3.atCenterOf(pos);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.x, p.y, p.z, 25, 1.0, 1.0, 1.0, 0.0);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1F, 1.3F);
@@ -717,6 +718,7 @@ public final class Arbol {
         if (t == 320) {
             if (conArbol) for (int i = 0; i < 10; i++) fuego(level, base, 3 + i % 4);
             repartir(server);
+            if (AmigoInvisible.enCurso()) AmigoInvisible.revelar(server);
         }
         if (t >= 320) ceremonia = -1;
     }
@@ -808,7 +810,7 @@ public final class Arbol {
         if (lista == null || lista.isEmpty()) return;
         for (String json : lista) deJson(j.level().getServer(), json).ifPresent(s -> Premios.dar(j, s));
         j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal(
-                "🎁 Has recibido " + lista.size() + " regalo(s) del Árbol de PastaLand.").withStyle(ChatFormatting.GOLD)));
+                "🎁 Has recibido " + lista.size() + " regalo(s) que te estaban esperando.").withStyle(ChatFormatting.GOLD)));
     }
 
     // ---- Utilidades ----------------------------------------------------------------------

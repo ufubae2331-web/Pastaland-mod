@@ -1,6 +1,7 @@
 package net.pastaland.eventos.comando;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,6 +16,11 @@ import net.minecraft.world.entity.animal.equine.Horse;
 import net.pastaland.eventos.datos.DatosEvento;
 import net.pastaland.eventos.evento.GestorEvento;
 import net.pastaland.eventos.funciones.Arbol;
+import net.pastaland.eventos.funciones.AmigoInvisible;
+import net.pastaland.eventos.funciones.Concurso;
+import net.pastaland.eventos.funciones.Duelo;
+import net.pastaland.eventos.funciones.Misiones;
+import net.pastaland.eventos.funciones.Resumen;
 import net.pastaland.eventos.funciones.BuenosMalos;
 import net.pastaland.eventos.funciones.Calendario;
 import net.pastaland.eventos.funciones.Carreras;
@@ -133,7 +139,77 @@ public final class ComandosFunciones {
                 .then(Commands.literal("ranking").executes(ComandosFunciones::ranking))
                 .then(Commands.literal("ayuda").executes(ComandosFunciones::ayuda))
                 .then(Commands.literal("calendario").executes(ctx ->
-                        Calendario.abrirVentana(ctx.getSource().getPlayerOrException()) ? 1 : 0)));
+                        Calendario.abrirVentana(ctx.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("misiones").executes(ctx -> decir(ctx, Misiones.lista(ctx.getSource().getPlayerOrException()))))
+                .then(Commands.literal("amigo").executes(ctx -> decir(ctx, AmigoInvisible.info(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("regalar").executes(ctx -> decir(ctx, AmigoInvisible.regalar(ctx.getSource().getPlayerOrException())))))
+                .then(Commands.literal("concurso").executes(ctx -> {
+                            Concurso.abrir(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                        .then(Commands.literal("inscribirme").executes(ctx -> decir(ctx, Concurso.inscribirme(ctx.getSource().getPlayerOrException()))))
+                        .then(Commands.literal("volver").executes(ctx -> decir(ctx, Concurso.volver(ctx.getSource().getPlayerOrException())))))
+                .then(Commands.literal("duelo")
+                        .then(Commands.literal("unirme").executes(ctx -> decir(ctx, Duelo.unirme(ctx.getSource().getPlayerOrException()))))));
+
+        // ---- Actividades (OP) ----
+        d.register(Commands.literal("pastaland")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("amigo")
+                        .then(Commands.literal("sortear").executes(ctx -> resultado(ctx, AmigoInvisible.sortear(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("estado").executes(ctx -> decir(ctx, AmigoInvisible.estado())))
+                        .then(Commands.literal("revelar").executes(ctx -> {
+                            if (!AmigoInvisible.enCurso()) return fallo(ctx, "No hay amigo invisible en marcha.");
+                            AmigoInvisible.revelar(ctx.getSource().getServer());
+                            return 1;
+                        }))
+                        .then(Commands.literal("cancelar").executes(ctx -> {
+                            AmigoInvisible.cancelar(ctx.getSource().getServer());
+                            return ok(ctx, "🎁 Amigo invisible cancelado: los regalos vuelven a quien los dio.");
+                        })))
+                .then(Commands.literal("concurso")
+                        .then(Commands.literal("empezar").then(Commands.argument("tema", StringArgumentType.greedyString())
+                                .executes(ctx -> resultado(ctx, Concurso.empezar(ctx.getSource().getServer(), StringArgumentType.getString(ctx, "tema")), null))))
+                        .then(Commands.literal("votacion").executes(ctx -> resultado(ctx, Concurso.abrirVotacion(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("terminar").executes(ctx -> resultado(ctx, Concurso.terminar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("cancelar").executes(ctx -> {
+                            Concurso.cancelar();
+                            return ok(ctx, "🏆 Concurso cancelado.");
+                        })))
+                .then(Commands.literal("duelo")
+                        .then(Commands.literal("arena").executes(ctx -> resultado(ctx, Duelo.marcarArena(ctx.getSource().getPlayerOrException()),
+                                "🔨 Arena marcada aquí. Las parcelas (11×11) se colocan en fila hacia el este: deja sitio llano y despejado.")))
+                        .then(Commands.literal("empezar").executes(ctx -> resultado(ctx, Duelo.empezar(ctx.getSource().getServer(), 10), null))
+                                .then(Commands.argument("minutos", IntegerArgumentType.integer(2, 60))
+                                        .executes(ctx -> resultado(ctx, Duelo.empezar(ctx.getSource().getServer(), IntegerArgumentType.getInteger(ctx, "minutos")), null))))
+                        .then(Commands.literal("terminar").executes(ctx -> {
+                            Duelo.terminarConstruccion(ctx.getSource().getServer(), true);
+                            return 1;
+                        })))
+                .then(Commands.literal("coro").executes(ctx -> resultado(ctx,
+                        net.pastaland.eventos.funciones.Coro.forzar(ctx.getSource().getPlayerOrException()), "🎶 ¡El coro empieza a cantar!")))
+                .then(Commands.literal("resumen")
+                        .then(Commands.literal("ceremonia").executes(ctx -> resultado(ctx, Resumen.empezar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("vista").executes(ctx -> {
+                            Resumen.vistaPrevia(ctx.getSource().getPlayerOrException());
+                            return ok(ctx, "📖 Te di tu libro con los datos de ahora (vista previa, sin ceremonia).");
+                        }))
+                        .then(Commands.literal("borrar-salon").executes(ctx -> {
+                            Resumen.borrarSalon();
+                            return ok(ctx, "🏆 Salón de la fama borrado.");
+                        }))));
+    }
+
+    private static int decir(CommandContext<CommandSourceStack> ctx, Component c) {
+        ctx.getSource().sendSuccess(() -> c, false);
+        return 1;
+    }
+
+    /** Muestra el error si lo hay, o el mensaje de éxito (si no es null). */
+    private static int resultado(CommandContext<CommandSourceStack> ctx, String error, String exito) {
+        if (error != null) return fallo(ctx, error);
+        if (exito != null) return ok(ctx, exito);
+        return 1;
     }
 
     /** /pastaland lista buena|mala <jugadores> [puntos] */
@@ -199,7 +275,11 @@ public final class ComandosFunciones {
                 .append(linea("Regalos", "aparecen escondidos cerca de ti, ábrelos con clic"))
                 .append(linea("Papá Noel", "cambia leche por galletas; pórtate bien para mejores tratos"))
                 .append(linea("Árbol", "dona objetos con clic derecho; reparte todo en Nochebuena"))
-                .append(linea("Muñeco de nieve", "constrúyelo y te dará suerte"));
+                .append(linea("Muñeco de nieve", "constrúyelo y te dará suerte"))
+                .append(linea("/navidad misiones", "3 misiones nuevas cada día"))
+                .append(linea("Duendes", "en las aldeas: clic derecho para ver su encargo"))
+                .append(linea("/navidad amigo", "a quién le regalas en el amigo invisible"))
+                .append(linea("/navidad concurso", "visitar y votar las obras del concurso"));
         ctx.getSource().sendSuccess(() -> m, false);
         return 1;
     }

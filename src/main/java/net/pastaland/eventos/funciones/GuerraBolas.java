@@ -51,6 +51,7 @@ public final class GuerraBolas {
         Vec3 v = bola.getDeltaMovement().normalize();
         golpeado.knockback(0.45, -v.x, -v.z);
         golpeado.hurtMarked = true;
+        Estadisticas.sumar(tirador, Estadisticas.IMPACTOS, 1);
         if (!enCurso()) return;
         int n = IMPACTOS.merge(tirador.getUUID(), 1, Integer::sum);
         NOMBRES.put(tirador.getUUID(), tirador.getGameProfile().name());
@@ -118,6 +119,7 @@ public final class GuerraBolas {
         UUID ganador = orden.getFirst().getKey();
         DatosEvento.sumar(DatosEvento.get().victoriasBolas, ganador.toString(), 1);
         ServerPlayer j = server.getPlayerList().getPlayer(ganador);
+        if (j != null) Estadisticas.sumar(j, Estadisticas.BOLAS_GANADAS, 1);
         if (j != null) Premios.dar(j, Premios.saco("Premio de la guerra de bolas", Premios.contenidoRegalo(j.getRandom())));
     }
 }

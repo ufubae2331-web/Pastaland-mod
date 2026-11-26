@@ -26,6 +26,11 @@ import net.pastaland.eventos.funciones.Luces;
 import net.pastaland.eventos.funciones.Regalos;
 import net.pastaland.eventos.funciones.RudolphDorado;
 import net.pastaland.eventos.funciones.Trineo;
+import net.pastaland.eventos.funciones.Coro;
+import net.pastaland.eventos.funciones.Duelo;
+import net.pastaland.eventos.funciones.Duendes;
+import net.pastaland.eventos.funciones.Misiones;
+import net.pastaland.eventos.funciones.Resumen;
 
 import java.time.MonthDay;
 import java.time.ZonedDateTime;
@@ -87,6 +92,7 @@ public final class GestorEvento {
         Regalos.quitarTodos();
         Luces.quitarTodas();
         if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
+        Duelo.alDetenerServidor(server);
         DatosEvento.guardar();
     }
 
@@ -115,6 +121,10 @@ public final class GestorEvento {
         Carreras.alTick(server, contadorTicks);
         RudolphDorado.alTick(server, contadorTicks);
         Luces.alTick(server, contadorTicks);
+        Duendes.alTick(server, contadorTicks);
+        Coro.alTick(server, contadorTicks);
+        Duelo.alTick(server, contadorTicks);
+        Resumen.alTick(server, contadorTicks);
         Arbol.alTick(server, contadorTicks);
         if (contadorTicks % 600 == 0) DatosEvento.guardarSiHaceFalta();
         AnoNuevo.alTick(server, contadorTicks);
@@ -171,10 +181,14 @@ public final class GestorEvento {
                     .append(Component.literal("El evento de invierno ha terminado. ¡Gracias por celebrarlo en PastaLand!")
                             .withStyle(ChatFormatting.WHITE)), false);
         }
+        if (anunciar && PastaLandEventos.config().modo == ConfigEvento.Modo.AUTO) {
+            Resumen.alTerminarEvento(server);
+        }
     }
 
     public static void alConectarJugador(ServerPlayer jugador) {
         Calendario.alConectar(jugador);
+        Duelo.alConectar(jugador);
         Arbol.entregarPendientes(jugador);
         if (!activo) {
             return;
@@ -182,6 +196,7 @@ public final class GestorEvento {
         DatosEvento.get().participantes.add(jugador.getUUID().toString());
         DatosEvento.marcar();
         PaqueteRecursos.enviar(jugador);
+        Misiones.alConectar(jugador);
         jugador.sendSystemMessage(prefijo()
                 .append(Component.literal("¡Felices fiestas, ").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(jugador.getGameProfile().name()).withStyle(ChatFormatting.GOLD))

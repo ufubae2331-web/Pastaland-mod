@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.pastaland.eventos.funciones.Arbol;
+import net.pastaland.eventos.funciones.Duelo;
+import net.pastaland.eventos.funciones.Duendes;
 import net.pastaland.eventos.funciones.BuenosMalos;
 import net.pastaland.eventos.funciones.Krampus;
 import net.pastaland.eventos.funciones.Piezas;
@@ -59,6 +61,7 @@ public final class PastaLandEventos implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> GorrosNavidad.alCargarEntidad(entidad));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             GorrosNavidad.paqueteQuitado(handler.player.getUUID());
+            Duelo.alDesconectar(handler.player);
             PaqueteRecursos.olvidar(handler.player.getUUID());
         });
         ServerLifecycleEvents.SERVER_STARTED.register(PaqueteRecursos::verificar);
@@ -67,7 +70,11 @@ public final class PastaLandEventos implements ModInitializer {
             Piezas.alCargarEntidad(entidad);
             RudolphDorado.alCargarEntidad(entidad);
         });
-        ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> RudolphDorado.alDescargarEntidad(entidad));
+        ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> {
+            RudolphDorado.alDescargarEntidad(entidad);
+            Duendes.alDescargarEntidad(entidad);
+        });
+        ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> Duendes.alCargarEntidad(entidad));
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, asesino, victima, dano) ->
                 BuenosMalos.alMatar(level, asesino, victima));
         ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> {
@@ -76,6 +83,10 @@ public final class PastaLandEventos implements ModInitializer {
         // Clic derecho / izquierdo en regalos y en el árbol (cajas "interaction" invisibles).
         UseEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
             if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j) || golpe != null) return InteractionResult.PASS;
+            if (Duendes.es(entidad)) {
+                if (mano == InteractionHand.MAIN_HAND) Duendes.alInteractuar(j, entidad);
+                return InteractionResult.SUCCESS;
+            }
             if (mano == InteractionHand.MAIN_HAND && Regalos.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             if (Arbol.alInteractuar(j, entidad, mano)) return InteractionResult.SUCCESS;
             return InteractionResult.PASS;

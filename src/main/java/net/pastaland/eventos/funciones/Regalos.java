@@ -131,6 +131,7 @@ public final class Regalos {
         DatosEvento datos = DatosEvento.get();
         datos.nombres.put(uuid, jugador.getGameProfile().name());
         int total = DatosEvento.sumar(datos.regalosEncontrados, uuid, 1);
+        Estadisticas.sumar(jugador, Estadisticas.REGALOS, 1);
         jugador.sendSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("🎁 ¡Regalo abierto! ").withStyle(ChatFormatting.GREEN))
                 .append(Calendario.describir(contenido).withStyle(ChatFormatting.WHITE))

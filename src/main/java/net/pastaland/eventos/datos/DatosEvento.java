@@ -62,7 +62,49 @@ public final class DatosEvento {
     /** Victorias en guerras de bolas. */
     public Map<String, Integer> victoriasBolas = new HashMap<>();
 
+    // ---- Estadísticas y actividades ------------------------------------------------------
+
+    /** Estadísticas del evento por jugador: uuid -> (clave -> cantidad). Ver {@code Estadisticas}. */
+    public Map<String, Map<String, Integer>> estadisticas = new HashMap<>();
+    /** Progreso de las misiones diarias: uuid -> ("fecha|n" -> progreso). */
+    public Map<String, Map<String, Integer>> misiones = new HashMap<>();
+    /** Misiones ya cobradas: uuid -> {"fecha|n"} (y "fecha|todas" para el premio por completar las 3). */
+    public Map<String, Set<String>> misionesCobradas = new HashMap<>();
+    /** Encargos de duendes hechos: uuid -> {"fecha|uuidDuende"}. */
+    public Map<String, Set<String>> encargos = new HashMap<>();
+
+    /** Amigo invisible: quien regala -> a quién le regala. */
+    public Map<String, String> amigoAsignado = new HashMap<>();
+    /** Amigo invisible: quien regala -> objetos entregados (JSON de ItemStack). */
+    public Map<String, List<String>> amigoRegalos = new HashMap<>();
+
+    /** Concurso (de muñecos, casas o del duelo de construcción). */
+    public String concursoTema = "";
+    /** NADA, INSCRIPCION o VOTACION. */
+    public String concursoFase = "NADA";
+    public List<Entrada> concursoEntradas = new ArrayList<>();
+    /** Votos: quien vota -> uuid del dueño de la entrada. */
+    public Map<String, String> concursoVotos = new HashMap<>();
+    /** Victorias en concursos y duelos. */
+    public Map<String, Integer> victoriasConcurso = new HashMap<>();
+
+    /** Centro de la arena del duelo de construcción. */
+    public Posicion duelArena = null;
+
+    /** Copia de seguridad de inventario, modo y posición de quien está en el duelo de construcción. */
+    public Map<String, Respaldo> respaldos = new HashMap<>();
+
+    /** Salón de la fama del último resumen (se muestra junto al árbol). */
+    public List<String> salonFama = new ArrayList<>();
+    public int ultimoResumen = 0;
+
     public record Posicion(String dimension, int x, int y, int z) {
+    }
+
+    public record Entrada(String uuid, String nombre, Posicion pos) {
+    }
+
+    public record Respaldo(List<String> inventario, String modo, Posicion pos, float yaw) {
     }
 
     public static DatosEvento get() {
@@ -97,6 +139,19 @@ public final class DatosEvento {
         if (participantes == null) participantes = new HashSet<>();
         if (victoriasCarrera == null) victoriasCarrera = new HashMap<>();
         if (victoriasBolas == null) victoriasBolas = new HashMap<>();
+        if (estadisticas == null) estadisticas = new HashMap<>();
+        if (misiones == null) misiones = new HashMap<>();
+        if (misionesCobradas == null) misionesCobradas = new HashMap<>();
+        if (encargos == null) encargos = new HashMap<>();
+        if (amigoAsignado == null) amigoAsignado = new HashMap<>();
+        if (amigoRegalos == null) amigoRegalos = new HashMap<>();
+        if (concursoTema == null) concursoTema = "";
+        if (concursoFase == null) concursoFase = "NADA";
+        if (concursoEntradas == null) concursoEntradas = new ArrayList<>();
+        if (concursoVotos == null) concursoVotos = new HashMap<>();
+        if (victoriasConcurso == null) victoriasConcurso = new HashMap<>();
+        if (respaldos == null) respaldos = new HashMap<>();
+        if (salonFama == null) salonFama = new ArrayList<>();
     }
 
     /** Marca los datos para guardarlos en el próximo guardado periódico. */

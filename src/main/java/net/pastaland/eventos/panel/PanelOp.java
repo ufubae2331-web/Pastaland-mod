@@ -73,6 +73,9 @@ public final class PanelOp {
             new Interruptor(Items.SPRUCE_SAPLING, "Árbol comunitario", "Donaciones y reparto en Nochebuena", c -> c.arbolComunitario, (c, v) -> c.arbolComunitario = v),
             new Interruptor(Items.BELL, "Reparto automático en Nochebuena", "Ceremonia sola el 24 a la hora configurada", c -> c.arbolRepartoAutomatico, (c, v) -> c.arbolRepartoAutomatico = v),
             new Interruptor(Items.NOTE_BLOCK, "Música en el árbol", "Villancicos de fondo cerca del árbol", c -> c.arbolMusica, (c, v) -> c.arbolMusica = v),
+            new Interruptor(Items.WRITABLE_BOOK, "Misiones diarias", "3 misiones al día con premios", c -> c.misionesDiarias, (c, v) -> c.misionesDiarias = v),
+            new Interruptor(Items.EMERALD, "Duendes de Papá Noel", "Encargos de los duendes en las aldeas", c -> c.duendes, (c, v) -> c.duendes = v),
+            new Interruptor(Items.JUKEBOX, "Coro de aldeanos", "Villancicos junto a la campana por la noche", c -> c.coroAldeanos, (c, v) -> c.coroAldeanos = v),
             new Interruptor(Items.MUSIC_DISC_CAT, "Villancicos", "Discos con villancicos en los premios", c -> c.villancicos, (c, v) -> c.villancicos = v)
     );
 
@@ -141,6 +144,8 @@ public final class PanelOp {
                 "Noche del Krampus: " + (Krampus.activa() ? "en curso" : "no"),
                 "Donaciones al árbol: " + Arbol.donaciones()));
         cont.setItem(8, icono(Items.BARRIER, "Cerrar", ChatFormatting.RED));
+        cont.setItem(6, icono(Items.FIREWORK_STAR, "Actividades", ChatFormatting.LIGHT_PURPLE,
+                "Amigo invisible, concurso, duelo de", "construcción y Premios PastaLand"));
         cont.setItem(2, icono(Items.CHEST, "Gestionar el árbol", ChatFormatting.GOLD,
                 "Sacar o eliminar objetos donados", Arbol.donaciones() + " donaciones ahora"));
         cont.setItem(7, icono(Items.COMPARATOR, "Recargar configuración", ChatFormatting.AQUA,
@@ -179,6 +184,10 @@ public final class PanelOp {
         ConfigEvento c = PastaLandEventos.config();
         if (slot == 8) {
             op.closeContainer();
+            return;
+        }
+        if (slot == 6) {
+            PanelActividades.abrir(op);
             return;
         }
         if (slot == 2) {

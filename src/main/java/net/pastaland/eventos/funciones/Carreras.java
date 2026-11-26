@@ -150,6 +150,7 @@ public final class Carreras {
         server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("🏆 ¡" + nombre + " gana la carrera de renos! (" + v + " victoria" + (v == 1 ? "" : "s") + ")")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)), false);
+        if (j != null) Estadisticas.sumar(j, Estadisticas.CARRERAS, 1);
         if (j != null) Premios.dar(j, Premios.saco("Premio de la carrera de renos", Premios.contenidoRegalo(j.getRandom())));
     }
 

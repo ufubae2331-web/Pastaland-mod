@@ -30,6 +30,8 @@ public final class MunecoSuerte {
 
     public static void alCrearGolem(ServerLevel level, Entity golem) {
         if (!(golem instanceof SnowGolem) || !GestorEvento.activo() || !PastaLandEventos.config().munecoSuerte) return;
+        ServerPlayer constructor = level.getNearestPlayer(golem, 8) instanceof ServerPlayer sp ? sp : null;
+        if (constructor != null) Estadisticas.sumar(constructor, Estadisticas.MUNECOS, 1);
         for (ServerPlayer j : level.players()) {
             if (j.distanceToSqr(golem) > 8 * 8) continue;
             long ahora = level.getGameTime();

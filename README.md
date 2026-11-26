@@ -46,6 +46,29 @@ Ojo:
 
 *Capturas reales de un cliente vanilla 1.21.11 en una aldea de llanura, un bioma donde normalmente nunca nieva.*
 
+
+## Actividades nuevas
+
+- **📜 Misiones diarias:** 3 misiones al día (iguales para todos). Cada una da 2 puntos buenos y un
+  regalo; completar las 3 da un regalo extra. `/navidad misiones`.
+- **🎁 Amigo invisible:** el OP sortea; cada uno regala en secreto con `/navidad amigo regalar`. Se abre
+  en la ceremonia del árbol. Si alguien no regala, Papá Noel lo cubre (y el olvidadizo gana un punto malo).
+- **🏆 Concurso:** mejor muñeco de nieve, casa mejor decorada o el tema que quieras. Los jugadores se
+  inscriben junto a su obra y se vota desde una ventana que permite visitar cada obra.
+- **🔨 Duelo de construcción contrarreloj:** parcelas de 11×11 en creativo con tema sorpresa. El inventario
+  de cada jugador se guarda y se devuelve intacto al terminar (también si se desconecta o se cae el
+  servidor). Al acabar se vota la mejor obra.
+- **🧝 Duendes de Papá Noel:** aparecen en las aldeas con un encargo distinto cada día. Llevarles lo que
+  piden da 3 puntos buenos y un regalo.
+- **🎶 Coro de aldeanos:** por la noche, los aldeanos junto a la campana cantan villancicos con notas
+  musicales. No necesita paquete de recursos.
+- **🏆 Premios PastaLand:** al terminar el evento (o cuando el OP quiera), ceremonia con 11 títulos
+  anunciados uno a uno, trofeo con la cabeza de cada ganador, un **libro personal** para cada jugador
+  (sus números y su puesto en cada categoría, sus títulos, lo que se logró entre todos y una carta de
+  Papá Noel según cómo se portó) y un **salón de la fama** junto al árbol hasta el próximo evento.
+
+Todos los comandos están en [`dist/COMANDOS.md`](dist/COMANDOS.md).
+
 ## Comandos (solo OP)
 
 Para usar cualquier comando hace falta ser **OP** (nivel 2 o más). A quien no es OP ni siquiera

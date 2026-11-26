@@ -114,6 +114,9 @@ public final class BuenosMalos {
     // ---- Ganchos -----------------------------------------------------------------------
 
     public static void alMatar(ServerLevel level, Entity asesino, LivingEntity victima) {
+        if (asesino instanceof ServerPlayer p && victima instanceof net.minecraft.world.entity.monster.Creeper) {
+            Estadisticas.sumar(p, Estadisticas.KRAMPUS, 1);
+        }
         if (!activo() || !(asesino instanceof ServerPlayer j)) return;
         if (victima instanceof Villager) apuntar(j, false, 3, "has matado a un aldeano");
         else if (victima instanceof IronGolem) apuntar(j, false, 2, "has matado a un gólem de hierro");
@@ -123,10 +126,12 @@ public final class BuenosMalos {
     }
 
     public static void alComerciar(ServerPlayer j, Entity comerciante) {
+        if (comerciante instanceof Villager) Estadisticas.sumar(j, Estadisticas.COMERCIO, 1);
         if (activo() && comerciante instanceof Villager) rutina(j);
     }
 
     public static void alCriar(ServerPlayer j) {
+        Estadisticas.sumar(j, Estadisticas.CRIAS, 1);
         if (activo()) rutina(j);
     }
 
@@ -163,6 +168,7 @@ public final class BuenosMalos {
     }
 
     public static void alTratoConPapaNoel(WanderingTrader santa, ServerPlayer j, MerchantOffer oferta) {
+        Estadisticas.sumar(j, Estadisticas.TRATOS, 1);
         int i = santa.getOffers().indexOf(oferta);
         if (i < 0) return;
         USOS.computeIfAbsent(clave(santa, j), k -> new int[4])[Math.min(i, 3)]++;

@@ -145,6 +145,17 @@ public final class ConfigEvento {
     /** Cuenta atrás dibujada en el cielo en Nochevieja. */
     public boolean cuentaAtrasCielo = true;
 
+    /** Misiones diarias (3 al día, con puntos y regalos). */
+    public boolean misionesDiarias = true;
+    /** Duendes de Papá Noel con encargos en las aldeas. */
+    public boolean duendes = true;
+    /** Coro de aldeanos: villancicos junto a la campana por la noche. */
+    public boolean coroAldeanos = true;
+    /** Premios PastaLand (resumen final) automáticos al terminar el evento en modo AUTO. */
+    public boolean resumenAutomatico = true;
+    /** Cartel del salón de la fama junto al árbol. */
+    public boolean salonFama = true;
+
     /** Enlace directo al paquete de recursos que viste a Papá Noel. Vacío = sin traje (solo nombre). */
     public String paqueteUrl = "";
     /** SHA-1 del paquete. Vacío = el del paquete incluido en el mod (lo normal). */
