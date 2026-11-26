@@ -504,6 +504,113 @@ public final class Arbol {
                 Component.literal("🎄 Donaciones del árbol")));
     }
 
+    // ---- Gestión del OP -------------------------------------------------------------------
+
+    /**
+     * Ventana del OP para gestionar lo donado: clic izquierdo = sacar el objeto (va a su inventario),
+     * clic derecho = eliminarlo. Muestra 45 por página, las más recientes primero.
+     */
+    public static void gestionar(ServerPlayer op, int pagina) {
+        DatosEvento d = DatosEvento.get();
+        int total = d.donaciones.size();
+        int paginas = Math.max(1, (total + 44) / 45);
+        int pag = Math.clamp(pagina, 0, paginas - 1);
+        SimpleContainer cont = new SimpleContainer(54);
+        int[] indices = new int[45];
+        java.util.Arrays.fill(indices, -1);
+        int hueco = 0;
+        for (int k = pag * 45; k < total && hueco < 45; k++) {
+            int i = total - 1 - k;
+            Optional<ItemStack> s = deJson(op.level().getServer(), d.donaciones.get(i));
+            ItemStack icono = s.map(ItemStack::copy).orElseGet(() -> Calendario.icono(Items.BARRIER, "Objeto ilegible", ChatFormatting.RED));
+            String quien = i < d.donantes.size() ? d.nombres.getOrDefault(d.donantes.get(i), "?") : "?";
+            List<Component> lore = new ArrayList<>(icono.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
+            lore.add(Component.literal("Donado por " + quien).withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
+            lore.add(Component.literal("Clic izquierdo: sacarlo a tu inventario").withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GREEN)));
+            lore.add(Component.literal("Clic derecho: eliminarlo").withStyle(st -> st.withItalic(false).withColor(ChatFormatting.RED)));
+            icono.set(DataComponents.LORE, new ItemLore(lore));
+            cont.setItem(hueco, icono);
+            indices[hueco++] = i;
+        }
+        ItemStack relleno = Calendario.icono(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+        for (int i = 45; i < 54; i++) cont.setItem(i, relleno.copy());
+        if (pag > 0) cont.setItem(45, Calendario.icono(Items.ARROW, "◀ Página anterior", ChatFormatting.YELLOW));
+        if (pag < paginas - 1) cont.setItem(53, Calendario.icono(Items.ARROW, "Página siguiente ▶", ChatFormatting.YELLOW));
+        cont.setItem(49, Calendario.icono(Items.SPRUCE_SAPLING, "Página " + (pag + 1) + "/" + paginas + " · " + total + " donaciones",
+                ChatFormatting.GOLD, "Las más recientes primero"));
+        String firma = d.donaciones.toString().hashCode() + ":" + total;
+        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Gestion(id, inv, cont, op, pag, indices, firma),
+                Component.literal("⚙ Gestionar el árbol")));
+    }
+
+    private static final class Gestion extends ChestMenu {
+        private final ServerPlayer op;
+        private final int pagina;
+        private final int[] indices;
+        private final String firma;
+
+        Gestion(int id, Inventory inv, SimpleContainer cont, ServerPlayer op, int pagina, int[] indices, String firma) {
+            super(MenuType.GENERIC_9x6, id, inv, cont, 6);
+            this.op = op;
+            this.pagina = pagina;
+            this.indices = indices;
+            this.firma = firma;
+        }
+
+        @Override
+        public void clicked(int slot, int boton, ClickType tipo, Player player) {
+            if (tipo != ClickType.PICKUP || slot < 0 || slot >= 54) {
+                sendAllDataToRemote();
+                return;
+            }
+            if (slot == 45 && pagina > 0) { gestionar(op, pagina - 1); return; }
+            if (slot == 53) { gestionar(op, pagina + 1); return; }
+            if (slot >= 45 || indices[slot] < 0) { sendAllDataToRemote(); return; }
+            DatosEvento d = DatosEvento.get();
+            // Si alguien donó mientras la ventana estaba abierta, los índices ya no valen: se recarga.
+            if (!firma.equals(d.donaciones.toString().hashCode() + ":" + d.donaciones.size())) {
+                gestionar(op, pagina);
+                return;
+            }
+            int i = indices[slot];
+            Optional<ItemStack> objeto = deJson(op.level().getServer(), d.donaciones.get(i));
+            String donante = i < d.donantes.size() ? d.donantes.get(i) : "";
+            d.donaciones.remove(i);
+            if (i < d.donantes.size()) d.donantes.remove(i);
+            if (!donante.isEmpty()) {
+                int n = d.donacionesPorJugador.getOrDefault(donante, 0) - 1;
+                if (n > 0) d.donacionesPorJugador.put(donante, n);
+                else d.donacionesPorJugador.remove(donante);
+            }
+            DatosEvento.marcar();
+            adornosPuestos = -2;
+            String quien = d.nombres.getOrDefault(donante, "?");
+            String que = objeto.map(o -> o.getCount() + "× " + o.getHoverName().getString()).orElse("objeto ilegible");
+            Component nombre = objeto.<Component>map(o -> Calendario.describir(List.of(o))).orElse(Component.literal("objeto ilegible"));
+            if (boton == 0 && objeto.isPresent()) {
+                Premios.dar(op, objeto.get());
+                aviso(op, Component.literal("🎄 Sacaste del árbol ").withStyle(ChatFormatting.GREEN).append(nombre)
+                        .append(Component.literal(" (donado por " + quien + ")")));
+                PastaLandEventos.LOGGER.info("{} sacó del árbol {} (donado por {})", op.getGameProfile().name(), que, quien);
+            } else {
+                aviso(op, Component.literal("🎄 Eliminaste del árbol ").withStyle(ChatFormatting.RED).append(nombre)
+                        .append(Component.literal(" (donado por " + quien + ")")));
+                PastaLandEventos.LOGGER.info("{} eliminó del árbol {} (donado por {})", op.getGameProfile().name(), que, quien);
+            }
+            gestionar(op, pagina);
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int i) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
+    }
+
     private static final class SoloLectura extends ChestMenu {
         SoloLectura(int id, Inventory inv, SimpleContainer cont) {
             super(MenuType.GENERIC_9x6, id, inv, cont, 6);

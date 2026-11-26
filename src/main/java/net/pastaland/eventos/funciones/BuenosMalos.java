@@ -57,6 +57,32 @@ public final class BuenosMalos {
         return Estado.NORMAL;
     }
 
+    /**
+     * Puntos puestos a mano por un OP (también a jugadores desconectados). {@code puntos} puede ser negativo
+     * para quitar. Devuelve el texto con el resultado.
+     */
+    public static String ajustar(UUID jugador, String nombre, boolean buena, int puntos) {
+        DatosEvento d = DatosEvento.get();
+        String id = jugador.toString();
+        d.nombres.put(id, nombre);
+        var mapa = buena ? d.buenas : d.malas;
+        int nuevo = Math.max(0, mapa.getOrDefault(id, 0) + puntos);
+        mapa.put(id, nuevo);
+        DatosEvento.marcar();
+        return nombre + ": " + d.buenas.getOrDefault(id, 0) + " buenas, " + d.malas.getOrDefault(id, 0) + " malas → "
+                + switch (estado(jugador)) {
+                    case BUENO -> "lista de buenos 😇";
+                    case MALO -> "lista de malos 😈";
+                    case NORMAL -> "ninguna lista";
+                };
+    }
+
+    public static void reiniciar(UUID jugador) {
+        DatosEvento.get().buenas.remove(jugador.toString());
+        DatosEvento.get().malas.remove(jugador.toString());
+        DatosEvento.marcar();
+    }
+
     private static void apuntar(ServerPlayer j, boolean buena, int puntos, String motivo) {
         DatosEvento d = DatosEvento.get();
         String id = j.getUUID().toString();
@@ -174,10 +200,18 @@ public final class BuenosMalos {
             if (e == Estado.BUENO) buenos.add(d.nombres.get(id));
             if (e == Estado.MALO) malos.add(d.nombres.get(id));
         }
+        StringBuilder puntos = new StringBuilder();
+        for (String id : d.nombres.keySet()) {
+            int b = d.buenas.getOrDefault(id, 0), m = d.malas.getOrDefault(id, 0);
+            if (b == 0 && m == 0) continue;
+            puntos.append("\n   ").append(d.nombres.get(id)).append(": ").append(b).append(" buenas, ").append(m).append(" malas");
+        }
         return Component.literal("📜 Lista de Papá Noel").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
                 .append(Component.literal("\n 😇 Buenos: ").withStyle(ChatFormatting.GREEN))
                 .append(Component.literal(buenos.isEmpty() ? "nadie todavía" : String.join(", ", buenos)).withStyle(ChatFormatting.WHITE))
                 .append(Component.literal("\n 😈 Malos: ").withStyle(ChatFormatting.RED))
-                .append(Component.literal(malos.isEmpty() ? "nadie" : String.join(", ", malos)).withStyle(ChatFormatting.WHITE));
+                .append(Component.literal(malos.isEmpty() ? "nadie" : String.join(", ", malos)).withStyle(ChatFormatting.WHITE))
+                .append(Component.literal(puntos.isEmpty() ? "" : "\n 📊 Puntos:" + puntos).withStyle(ChatFormatting.GRAY))
+                .append(Component.literal("\n (Buenos: 10+ buenas y 0 malas. Malos: malas × 3 > buenas)").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

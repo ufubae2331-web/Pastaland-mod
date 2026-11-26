@@ -209,6 +209,9 @@ Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
   buenos, 16 galletas** por la leche, regalos y discos.
 - A medianoche, **el Krampus visita a los malos**.
 - Cada jugador ve su estado con **`/navidad`**.
+- **Cómo se decide:** está en la lista de **buenos** con 10 o más puntos buenos y ninguno malo; en la de
+  **malos** si sus puntos malos × 3 superan a los buenos. Los OPs pueden sumar o quitar puntos a mano
+  (también a jugadores desconectados) con `/pastaland lista buena|mala <jugador> [puntos]`.
 
 ### 🛷 Trineo de Papá Noel
 Una vez por noche, el trineo (Papá Noel, su saco y 4 renos, uno con la nariz roja brillante) cruza
@@ -308,8 +311,13 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland arbol aqui` / `quitar` | Elige o quita el árbol comunitario (las donaciones se conservan). |
 | `/pastaland arbol ceremonia` | Lanza ahora la ceremonia del reparto. |
 | `/pastaland arbol donaciones` | Muestra lo donado. |
+| `/pastaland arbol gestionar` | Ventana para **sacar** (clic izquierdo, va a tu inventario) o **eliminar** (clic derecho) objetos donados. También en el panel. |
 | `/pastaland rudolph` | Convierte en Rudolph Dorado el caballo que montas o el más cercano. |
-| `/pastaland lista` | Muestra la lista de buenos y malos. |
+| `/pastaland lista` | Muestra la lista de buenos y malos con los puntos de cada uno. |
+| `/pastaland lista buena <jugador> [puntos]` | Suma puntos de buenas acciones (1 si no pones número). |
+| `/pastaland lista mala <jugador> [puntos]` | Suma puntos de malas acciones. |
+| `/pastaland lista quitar-buena` / `quitar-mala <jugador> [puntos]` | Resta puntos. |
+| `/pastaland lista reiniciar <jugador>` | Pone a cero sus puntos. |
 
 ## Papá Noel 🎅
 

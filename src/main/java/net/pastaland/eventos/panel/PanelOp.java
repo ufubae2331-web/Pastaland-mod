@@ -111,7 +111,7 @@ public final class PanelOp {
                 String error = Arbol.empezarCeremonia(j.level().getServer());
                 if (error != null) aviso(j, error);
             }),
-            new Accion(Items.PAPER, "Ver lista de buenos y malos", "La muestra en el chat", j -> j.sendSystemMessage(BuenosMalos.lista()))
+            new Accion(Items.PAPER, "Ver lista de buenos y malos", "Con los puntos de cada uno", j -> j.sendSystemMessage(BuenosMalos.lista()))
     );
 
     private PanelOp() {
@@ -141,6 +141,8 @@ public final class PanelOp {
                 "Noche del Krampus: " + (Krampus.activa() ? "en curso" : "no"),
                 "Donaciones al árbol: " + Arbol.donaciones()));
         cont.setItem(8, icono(Items.BARRIER, "Cerrar", ChatFormatting.RED));
+        cont.setItem(2, icono(Items.CHEST, "Gestionar el árbol", ChatFormatting.GOLD,
+                "Sacar o eliminar objetos donados", Arbol.donaciones() + " donaciones ahora"));
         cont.setItem(7, icono(Items.COMPARATOR, "Recargar configuración", ChatFormatting.AQUA,
                 "Vuelve a leer config/pastaland-eventos.json", "(por si lo editaste a mano)"));
 
@@ -177,6 +179,10 @@ public final class PanelOp {
         ConfigEvento c = PastaLandEventos.config();
         if (slot == 8) {
             op.closeContainer();
+            return;
+        }
+        if (slot == 2) {
+            Arbol.gestionar(op, 0);
             return;
         }
         if (slot == 7) {
