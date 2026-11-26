@@ -20,8 +20,12 @@ Mientras el evento está activo:
 - **Año Nuevo**: cuenta atrás en los últimos 10 segundos del 31 de diciembre y, a medianoche,
   un título de "¡Feliz Año Nuevo!" y fuegos artificiales alrededor de cada jugador que esté al aire libre.
 - Mensaje de bienvenida a quien se conecta durante el evento.
+- **Papá Noel** (ver abajo): el comerciante ambulante se convierte en Papá Noel y cambia
+  **1 cubo de leche por 10 galletas**.
 
 Cuando el evento termina:
+
+- Los Papá Noel que queden se despiden con su animación y se quita el paquete de recursos.
 
 - Cada bioma vuelve a su clima normal y deja de nevar.
 - **La nieve de los biomas cálidos se derrite sola** en unos minutos. En los biomas fríos de
@@ -53,12 +57,61 @@ le salen en el autocompletado.
 | `/pastaland navidad estado` | Muestra si está activo, el modo, las fechas y la hora del servidor. |
 | `/pastaland navidad recargar` | Vuelve a leer `config/pastaland-eventos.json`. |
 | `/pastaland navidad probar-ano-nuevo` | Lanza ahora la celebración de Año Nuevo, para probarla. |
+| `/pastaland navidad papanoel` | Hace llegar a Papá Noel junto a ti. |
+| `/pastaland navidad papanoel <jugador>` | Hace llegar a Papá Noel junto a ese jugador. |
+| `/pastaland navidad papanoel despedir` | Todos los Papá Noel se despiden ya. |
 
 El modo elegido se guarda y se mantiene aunque el servidor se reinicie.
 
 > **Jugadores que ya estaban conectados:** la nieve en el suelo y los copos se ven al instante.
 > Para ver la nevada del cielo en biomas cálidos (en vez de lluvia), hay que **salir y volver a entrar**.
 > El mod se lo avisa a todos en el chat al empezar el evento.
+
+## Papá Noel 🎅
+
+![Papá Noel en la aldea](docs/papanoel.jpg)
+
+| Llega bajando del cielo | El trato | Se despide subiendo |
+|---|---|---|
+| ![Llegada](docs/papanoel-llegada.jpg) | ![Trato](docs/papanoel-trato.jpg) | ![Despedida](docs/papanoel-despedida.jpg) |
+
+Mientras dura el evento:
+
+- **Cada comerciante ambulante es Papá Noel**: lleva el nombre "Papá Noel" en rojo y tiene un
+  único trato, **1 cubo de leche → 10 galletas** (hasta 32 veces por cada Papá Noel).
+- **Llegada:** baja del cielo despacio, dejando una estela de nieve. Al tocar el suelo hay un
+  estallido de copos y partículas, suena "Jingle Bells" con campanas y los jugadores cercanos ven
+  el mensaje "¡Jo, jo, jo!". Si un comerciante aparece de forma natural, se transforma con el
+  mismo estallido.
+- **Despedida:** pasados **20 minutos** (1 minuto antes avisa a los jugadores cercanos) deja de
+  comerciar, sube al cielo entre copos y campanas, y desaparece con un último estallido. Si venía
+  con llamas, se van con él.
+- Además de los comerciantes naturales, **Papá Noel llega solo cada 60 minutos** junto a algún
+  jugador conectado (se va turnando entre jugadores). En el chat se avisa a todos.
+- No se bebe pociones de invisibilidad por la noche y no se le puede hacer daño.
+- Su tiempo se guarda en el propio personaje, así que se respeta aunque el servidor se reinicie.
+
+### El traje (paquete de recursos)
+
+Para que se vea **vestido** (traje rojo, barba blanca, gorro con pompón y cinturón con hebilla),
+el servidor manda a los jugadores un pequeño paquete de recursos **solo durante el evento**. Al
+entrar les aparece un aviso de PastaLand y lo aceptan. Al terminar el evento se les quita solo. Si
+alguien lo rechaza, puede jugar igual, pero verá al comerciante con su ropa normal.
+
+El paquete va dentro del mod. Hay que subirlo una vez a una web porque Minecraft lo descarga
+desde un enlace:
+
+1. Arranca el servidor con el mod. Se crea `config/pastaland-eventos/PastaLand-Navidad.zip`
+   (también está en `dist/` de este repositorio).
+2. Súbelo a una web gratuita que dé un **enlace de descarga directa**. Por ejemplo
+   [mc-packs.net](https://mc-packs.net), que está hecha justo para esto, o Dropbox cambiando
+   `?dl=0` por `?dl=1` al final del enlace. Google Drive no sirve.
+3. Pega el enlace en `paqueteUrl` dentro de `config/pastaland-eventos.json` y usa
+   `/pastaland navidad recargar`.
+4. Comprueba con `/pastaland navidad estado` que pone "Traje (paquete): enviándose".
+
+Si no subes el paquete, Papá Noel funciona igual (nombre, trato y animaciones), pero con la ropa
+del comerciante.
 
 ## Instalación
 
@@ -84,6 +137,13 @@ El modo elegido se guarda y se mantiene aunque el servidor se reinicie.
 | `celebrarAnoNuevo` | `true` | Cuenta atrás y fuegos artificiales a medianoche del 1 de enero. |
 | `cohetesPorJugador` | `12` | Cohetes por jugador en la celebración (máximo 64). |
 | `ultimoAnoCelebrado` | `0` | Lo usa el mod para no celebrar dos veces el mismo año. No hace falta tocarlo. |
+| `papaNoelActivo` | `true` | Activa Papá Noel durante el evento. |
+| `papaNoelMinutos` | `20` | Minutos que se queda cada Papá Noel antes de despedirse. |
+| `papaNoelVisitaCadaMinutos` | `60` | Cada cuánto llega Papá Noel solo junto a un jugador (`0` = solo comerciantes naturales y el comando). |
+| `papaNoelUsos` | `32` | Veces que se puede hacer el trato con cada Papá Noel. |
+| `paqueteUrl` | `""` | Enlace directo al paquete del traje (ver "El traje"). |
+| `paqueteSha1` | `""` | Déjalo vacío: el mod ya conoce el SHA-1 de su paquete. Solo hace falta si subes un paquete modificado. |
+| `paqueteObligatorio` | `false` | Si es `true`, quien rechace el paquete no puede entrar durante el evento. |
 
 Después de editar el archivo, usa `/pastaland navidad recargar`.
 
@@ -103,6 +163,8 @@ bioma cálido también se derriten al terminar el evento. Los bloques de nieve c
 - La acumulación extra usa la misma rutina de Minecraft (`tickPrecipitation`), así que respeta la
   luz, la gamerule de altura de nieve y dónde puede ir la nieve.
 - El Nether y el End no se modifican.
+- La textura de Papá Noel es un dibujo original generado con `tools/generar_textura_papanoel.py`.
+  El paquete se empaqueta de forma reproducible: el mismo contenido siempre da el mismo SHA-1.
 
 ## Compilar
 

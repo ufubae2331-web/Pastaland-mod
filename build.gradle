@@ -16,7 +16,20 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// Paquete de recursos de Papá Noel: se empaqueta dentro del mod de forma reproducible
+// (mismo contenido = mismo SHA-1) y el mod lo exporta a config/ para subirlo a una web.
+def paqueteNavidad = tasks.register('paqueteNavidad', Zip) {
+    from 'src/main/resourcepack'
+    archiveFileName = 'PastaLand-Navidad.zip'
+    destinationDirectory = layout.buildDirectory.dir('generated/paquete/pastaland_eventos')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 processResources {
+    from(paqueteNavidad) {
+        into 'pastaland_eventos'
+    }
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
         expand "version": inputs.properties.version

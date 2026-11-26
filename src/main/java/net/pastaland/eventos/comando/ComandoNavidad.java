@@ -5,6 +5,8 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.pastaland.eventos.PastaLandEventos;
@@ -13,6 +15,8 @@ import net.pastaland.eventos.config.ConfigEvento.Modo;
 import net.pastaland.eventos.evento.AnoNuevo;
 import net.pastaland.eventos.evento.ClimaInvernal;
 import net.pastaland.eventos.evento.GestorEvento;
+import net.pastaland.eventos.evento.PapaNoel;
+import net.pastaland.eventos.evento.PaqueteRecursos;
 
 import java.time.ZonedDateTime;
 
@@ -37,7 +41,12 @@ public final class ComandoNavidad {
                         .then(Commands.literal("auto").executes(ctx -> cambiarModo(ctx, Modo.AUTO)))
                         .then(Commands.literal("estado").executes(ComandoNavidad::estado))
                         .then(Commands.literal("recargar").executes(ComandoNavidad::recargar))
-                        .then(Commands.literal("probar-ano-nuevo").executes(ComandoNavidad::probarAnoNuevo))));
+                        .then(Commands.literal("probar-ano-nuevo").executes(ComandoNavidad::probarAnoNuevo))
+                        .then(Commands.literal("papanoel")
+                                .executes(ctx -> invocarPapaNoel(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.literal("despedir").executes(ComandoNavidad::despedirPapaNoel))
+                                .then(Commands.argument("jugador", EntityArgument.player())
+                                        .executes(ctx -> invocarPapaNoel(ctx, EntityArgument.getPlayer(ctx, "jugador")))))));
     }
 
     private static int cambiarModo(CommandContext<CommandSourceStack> ctx, Modo modo) {
@@ -69,6 +78,11 @@ public final class ComandoNavidad {
                 .append(linea("Hora del servidor", ahora.toLocalDate() + " " + ahora.toLocalTime().withNano(0) + " (" + config.zona() + ")", ChatFormatting.WHITE))
                 .append(linea("Biomas enfriados", ClimaInvernal.aplicado() ? "sí" : "no", ChatFormatting.WHITE))
                 .append(linea("Congelar agua", config.congelarAgua ? "sí" : "no", ChatFormatting.WHITE))
+                .append(linea("Papá Noel", !config.papaNoelActivo ? "desactivado"
+                        : PapaNoel.cantidad() + " cargado(s), se queda " + config.papaNoelMinutos + " min"
+                        + (config.papaNoelVisitaCadaMinutos > 0 ? ", visita cada " + config.papaNoelVisitaCadaMinutos + " min" : ""), ChatFormatting.WHITE))
+                .append(linea("Traje (paquete)", PaqueteRecursos.configurado() ? "enviándose" : "sin enlace en paqueteUrl",
+                        PaqueteRecursos.configurado() ? ChatFormatting.GREEN : ChatFormatting.YELLOW))
                 .append(linea("Año Nuevo", config.celebrarAnoNuevo ? "celebración activada" : "sin celebración", ChatFormatting.WHITE)), false);
         return activo ? 1 : 0;
     }
@@ -87,6 +101,29 @@ public final class ComandoNavidad {
         fuente.sendSuccess(() -> GestorEvento.prefijo()
                 .append(Component.literal("Celebración de Año Nuevo lanzada (prueba).").withStyle(ChatFormatting.GREEN)), true);
         return 1;
+    }
+
+    private static int invocarPapaNoel(CommandContext<CommandSourceStack> ctx, ServerPlayer jugador) {
+        CommandSourceStack fuente = ctx.getSource();
+        if (!GestorEvento.activo()) {
+            fuente.sendFailure(GestorEvento.prefijo().append(Component.literal(
+                    "Papá Noel solo viene durante el evento. Actívalo con /pastaland navidad activar").withStyle(ChatFormatting.RED)));
+            return 0;
+        }
+        if (PapaNoel.invocarCerca(jugador) == null) {
+            fuente.sendFailure(GestorEvento.prefijo().append(Component.literal("No se pudo invocar a Papá Noel ahí.").withStyle(ChatFormatting.RED)));
+            return 0;
+        }
+        fuente.sendSuccess(() -> GestorEvento.prefijo().append(Component.literal("🎅 Papá Noel va de camino hacia "
+                + jugador.getGameProfile().name() + ".").withStyle(ChatFormatting.GREEN)), true);
+        return 1;
+    }
+
+    private static int despedirPapaNoel(CommandContext<CommandSourceStack> ctx) {
+        int n = PapaNoel.despedirTodos();
+        ctx.getSource().sendSuccess(() -> GestorEvento.prefijo().append(Component.literal(
+                n == 0 ? "No hay ningún Papá Noel cerca de jugadores." : "Papá Noel se despide (" + n + ").").withStyle(ChatFormatting.GREEN)), true);
+        return n;
     }
 
     private static Component linea(String clave, String valor, ChatFormatting color) {

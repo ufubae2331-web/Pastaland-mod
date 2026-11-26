@@ -2,12 +2,15 @@ package net.pastaland.eventos;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.pastaland.eventos.comando.ComandoNavidad;
 import net.pastaland.eventos.config.ConfigEvento;
 import net.pastaland.eventos.evento.GestorEvento;
+import net.pastaland.eventos.evento.PapaNoel;
+import net.pastaland.eventos.evento.PaqueteRecursos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +29,7 @@ public final class PastaLandEventos implements ModInitializer {
     @Override
     public void onInitialize() {
         config = ConfigEvento.cargar();
+        PaqueteRecursos.exportar();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 ComandoNavidad.registrar(dispatcher));
@@ -33,6 +37,8 @@ public final class PastaLandEventos implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(GestorEvento::alIniciarServidor);
         ServerLifecycleEvents.SERVER_STOPPING.register(GestorEvento::alDetenerServidor);
         ServerTickEvents.END_SERVER_TICK.register(GestorEvento::alTick);
+        ServerEntityEvents.ENTITY_LOAD.register(PapaNoel::alCargarEntidad);
+        ServerEntityEvents.ENTITY_UNLOAD.register((entidad, level) -> PapaNoel.alDescargarEntidad(entidad));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GestorEvento.alConectarJugador(handler.player));
 
@@ -45,5 +51,6 @@ public final class PastaLandEventos implements ModInitializer {
 
     public static void recargarConfig() {
         config = ConfigEvento.cargar();
+        PaqueteRecursos.exportar();
     }
 }

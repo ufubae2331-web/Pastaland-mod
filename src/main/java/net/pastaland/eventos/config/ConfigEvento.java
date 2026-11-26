@@ -71,6 +71,22 @@ public final class ConfigEvento {
     /** Último año celebrado, para no repetir la celebración si el servidor se reinicia. */
     public int ultimoAnoCelebrado = 0;
 
+    /** Durante el evento, el comerciante ambulante es Papá Noel. */
+    public boolean papaNoelActivo = true;
+    /** Minutos que se queda Papá Noel antes de despedirse. */
+    public int papaNoelMinutos = 20;
+    /** Cada cuántos minutos llega Papá Noel solo junto a algún jugador (0 = solo con los comerciantes naturales o por comando). */
+    public int papaNoelVisitaCadaMinutos = 60;
+    /** Veces que se puede hacer el trato (1 cubo de leche → 10 galletas) con cada Papá Noel. */
+    public int papaNoelUsos = 32;
+
+    /** Enlace directo al paquete de recursos que viste a Papá Noel. Vacío = sin traje (solo nombre). */
+    public String paqueteUrl = "";
+    /** SHA-1 del paquete. Vacío = el del paquete incluido en el mod (lo normal). */
+    public String paqueteSha1 = "";
+    /** Si es true, quien rechace el paquete no puede entrar durante el evento. */
+    public boolean paqueteObligatorio = false;
+
     // ---- Carga y guardado ------------------------------------------------------------------
 
     public static ConfigEvento cargar() {
@@ -128,6 +144,13 @@ public final class ConfigEvento {
         aceleradorNieve = Math.clamp(aceleradorNieve, 0, 64);
         radioAcelerador = Math.clamp(radioAcelerador, 16, 160);
         cohetesPorJugador = Math.clamp(cohetesPorJugador, 0, 64);
+        papaNoelMinutos = Math.clamp(papaNoelMinutos, 1, 240);
+        papaNoelVisitaCadaMinutos = Math.clamp(papaNoelVisitaCadaMinutos, 0, 1440);
+        papaNoelUsos = Math.clamp(papaNoelUsos, 1, 999);
+        if (paqueteUrl == null) paqueteUrl = "";
+        paqueteUrl = paqueteUrl.trim();
+        if (paqueteSha1 == null) paqueteSha1 = "";
+        paqueteSha1 = paqueteSha1.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     // ---- Utilidades ------------------------------------------------------------------------

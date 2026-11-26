@@ -36,6 +36,11 @@ public final class GestorEvento {
     private GestorEvento() {
     }
 
+    /** Contador de ticks del servidor usado por las animaciones. */
+    public static int tick() {
+        return contadorTicks;
+    }
+
     /** Consultado desde los mixins: debe ser muy barato. */
     public static boolean activo() {
         return activo;
@@ -65,6 +70,7 @@ public final class GestorEvento {
         }
         activo = false;
         ClimaInvernal.restaurar();
+        PapaNoel.reiniciar();
     }
 
     public static void alTick(MinecraftServer server) {
@@ -82,6 +88,7 @@ public final class GestorEvento {
                 enviarCopos(overworld);
             }
         }
+        PapaNoel.alTick(server, contadorTicks);
         AnoNuevo.alTick(server, contadorTicks);
     }
 
@@ -103,6 +110,7 @@ public final class GestorEvento {
         ClimaInvernal.aplicar(server);
         activo = true;
         mantenerNevada(server);
+        PaqueteRecursos.enviarATodos(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo ACTIVADO");
         if (anunciar) {
             for (ServerPlayer jugador : server.getPlayerList().getPlayers()) {
@@ -124,6 +132,8 @@ public final class GestorEvento {
         if (nevadaForzada) {
             despejar(server);
         }
+        PapaNoel.despedirTodos();
+        PaqueteRecursos.retirarATodos(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo DESACTIVADO");
         if (anunciar) {
             server.getPlayerList().broadcastSystemMessage(prefijo()
@@ -136,6 +146,7 @@ public final class GestorEvento {
         if (!activo) {
             return;
         }
+        PaqueteRecursos.enviar(jugador);
         jugador.sendSystemMessage(prefijo()
                 .append(Component.literal("¡Felices fiestas, ").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(jugador.getGameProfile().name()).withStyle(ChatFormatting.GOLD))

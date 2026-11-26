@@ -9,3 +9,6 @@ mutable field net/minecraft/world/level/biome/Biome climateSettings Lnet/minecra
 # Caché de temperatura por hilo: se reinicia al cambiar el clima para que el cambio sea inmediato.
 accessible field net/minecraft/world/level/biome/Biome temperatureCache Ljava/lang/ThreadLocal;
 mutable field net/minecraft/world/level/biome/Biome temperatureCache Ljava/lang/ThreadLocal;
+
+# IA de Papá Noel: se quitan las metas de beber pociones de invisibilidad.
+accessible field net/minecraft/world/entity/Mob goalSelector Lnet/minecraft/world/entity/ai/goal/GoalSelector;
