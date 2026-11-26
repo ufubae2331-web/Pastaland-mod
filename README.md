@@ -5,6 +5,8 @@ Evento de **Navidad y Año Nuevo** para el servidor PastaLand (Fabric **1.21.11*
 **Es un mod solo de servidor.** Va en la carpeta `mods/` del servidor y los jugadores entran con
 su Minecraft normal, sin instalar nada.
 
+![Aldea de llanura nevada durante el evento](docs/aldea-nevada.jpg)
+
 ## Qué hace
 
 Mientras el evento está activo:
@@ -31,6 +33,12 @@ Ojo:
   quieres que se congele, activa `congelarAgua`.
 - El mod **no cambia nada en los archivos del mundo**. El cambio de clima solo existe en memoria
   y se deshace al desactivar el evento o al apagar el servidor.
+
+| Plaza de la aldea | Año Nuevo |
+|---|---|
+| ![Plaza nevada](docs/plaza-nevada.jpg) | ![Fuegos artificiales de Año Nuevo](docs/ano-nuevo.jpg) |
+
+*Capturas reales de un cliente vanilla 1.21.11 en una aldea de llanura, un bioma donde normalmente nunca nieva.*
 
 ## Comandos (solo OP)
 
