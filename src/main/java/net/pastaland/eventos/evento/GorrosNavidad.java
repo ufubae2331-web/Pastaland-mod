@@ -371,7 +371,7 @@ public final class GorrosNavidad {
     /** Gorros que quedaron guardados en el mundo por un cierre inesperado: se eliminan al cargarse. */
     public static void alCargarEntidad(Entity entidad) {
         if (entidad instanceof Display.ItemDisplay && !VIVOS.contains(entidad) && entidad.getTags().contains(ETIQUETA)) {
-            entidad.discard();
+            net.pastaland.eventos.funciones.Piezas.despues(entidad::discard);
         }
     }
 }

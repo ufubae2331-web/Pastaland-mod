@@ -57,6 +57,7 @@ public final class PastaLandEventos implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(GestorEvento::alIniciarServidor);
         ServerLifecycleEvents.SERVER_STOPPING.register(GestorEvento::alDetenerServidor);
         ServerTickEvents.END_SERVER_TICK.register(GestorEvento::alTick);
+        ServerTickEvents.END_SERVER_TICK.register(s -> Piezas.ejecutarPendientes());
         ServerEntityEvents.ENTITY_LOAD.register(PapaNoel::alCargarEntidad);
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> GorrosNavidad.alCargarEntidad(entidad));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

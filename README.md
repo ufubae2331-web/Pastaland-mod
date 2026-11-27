@@ -458,7 +458,7 @@ del comerciante, y no hay gorros ni Krampus.
 | `buenosMalos` | `true` | Lista de buenos y malos. |
 | `trineo` | `true` | Trineo de Papá Noel cada noche. |
 | `carreras` | `true` | Carreras de renos. |
-| `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.10` | Rudolph Dorado y su probabilidad. |
+| `rudolphDorado` / `rudolphDoradoProbabilidad` | `true` / `0.03` | Rudolph Dorado y su probabilidad. |
 | `lucesNavidad` | `true` | Luces en las vallas de las aldeas. |
 | `arbolComunitario` / `arbolHoraReparto` | `true` / `21` | Árbol comunitario y hora de la ceremonia en Nochebuena. |
 | `arbolRepartoAutomatico` | `true` | Ceremonia automática en Nochebuena si no se hizo antes a mano. |

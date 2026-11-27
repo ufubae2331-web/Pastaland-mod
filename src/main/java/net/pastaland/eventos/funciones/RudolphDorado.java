@@ -65,7 +65,9 @@ public final class RudolphDorado {
         // Solo potros recién nacidos o caballos salvajes, nunca el caballo domado de alguien.
         if (caballo.isTamed() && !caballo.isBaby()) return;
         caballo.addTag(REVISADO);
-        if (caballo.getRandom().nextDouble() < PastaLandEventos.config().rudolphDoradoProbabilidad) convertir(caballo);
+        if (caballo.getRandom().nextDouble() < PastaLandEventos.config().rudolphDoradoProbabilidad) {
+            Piezas.despues(() -> { if (!caballo.isRemoved()) convertir(caballo); }); // Fuera de la carga del chunk.
+        }
     }
 
     public static void convertir(Horse caballo) {

@@ -205,17 +205,22 @@ public final class Duendes {
     public static void alCargarEntidad(Entity e) {
         if (!es(e)) return;
         if (!activos()) {
-            e.discard(); // Al terminar el evento, los duendes vuelven al Polo Norte.
+            Piezas.despues(e::discard); // Al terminar el evento, los duendes vuelven al Polo Norte.
             return;
         }
-        CARGADOS.add((Villager) e);
-        crearAspecto((Villager) e);
+        Villager v = (Villager) e;
+        CARGADOS.add(v);
+        // El cuerpo y el gorro se crean al final del tick, no en mitad de la carga del chunk.
+        Piezas.despues(() -> {
+            if (!v.isRemoved() && CARGADOS.contains(v) && !ASPECTOS.containsKey(v)) crearAspecto(v);
+        });
     }
 
     public static void alDescargarEntidad(Entity e) {
         if (e instanceof Villager v) {
             CARGADOS.remove(v);
-            quitarAspecto(v);
+            // Nunca borrar entidades en mitad de la descarga de un chunk: crashea el servidor.
+            Piezas.despues(() -> quitarAspecto(v));
         }
     }
 

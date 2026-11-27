@@ -82,6 +82,28 @@ public final class Piezas {
         if (!level.addFreshEntity(entidad)) VIVAS.remove(entidad);
     }
 
+    /**
+     * Tareas que no se pueden hacer mientras el servidor carga o descarga un chunk (crear o borrar
+     * entidades en ese momento modifica la lista que está recorriendo y crashea el servidor).
+     * Se ejecutan al final del tick.
+     */
+    private static final java.util.ArrayDeque<Runnable> DESPUES = new java.util.ArrayDeque<>();
+
+    public static void despues(Runnable tarea) {
+        DESPUES.add(tarea);
+    }
+
+    public static void ejecutarPendientes() {
+        int n = DESPUES.size(); // Lo que se encole ahora espera al tick siguiente.
+        for (int i = 0; i < n && !DESPUES.isEmpty(); i++) {
+            try {
+                DESPUES.poll().run();
+            } catch (RuntimeException ex) {
+                net.pastaland.eventos.PastaLandEventos.LOGGER.error("Tarea diferida fallida", ex);
+            }
+        }
+    }
+
     public static void quitar(Entity entidad) {
         VIVAS.remove(entidad);
         entidad.discard();
@@ -89,7 +111,7 @@ public final class Piezas {
 
     public static void alCargarEntidad(Entity entidad) {
         if (!VIVAS.contains(entidad) && entidad.getTags().contains(ETIQUETA)) {
-            entidad.discard();
+            despues(entidad::discard);
         }
     }
 }

@@ -120,7 +120,7 @@ public final class ConfigEvento {
     public boolean carreras = true;
     /** Probabilidad (0-1) de que un potro o caballo salvaje sea un Rudolph Dorado. */
     public boolean rudolphDorado = true;
-    public double rudolphDoradoProbabilidad = 0.10;
+    public double rudolphDoradoProbabilidad = 0.03;
     /** Luces de Navidad en las vallas de las aldeas. */
     public boolean lucesNavidad = true;
     /** Árbol de Navidad comunitario. */
@@ -229,7 +229,7 @@ public final class ConfigEvento {
         regalosCadaMinutos = Math.clamp(regalosCadaMinutos, 1, 120);
         guerraBolasMinutos = Math.clamp(guerraBolasMinutos, 1, 30);
         nocheKrampusProbabilidad = Math.clamp(nocheKrampusProbabilidad, 0.0, 1.0);
-        if (rudolphDoradoProbabilidad == 0.03) rudolphDoradoProbabilidad = 0.10; // valor por defecto antiguo
+        if (rudolphDoradoProbabilidad == 0.10) rudolphDoradoProbabilidad = 0.03; // el 10 % era demasiado: vuelve al 3 %
         rudolphDoradoProbabilidad = Math.clamp(rudolphDoradoProbabilidad, 0.0, 1.0);
         arbolHoraReparto = Math.clamp(arbolHoraReparto, 0, 23);
         if (arbolNoAcepta == null) arbolNoAcepta = new java.util.ArrayList<>();
