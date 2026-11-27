@@ -82,11 +82,14 @@ public final class PastaLandEventos implements ModInitializer {
         });
         // Clic derecho / izquierdo en regalos y en el árbol (cajas "interaction" invisibles).
         UseEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
-            if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j) || golpe != null) return InteractionResult.PASS;
+            if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j)) return InteractionResult.PASS;
+            // El duende es un soporte de armadura: hay que cortar también la interacción "con punto"
+            // (golpe != null), que es la que usa el soporte para cambiar equipo; si no, se le podría quitar la ropa.
             if (Duendes.duendeDe(entidad) != null) {
-                if (mano == InteractionHand.MAIN_HAND) Duendes.alInteractuar(j, entidad);
+                if (mano == InteractionHand.MAIN_HAND && Duendes.primerClic(j)) Duendes.alInteractuar(j, entidad);
                 return InteractionResult.SUCCESS;
             }
+            if (golpe != null) return InteractionResult.PASS;
             if (mano == InteractionHand.MAIN_HAND && Regalos.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             if (Arbol.alInteractuar(j, entidad, mano)) return InteractionResult.SUCCESS;
             return InteractionResult.PASS;
@@ -97,6 +100,7 @@ public final class PastaLandEventos implements ModInitializer {
         });
         AttackEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
             if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j)) return InteractionResult.PASS;
+            if (Duendes.duendeDe(entidad) != null) return InteractionResult.FAIL; // A los duendes no se les pega.
             return Regalos.alInteractuar(j, entidad) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

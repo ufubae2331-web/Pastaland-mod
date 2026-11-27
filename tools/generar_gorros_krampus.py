@@ -527,6 +527,17 @@ tex = RAIZ / "pastaland/textures/entity/duende.png"
 tex.parent.mkdir(parents=True, exist_ok=True)
 img.save(tex)
 
+# Traje del duende como "armadura" (capas humanoid y humanoid_leggings): misma plantilla que la mitad de
+# arriba de una skin de jugador. Lo lleva un soporte de armadura pequeño (ver Duendes.java).
+traje = img.crop((0, 0, 64, 32))
+for capa in ("humanoid", "humanoid_leggings"):
+    t = RAIZ / f"pastaland/textures/entity/equipment/{capa}/duende.png"
+    t.parent.mkdir(parents=True, exist_ok=True)
+    traje.save(t)
+guardar_json(RAIZ / "pastaland/equipment/duende.json", {"layers": {
+    "humanoid": [{"texture": "pastaland:duende"}],
+    "humanoid_leggings": [{"texture": "pastaland:duende"}]}})
+
 # ---------------------------------------------------------------- Gorro de duende (modelo 3D)
 img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
 px = img.load()

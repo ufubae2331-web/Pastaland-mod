@@ -14,7 +14,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.decoration.Mannequin;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -63,12 +63,12 @@ public final class Duendes {
 
     /** Etiqueta de lo que solo ven quienes tienen el paquete de recursos (el maniquí y el gorro). */
     public static final String SOLO_PAQUETE = "pastaland_solo_paquete";
-    private static final float ESCALA = 0.55F;
+    private static final float ESCALA = 0.5F;
     private static final ResolvableProfile PERFIL = perfil();
     private static final ItemStack GORRO = gorro();
 
     /** Aspecto de cada duende: un maniquí con la skin de duende y su gorro, que siguen al aldeano. */
-    private record Aspecto(Mannequin cuerpo, Display.ItemDisplay gorro) {
+    private record Aspecto(net.minecraft.world.entity.decoration.ArmorStand cuerpo, Display.ItemDisplay gorro) {
     }
 
     private static final java.util.Map<Villager, Aspecto> ASPECTOS = new IdentityHashMap<>();
@@ -96,18 +96,37 @@ public final class Duendes {
         return e instanceof Villager v && ASPECTOS.containsKey(v);
     }
 
+    /** Pieza de traje: armadura de cuero con el aspecto "pastaland:duende" del paquete de recursos. */
+    private static ItemStack traje(net.minecraft.world.item.Item base, net.minecraft.world.entity.EquipmentSlot slot) {
+        ItemStack s = new ItemStack(base);
+        s.set(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(slot)
+                .setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath("pastaland", "duende")))
+                .build());
+        return s;
+    }
+
+    /**
+     * Aspecto del duende: un soporte de armadura pequeño con la cabeza del duende (cabeza de jugador con su
+     * textura) y el traje como armadura. Se usa un soporte y no un maniquí porque algunos mods de cliente
+     * (por ejemplo Cube Animals) tratan a los maniquíes como jugadores y cierran el juego.
+     */
     private static void crearAspecto(Villager d) {
         if (!(d.level() instanceof ServerLevel level) || ASPECTOS.containsKey(d)) return;
-        Mannequin m = new Mannequin(EntityType.MANNEQUIN, level);
-        m.setProfile(PERFIL);
-        m.setHideDescription(true);
-        m.setImmovable(true);
+        d.setNoAi(true); // El duende se queda en su puesto: así el soporte no "patina".
+        net.minecraft.world.entity.decoration.ArmorStand m = new net.minecraft.world.entity.decoration.ArmorStand(EntityType.ARMOR_STAND, level);
+        m.setSmall(true);
+        m.setShowArms(true);
+        m.setNoBasePlate(true);
         m.setNoGravity(true);
         m.setInvulnerable(true);
         m.setSilent(true);
-        m.noPhysics = true;
-        var escala = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
-        if (escala != null) escala.setBaseValue(ESCALA);
+        ItemStack cabeza = new ItemStack(Items.PLAYER_HEAD);
+        cabeza.set(net.minecraft.core.component.DataComponents.PROFILE, PERFIL);
+        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, cabeza);
+        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, traje(Items.LEATHER_CHESTPLATE, net.minecraft.world.entity.EquipmentSlot.CHEST));
+        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, traje(Items.LEATHER_LEGGINGS, net.minecraft.world.entity.EquipmentSlot.LEGS));
+        m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, traje(Items.LEATHER_BOOTS, net.minecraft.world.entity.EquipmentSlot.FEET));
         m.setCustomName(Component.literal("🎄 Duende").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
         m.setCustomNameVisible(true);
         m.snapTo(d.getX(), d.getY(), d.getZ(), d.yBodyRot, 0F);
@@ -116,7 +135,7 @@ public final class Duendes {
         Display.ItemDisplay g = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
         g.setItemStack(GORRO.copy());
         g.setItemTransform(net.minecraft.world.item.ItemDisplayContext.NONE);
-        float t = 0.62F * ESCALA;
+        float t = 0.72F; // La cabeza del soporte pequeño mide unos 0,45 bloques.
         g.setTransformation(new com.mojang.math.Transformation(new org.joml.Vector3f(0F, t * 0.45F, 0F),
                 new org.joml.Quaternionf().rotationZ((float) Math.toRadians(-8)), new org.joml.Vector3f(t), new org.joml.Quaternionf()));
         g.setPosRotInterpolationDuration(2);
@@ -148,13 +167,20 @@ public final class Duendes {
                 it.remove();
                 continue;
             }
-            Mannequin m = a.cuerpo();
-            m.noPhysics = true;
-            m.snapTo(d.getX(), d.getY(), d.getZ(), d.yBodyRot, d.getXRot());
-            m.setYBodyRot(d.yBodyRot);
-            m.setYHeadRot(d.getYHeadRot());
-            m.setDeltaMovement(d.getDeltaMovement());
-            a.gorro().snapTo(d.getX(), d.getY() + 1.98 * ESCALA, d.getZ(), d.getYHeadRot(), 0F);
+            var m = a.cuerpo();
+            // Mira al jugador más cercano (si hay alguno a menos de 8 bloques).
+            Player cerca = d.level().getNearestPlayer(d, 8);
+            float yaw = d.yBodyRot;
+            if (cerca != null) {
+                yaw = (float) (Math.toDegrees(Math.atan2(cerca.getZ() - d.getZ(), cerca.getX() - d.getX())) - 90.0);
+                d.setYRot(yaw);
+                d.setYHeadRot(yaw);
+                d.setYBodyRot(yaw);
+            }
+            m.snapTo(d.getX(), d.getY(), d.getZ(), yaw, 0F);
+            m.setYBodyRot(yaw);
+            m.setYHeadRot(yaw);
+            a.gorro().snapTo(d.getX(), d.getY() + 1.08, d.getZ(), yaw, 0F);
         }
     }
 
@@ -239,6 +265,15 @@ public final class Duendes {
     }
 
     // ---- Encargos -------------------------------------------------------------------------
+
+    private static final java.util.Map<java.util.UUID, Long> ULTIMO_CLIC = new java.util.HashMap<>();
+
+    /** Un clic al soporte puede llegar como dos paquetes (con punto y sin punto): solo cuenta el primero. */
+    public static boolean primerClic(ServerPlayer j) {
+        long ahora = j.level().getGameTime();
+        Long antes = ULTIMO_CLIC.put(j.getUUID(), ahora);
+        return antes == null || ahora - antes > 4;
+    }
 
     /** Clic derecho a un duende: si lleva lo que pide, entrega; si no, el duende dice qué necesita. */
     public static boolean alInteractuar(ServerPlayer j, Entity e) {

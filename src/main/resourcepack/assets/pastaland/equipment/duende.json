@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "pastaland:duende"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "pastaland:duende"
+      }
+    ]
+  }
+}
