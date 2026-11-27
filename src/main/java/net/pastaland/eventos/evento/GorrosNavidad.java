@@ -266,15 +266,21 @@ public final class GorrosNavidad {
     }
 
     private static void actualizar() {
+        java.util.List<Mob> rehacer = new java.util.ArrayList<>();
         for (Iterator<Map.Entry<Mob, Display.ItemDisplay>> it = GORROS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Mob, Display.ItemDisplay> e = it.next();
             Mob mob = e.getKey();
             Display.ItemDisplay gorro = e.getValue();
-            if (!mob.isAlive() || mob.isRemoved() || gorro.isRemoved() || mob.level() != gorro.level()) {
+            boolean bajado = gorro.isPassenger() && !(mob.getControllingPassenger() instanceof ServerPlayer);
+            if (bajado || !mob.isAlive() || mob.isRemoved() || gorro.isRemoved() || mob.level() != gorro.level()) {
+                // Al bajarse el jinete, el adorno se crea de nuevo: si solo se desmontara, algunos clientes
+                // se quedan con la posición de pasajero y lo dibujan sobre la montura.
+                gorro.stopRiding();
                 VIVOS.remove(gorro);
                 gorro.discard();
                 ESCALAS.remove(mob);
                 it.remove();
+                if (bajado && mob.isAlive() && !mob.isRemoved()) rehacer.add(mob);
                 continue;
             }
             // Oculto si el mob es invisible o está durmiendo (el gorro quedaría flotando sobre la cama).
@@ -282,6 +288,7 @@ public final class GorrosNavidad {
             gorro.setInvisible(oculto);
             colocar(gorro, mob, ajuste(mob));
         }
+        for (Mob mob : rehacer) ponerGorro(mob);
     }
 
     /** Tamaño del mob: atributo de escala por la escala de edad (las crías miden la mitad). */
