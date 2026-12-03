@@ -228,6 +228,38 @@ Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
   Los Creepers normales explotan como siempre.
 - Al amanecer desaparecen y **quien sobrevivió sin morir recibe un regalo de Papá Noel**.
 
+### 👹 La Pesadilla del Krampus (el jefe final)
+El 31 a las 22 h (o cuando un OP la abra con `/pastaland pesadilla abrir` o desde el panel) aparece
+un **portal helado** delante del OP. Quien lo cruza entra en otra dimensión:
+
+| El Krampus | El portal |
+|---|---|
+| ![El Krampus en 3D](docs/pesadilla-krampus.jpg) | ![El portal de la pesadilla](docs/pesadilla-portal.jpg) |
+
+1. **La esfera de nieve.** Una bola de cristal con una casa embrujada (salón, cocina, cuarto de
+   los niños, dormitorio, desván, cobertizo), un muñeco de nieve que te sigue con la mirada, huellas
+   de pezuña y sustos: el Krampus se asoma detrás de las ventanas y en los pasillos.
+2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca). Al colgarlas en
+   el árbol, la **cajita de música** de la chimenea toca una melodía que hay que **repetir tocando las
+   campanas del árbol** (3 rondas cada vez más largas). Si alguien falla: apagón y susto.
+3. **La chimenea** se convierte en un portal de fuego rojo que lleva a la **guarida**: una arena de
+   piedra negra con jaulas colgando, árboles retorcidos, fogatas de almas y el trono del Krampus.
+4. **La pelea.** El Krampus **cae del cielo con un pisotón**, ruge y ataca: zarpazos con la vara,
+   latigazos con la cadena que te arrastran, saltos que aplastan, embestidas, lluvia de carbón y
+   diablillos. Tiene 3 fases y su vida crece con la cantidad de jugadores.
+5. **El botín.** Al morir (con su animación), cada uno recibe el **Botín del Krampus** según el daño
+   que hizo, y el que más pegó se lleva el **Cuerno del Krampus**. Un **portal dorado** devuelve a
+   todos a donde estaban, con su modo de juego.
+
+Dentro **no se pierde nada al morir**: vuelves al principio de la zona. El Krampus es un modelo 3D
+animado hecho solo con el paquete de recursos (los jugadores no necesitan mods). La primera vez
+que se usa esta versión hay que **reiniciar el servidor una vez** para que se creen las dos
+dimensiones nuevas.
+
+| La casa | La chimenea | La guarida |
+|---|---|---|
+| ![La casa del Krampus](docs/pesadilla-casa.jpg) | ![El portal de la chimenea](docs/pesadilla-chimenea.jpg) | ![La guarida](docs/pesadilla-guarida.jpg) |
+
 ### 📜 Lista de buenos y malos
 - Matar aldeanos, gólems, comerciantes o mascotas te apunta en la lista de **malos**. Comerciar con
   aldeanos, criar animales y donar al árbol suma puntos de **buenos** (con tope, para no hacerlo
@@ -348,6 +380,9 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland regalo` | Suelta un regalo delante de ti (para dar sorpresas). |
 | `/pastaland trineo` | Hace pasar el trineo ahora. |
 | `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
+| `/pastaland pesadilla abrir` / `cancelar` | Abre la Pesadilla del Krampus delante de ti / la cierra y devuelve a todos a casa. |
+| `/pastaland pesadilla estado` / `saltar` | En qué parte va / pasa a la siguiente parte (para probar o si un grupo se atasca). |
+| `/pastaland pesadilla modelo` | El Krampus 3D hace todas sus animaciones delante de ti. |
 | `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |
 | `/pastaland carrera salida` / `meta` / `empezar` | Carreras de renos. |
 | `/pastaland arbol aqui` / `quitar` | Elige o quita el árbol comunitario (las donaciones se conservan). |

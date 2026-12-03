@@ -81,12 +81,28 @@
 | `/pastaland extras` | 3ª página del panel: interruptores y botones de todo lo de abajo |
 | `/pastaland tesoros nuevos` | Cambia los tesoros de hoy |
 | `/pastaland renos empezar` / `reiniciar` | Se pierden los 4 renos ya / vuelve a elegir día sorpresa |
-| `/pastaland krampus-gigante empezar` / `cancelar` | Jefe Krampus Gigante (solo sale el 31 a las 22 h) |
+| `/pastaland krampus-gigante empezar` / `cancelar` | Abre la Pesadilla del Krampus delante de ti (sale sola el 31 a las 22 h) |
 | `/pastaland mercadillo aqui` / `quitar` | Arma (o quita) el puesto del mercadillo |
 | `/pastaland casas terminar` / `borrar-cartel` | Premia la casa más votada / quita su cartel del spawn |
 | `/pastaland chimeneas` | Papá Noel baja por las chimeneas ya (solo pasa en Nochebuena) |
 | `/pastaland foto aqui` / `quitar` | Rincón de la foto: el fondo sale 3 bloques adelante de donde miras |
 | `/pastaland coleccion` | Te da la Bola de Navidad del año |
+
+### 😈 Pesadilla del Krampus
+| Comando | Qué hace |
+|---|---|
+| `/pastaland pesadilla abrir` | Abre el portal 4 bloques delante de ti (desde el mundo normal) |
+| `/pastaland pesadilla estado` | En qué parte va: construyendo, campanas, cajita, pelea, victoria |
+| `/pastaland pesadilla saltar` | Pasa a la siguiente parte (para probar o si un grupo se atasca) |
+| `/pastaland pesadilla cancelar` | La cierra y devuelve a todos a donde estaban |
+| `/pastaland pesadilla modelo` | El Krampus hace todas sus animaciones delante de ti (para verlo) |
+
+Cómo va: el portal lleva a una **esfera de nieve** con una casa embrujada. Hay que encontrar las
+**4 campanas** escondidas (cocina, cuarto de los niños, desván y cobertizo; tintinean para orientarse)
+y luego **repetir la melodía de la cajita de música** tocando las campanas del árbol (3 rondas; si
+fallás, apagón y susto). La chimenea se convierte en portal a la **guarida**, donde el Krampus **cae
+del cielo** y empieza la pelea. Dentro **no se pierde nada al morir**. Al ganar, cada uno recibe el
+**Botín del Krampus** según el daño que hizo, y un **portal dorado** devuelve a todos a casa.
 
 ### Otras actividades
 | Comando | Qué hace |
