@@ -148,6 +148,15 @@ public final class DatosEvento {
     /** Quién recibió ya el objeto de colección de cada año: "2026" -> {uuid}. */
     public Map<String, Set<String>> coleccion = new HashMap<>();
 
+    // Pesadilla del Krampus
+    /** Versión de los escenarios ya construidos en sus dimensiones (0 = sin construir). */
+    public int pesadillaVersion = 0;
+    /** Dónde estaba cada jugador (y en qué modo de juego) antes de entrar: para devolverlo aunque se reinicie el servidor. */
+    public Map<String, Regreso> pesadillaRegresos = new HashMap<>();
+
+    public record Regreso(String dimension, double x, double y, double z, float yaw, String modo) {
+    }
+
     public record Posicion(String dimension, int x, int y, int z) {
     }
 
@@ -220,6 +229,7 @@ public final class DatosEvento {
         if (casasVotos == null) casasVotos = new HashMap<>();
         if (casasGanador == null) casasGanador = "";
         if (coleccion == null) coleccion = new HashMap<>();
+        if (pesadillaRegresos == null) pesadillaRegresos = new HashMap<>();
     }
 
     /** Marca los datos para guardarlos en el próximo guardado periódico. */

@@ -1,0 +1,18 @@
+{
+  "type": "pastaland:esfera",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "pastaland:esfera",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:air",
+          "height": 1
+        }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

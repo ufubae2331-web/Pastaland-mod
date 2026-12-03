@@ -57,7 +57,7 @@ public final class PanelExtras {
                 c -> c.busquedaTesoro, (c, v) -> c.busquedaTesoro = v));
         INTERRUPTORES.put(11, new Interruptor(Items.LEAD, "Papá Noel perdido", "Un día al azar se escapan 4 renos",
                 c -> c.papaNoelPerdido, (c, v) -> c.papaNoelPerdido = v));
-        INTERRUPTORES.put(12, new Interruptor(Items.WITHER_SKELETON_SKULL, "Krampus Gigante", "Jefe de Nochevieja, entre todos",
+        INTERRUPTORES.put(12, new Interruptor(Items.WITHER_SKELETON_SKULL, "Pesadilla del Krampus", "Portal, casa encantada y jefe (31/12)",
                 c -> c.krampusGigante, (c, v) -> c.krampusGigante = v));
         INTERRUPTORES.put(13, new Interruptor(Items.CAKE, "Mercadillo navideño", "Canjear galletas (/navidad mercadillo)",
                 c -> c.mercadillo, (c, v) -> c.mercadillo = v));
@@ -76,9 +76,9 @@ public final class PanelExtras {
         }));
         BOTONES.put(29, new Boton(Items.LEAD, "Perder los renos ahora", "Empieza la búsqueda de los 4 renos",
                 j -> RenosPerdidos.empezar(j.level().getServer())));
-        BOTONES.put(30, new Boton(Items.WITHER_SKELETON_SKULL, "Krampus Gigante ahora", "Aparece en 30 segundos",
-                j -> KrampusGigante.empezar(j.level().getServer())));
-        BOTONES.put(31, new Boton(Items.BARRIER, "Cancelar el Krampus Gigante", "Se va sin premios", j -> {
+        BOTONES.put(30, new Boton(Items.WITHER_SKELETON_SKULL, "Abrir la Pesadilla del Krampus", "Sale un portal delante de ti",
+                KrampusGigante::empezar));
+        BOTONES.put(31, new Boton(Items.BARRIER, "Cancelar la Pesadilla", "Todos vuelven a casa, sin premios", j -> {
             KrampusGigante.cancelar(j.level().getServer());
             return null;
         }));
@@ -115,7 +115,7 @@ public final class PanelExtras {
         cont.setItem(4, icono(Items.FIREWORK_STAR, "Más actividades", ChatFormatting.LIGHT_PURPLE,
                 "Tesoros sin encontrar hoy: " + tesoros,
                 "Renos: " + d.renosEstado.toLowerCase() + (d.renosDia.isEmpty() ? "" : " (día sorpresa: " + d.renosDia + ")"),
-                "Krampus Gigante: " + (KrampusGigante.enCurso() ? "¡en marcha!" : "31 de diciembre a las " + c.krampusGiganteHora + " h"),
+                "Pesadilla del Krampus: " + (KrampusGigante.enCurso() ? net.pastaland.eventos.krampus.Pesadilla.estado() : "31 de diciembre a las " + c.krampusGiganteHora + " h"),
                 "Casas inscritas: " + d.casas.size() + " · votos: " + d.casasVotos.size(),
                 "Fogatas vistas: " + Chimeneas.vistas()));
         cont.setItem(0, icono(Items.ARROW, "◀ Volver al panel", ChatFormatting.YELLOW));

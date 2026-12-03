@@ -62,6 +62,9 @@ public final class PastaLandEventos implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(GestorEvento::alDetenerServidor);
         ServerTickEvents.END_SERVER_TICK.register(GestorEvento::alTick);
         ServerTickEvents.END_SERVER_TICK.register(s -> Piezas.ejecutarPendientes());
+        ServerTickEvents.END_SERVER_TICK.register(net.pastaland.eventos.krampus.Pesadilla::alTick);
+        // Dentro de la Pesadilla del Krampus nadie muere de verdad (y el jefe hace su animación de muerte).
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entidad, fuente, dano) -> net.pastaland.eventos.krampus.Pesadilla.permitirMuerte(entidad, fuente, dano));
         ServerEntityEvents.ENTITY_LOAD.register(PapaNoel::alCargarEntidad);
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> GorrosNavidad.alCargarEntidad(entidad));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -99,6 +102,7 @@ public final class PastaLandEventos implements ModInitializer {
             }
             if (KrampusGigante.es(entidad)) return InteractionResult.FAIL; // Que nadie lo encienda con un mechero.
             if (golpe != null) return InteractionResult.PASS;
+            if (mano == InteractionHand.MAIN_HAND && net.pastaland.eventos.krampus.Pesadilla.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             if (mano == InteractionHand.MAIN_HAND && (Tesoros.alInteractuar(j, entidad) || RenosPerdidos.alInteractuar(j, entidad)
                     || Mercadillo.alInteractuar(j, entidad))) return InteractionResult.SUCCESS;
             if (RenosPerdidos.esReno(entidad)) return InteractionResult.SUCCESS; // Ni montarlo ni domarlo.
@@ -113,10 +117,13 @@ public final class PastaLandEventos implements ModInitializer {
         AttackEntityCallback.EVENT.register((jugador, mundo, mano, entidad, golpe) -> {
             if (mundo.isClientSide() || !(jugador instanceof ServerPlayer j)) return InteractionResult.PASS;
             if (Duendes.duendeDe(entidad) != null) return InteractionResult.FAIL; // A los duendes no se les pega.
+            if (net.pastaland.eventos.krampus.Pesadilla.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             return Regalos.alInteractuar(j, entidad) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GestorEvento.alConectarJugador(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                net.pastaland.eventos.krampus.Pesadilla.alConectar(handler.player));
 
         LOGGER.info("PastaLand Eventos cargado (modo: {}, fechas {} → {})", config.modo, config.fechaInicio, config.fechaFin);
     }

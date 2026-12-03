@@ -52,6 +52,18 @@ public final class Piezas {
         return bloque(level, pos, bloque, desplazamiento, new Vector3f(tam), new Quaternionf(), brillante);
     }
 
+    /** Un objeto (se ve en 3D, con su modelo de objeto) centrado en {@code pos} + {@code desplazamiento}. */
+    public static Display.ItemDisplay objeto(ServerLevel level, Vec3 pos, net.minecraft.world.item.ItemStack objeto,
+                                             Vector3f desplazamiento, float tam, float yaw) {
+        Display.ItemDisplay d = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+        d.setItemStack(objeto);
+        d.setTransformation(new Transformation(new Matrix4f().translate(desplazamiento)
+                .rotateY(yaw * (float) Math.PI / 180F).scale(tam)));
+        d.setViewRange(1.5F);
+        d.snapTo(pos.x, pos.y, pos.z, 0F, 0F);
+        return registrar(d);
+    }
+
     public static Display.TextDisplay texto(ServerLevel level, Vec3 pos, Component texto) {
         Display.TextDisplay d = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
         d.setText(texto);

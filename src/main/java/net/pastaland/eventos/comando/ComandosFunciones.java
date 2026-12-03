@@ -194,10 +194,22 @@ public final class ComandosFunciones {
                             return ok(ctx, "🦌 Renos reiniciados: puedes volver a lanzar la búsqueda.");
                         })))
                 .then(Commands.literal("krampus-gigante")
-                        .then(Commands.literal("empezar").executes(ctx -> resultado(ctx, KrampusGigante.empezar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("empezar").executes(ctx -> resultado(ctx, (ctx.getSource().getPlayer() != null ? KrampusGigante.empezar(ctx.getSource().getPlayer()) : KrampusGigante.empezar(ctx.getSource().getServer())), null)))
                         .then(Commands.literal("cancelar").executes(ctx -> {
                             KrampusGigante.cancelar(ctx.getSource().getServer());
                             return ok(ctx, "Krampus Gigante cancelado.");
+                        })))
+                .then(Commands.literal("pesadilla")
+                        .then(Commands.literal("abrir").executes(ctx -> resultado(ctx, KrampusGigante.empezar(ctx.getSource().getPlayerOrException()), "Portal abierto.")))
+                        .then(Commands.literal("cancelar").executes(ctx -> {
+                            KrampusGigante.cancelar(ctx.getSource().getServer());
+                            return ok(ctx, "Pesadilla cancelada: todos vuelven a casa.");
+                        }))
+                        .then(Commands.literal("saltar").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.saltar(ctx.getSource().getServer()))))
+                        .then(Commands.literal("estado").executes(ctx -> ok(ctx, "Pesadilla: " + net.pastaland.eventos.krampus.Pesadilla.estado())))
+                        .then(Commands.literal("modelo").executes(ctx -> {
+                            net.pastaland.eventos.krampus.Pesadilla.verModelo(ctx.getSource().getPlayerOrException());
+                            return ok(ctx, "El Krampus hace todas sus animaciones delante de ti.");
                         })))
                 .then(Commands.literal("mercadillo")
                         .then(Commands.literal("aqui").executes(ctx -> resultado(ctx, Mercadillo.colocar(ctx.getSource().getPlayerOrException()),

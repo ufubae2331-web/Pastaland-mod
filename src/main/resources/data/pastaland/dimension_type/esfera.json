@@ -1,0 +1,36 @@
+{
+  "ambient_light": 0.06,
+  "attributes": {
+    "minecraft:audio/music_volume": 0.0,
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "never",
+      "can_sleep": "never",
+      "explodes": false
+    },
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:gameplay/monsters_burn": false,
+    "minecraft:gameplay/can_start_raid": false,
+    "minecraft:gameplay/sky_light_level": 0.25,
+    "minecraft:visual/sky_light_factor": 0.2,
+    "minecraft:visual/sun_angle": 180.0,
+    "minecraft:visual/moon_angle": 0.0,
+    "minecraft:visual/star_brightness": 0.6,
+    "minecraft:visual/sky_color": "#04060d",
+    "minecraft:visual/fog_color": "#0b1020",
+    "minecraft:visual/fog_start_distance": 8.0,
+    "minecraft:visual/fog_end_distance": 70.0,
+    "minecraft:visual/sky_fog_end_distance": 70.0,
+    "minecraft:visual/cloud_color": "#00000000"
+  },
+  "coordinate_scale": 1.0,
+  "has_ceiling": false,
+  "has_fixed_time": true,
+  "has_skylight": true,
+  "height": 256,
+  "logical_height": 256,
+  "min_y": 0,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "skybox": "overworld"
+}
