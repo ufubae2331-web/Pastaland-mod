@@ -22,6 +22,14 @@ public final class Config {
     public String paqueteUrl = "";
     /** Si es true, quien rechace el paquete no puede entrar al servidor. */
     public boolean paqueteObligatorio = false;
+    /** Probabilidad (0-1) de que al cortar pasto o helechos salga un yuyo (cedrón, menta o burrito). */
+    public double yuyosProbabilidad = 0.03;
+    /** Aldeano matero: aparece a veces en las aldeas y vende yerba, mates, termos y yuyos. */
+    public boolean matero = true;
+    /** Cada cuántos minutos se intenta que aparezca un matero en la aldea de algún jugador. */
+    public int materoCadaMinutos = 20;
+    /** Materos cargados a la vez, como máximo. */
+    public int materoMaximo = 3;
 
     public static Config cargar() {
         Config c = null;
@@ -35,6 +43,9 @@ public final class Config {
         if (c == null) c = new Config();
         if (c.paqueteUrl == null) c.paqueteUrl = "";
         c.paqueteUrl = c.paqueteUrl.trim();
+        c.yuyosProbabilidad = Math.clamp(c.yuyosProbabilidad, 0.0, 1.0);
+        c.materoCadaMinutos = Math.clamp(c.materoCadaMinutos, 1, 1440);
+        c.materoMaximo = Math.clamp(c.materoMaximo, 0, 20);
         c.guardar();
         return c;
     }

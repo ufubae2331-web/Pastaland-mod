@@ -34,6 +34,10 @@ public final class Estadisticas {
     public static final String CRIAS = "crias";
     public static final String COMERCIO = "comercio";
     public static final String BOLAS_GANADAS = "bolas_ganadas";
+    public static final String TESOROS = "tesoros";
+    public static final String RENOS = "renos";
+    public static final String KRAMPUS_GIGANTE = "krampus_gigante";
+    public static final String MERCADILLO = "mercadillo";
 
     private Estadisticas() {
     }

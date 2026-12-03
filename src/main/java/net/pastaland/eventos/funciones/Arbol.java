@@ -93,7 +93,7 @@ public final class Arbol {
             {Blocks.PURPLE_CONCRETE.defaultBlockState(), Blocks.YELLOW_WOOL.defaultBlockState()}};
     private static final DustParticleOptions NIEVE_DORADA = new DustParticleOptions(0xFFD34A, 1.0F);
     /** Villancicos de fondo y su duración en segundos (ver tools/generar_villancicos.py). */
-    private static final int[] DURACION_VILLANCICOS = {44, 38, 41, 81};
+    public static final int[] DURACION_VILLANCICOS = {44, 38, 41, 81};
 
     private static final List<Display> ADORNOS = new ArrayList<>();
     private static Display.TextDisplay cartel;

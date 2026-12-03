@@ -15,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -112,6 +113,12 @@ public final class Acciones {
     /** Clic derecho a otro jugador con el mate: se lo pasas. */
     public static InteractionResult alUsarEntidad(ServerPlayer j, InteractionHand mano, Entity objetivo) {
         ItemStack s = j.getItemInHand(mano);
+        if (Objetos.es(s, Tipo.MATE) && objetivo instanceof net.minecraft.world.entity.npc.villager.AbstractVillager aldeano) {
+            if (!Objetos.cebado(s)) return InteractionResult.PASS; // Sin cebar: el clic hace lo de siempre (comerciar).
+            if (repetido(j)) return InteractionResult.SUCCESS;
+            Matero.convidar(j, mano, aldeano);
+            return InteractionResult.SUCCESS;
+        }
         if (!Objetos.es(s, Tipo.MATE) || !(objetivo instanceof ServerPlayer otro)) return InteractionResult.PASS;
         if (repetido(j)) return InteractionResult.SUCCESS;
         ItemStack mate = s.copy();
@@ -127,6 +134,7 @@ public final class Acciones {
         avisar(otro, "🧉 " + j.getGameProfile().name() + (cebado ? " te pasó un mate. ¡Tómalo!" : " te pasó el mate."),
                 ChatFormatting.GREEN);
         sonar(otro, SoundEvents.ITEM_PICKUP, 0.6F, 1.2F);
+        Rondas.alPasar(j, otro);
         return InteractionResult.SUCCESS;
     }
 
@@ -145,6 +153,8 @@ public final class Acciones {
                 if (repetido(j)) return InteractionResult.SUCCESS;
                 if (tipoOtro == Tipo.TERMO) cebar(j, mano, otraMano);
                 else if (tipoOtro == Tipo.YERBA) cargar(j, mano, otraMano);
+                else if (tipoOtro == Tipo.YUYO) agregarYuyo(j, mano, otraMano);
+                else if (otro.is(Items.SUGAR)) endulzar(j, mano, otraMano);
                 else pistaMate(j, s);
                 return InteractionResult.SUCCESS;
             }
@@ -152,6 +162,12 @@ public final class Acciones {
                 if (repetido(j)) return InteractionResult.SUCCESS;
                 if (tipoOtro == Tipo.MATE && !Objetos.cebado(otro)) cebar(j, otraMano, mano);
                 else pistaTermo(j, s);
+                return InteractionResult.SUCCESS;
+            }
+            case YUYO -> {
+                if (repetido(j)) return InteractionResult.SUCCESS;
+                if (tipoOtro == Tipo.MATE && !Objetos.cebado(otro)) agregarYuyo(j, otraMano, mano);
+                else avisar(j, "Pon el mate con yerba en la otra mano para agregarle el yuyo.", ChatFormatting.YELLOW);
                 return InteractionResult.SUCCESS;
             }
             case YERBA -> {
@@ -237,7 +253,7 @@ public final class Acciones {
         boolean quemado = agua == Agua.HERVIDA;
         int quedanYerba = Objetos.cebadas(mate) - 1;
         int quedanTermo = Objetos.cargas(termo) - 1;
-        j.setItemInHand(manoMate, Objetos.mateCebado(quedanYerba, quemado));
+        j.setItemInHand(manoMate, Objetos.mateCebado(quedanYerba, quemado, Objetos.yuyo(mate), Objetos.dulce(mate)));
         j.setItemInHand(manoTermo, Objetos.termo(agua, quedanTermo));
         ServerLevel level = (ServerLevel) j.level();
         level.playSound(null, j.blockPosition(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.35F, 1.8F);
@@ -245,6 +261,41 @@ public final class Acciones {
         String termoTexto = quedanTermo > 0 ? "quedan " + quedanTermo + " en el termo" : "se acabó el agua del termo";
         avisar(j, quemado ? "🧉 Mate cebado… con agua hervida. Va a estar amargo." : "🧉 Mate cebado (" + termoTexto + ")",
                 quemado ? ChatFormatting.RED : ChatFormatting.GOLD);
+    }
+
+    private static void agregarYuyo(ServerPlayer j, InteractionHand manoMate, InteractionHand manoYuyo) {
+        ItemStack mate = j.getItemInHand(manoMate);
+        ItemStack yuyo = j.getItemInHand(manoYuyo);
+        if (Objetos.yerba(mate) != Yerba.CON) {
+            avisar(j, "Primero carga el mate con yerba nueva.", ChatFormatting.YELLOW);
+            return;
+        }
+        if (Objetos.yuyo(mate) != null) {
+            avisar(j, "Este mate ya tiene " + Objetos.yuyo(mate).nombre + ". Cuando cambies la yerba puedes probar otro.", ChatFormatting.YELLOW);
+            return;
+        }
+        Objetos.Yuyo y = Objetos.yuyo(yuyo);
+        if (y == null) return;
+        yuyo.shrink(1);
+        j.setItemInHand(manoMate, Objetos.mateConYerba(Objetos.cebadas(mate), y, Objetos.dulce(mate)));
+        j.level().playSound(null, j.blockPosition(), SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.PLAYERS, 0.7F, 1.3F);
+        avisar(j, "🌿 Le agregaste " + y.nombre + " al mate. " + y.efecto + ".", ChatFormatting.GREEN);
+    }
+
+    private static void endulzar(ServerPlayer j, InteractionHand manoMate, InteractionHand manoAzucar) {
+        ItemStack mate = j.getItemInHand(manoMate);
+        if (Objetos.yerba(mate) != Yerba.CON) {
+            avisar(j, "Primero carga el mate con yerba nueva.", ChatFormatting.YELLOW);
+            return;
+        }
+        if (Objetos.dulce(mate)) {
+            avisar(j, "Ya está dulce. ¡No le pongas más que se empalaga!", ChatFormatting.YELLOW);
+            return;
+        }
+        j.getItemInHand(manoAzucar).shrink(1);
+        j.setItemInHand(manoMate, Objetos.mateConYerba(Objetos.cebadas(mate), Objetos.yuyo(mate), true));
+        j.level().playSound(null, j.blockPosition(), SoundEvents.SAND_PLACE, SoundSource.PLAYERS, 0.5F, 1.8F);
+        avisar(j, "🍬 Mate dulce. Ojo: a algunos aldeanos solo les gusta amargo.", ChatFormatting.GREEN);
     }
 
     private static void pistaMate(ServerPlayer j, ItemStack mate) {

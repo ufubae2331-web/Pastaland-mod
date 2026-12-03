@@ -15,6 +15,13 @@
 | `/navidad concurso inscribirme` | Te inscribe en el concurso junto a tu obra |
 | `/navidad concurso volver` | Vuelve a donde estabas tras visitar una obra |
 | `/navidad duelo unirme` | Te apunta al duelo de construcción |
+| `/navidad tesoros` | Pistas de los 5 tesoros de hoy (barra de acción: frío / caliente) |
+| `/navidad renos` | Dónde se vieron los renos perdidos de Papá Noel |
+| `/navidad mercadillo` | Mercadillo: canjear galletas (pide puntos de la lista buena) |
+| `/navidad diario` | Tu diario del evento (un libro con lo que hiciste cada día) |
+| `/navidad casas` | Casas iluminadas inscritas y votos |
+| `/navidad casas inscribir` / `quitar` | Inscribe (o quita) tu casa, donde estás parado |
+| `/navidad casas votar` | Vota la casa que estás visitando (a menos de 40 bloques) |
 
 ## 🎄 Mod de Navidad — solo OP
 
@@ -68,6 +75,19 @@
 | `/pastaland resumen vista` | Te da tu libro con los datos de ahora |
 | `/pastaland resumen borrar-salon` | Quita el cartel del salón de la fama |
 
+### Más actividades (también en `/pastaland extras`)
+| Comando | Qué hace |
+|---|---|
+| `/pastaland extras` | 3ª página del panel: interruptores y botones de todo lo de abajo |
+| `/pastaland tesoros nuevos` | Cambia los tesoros de hoy |
+| `/pastaland renos empezar` / `reiniciar` | Se pierden los 4 renos ya / vuelve a elegir día sorpresa |
+| `/pastaland krampus-gigante empezar` / `cancelar` | Jefe Krampus Gigante (solo sale el 31 a las 22 h) |
+| `/pastaland mercadillo aqui` / `quitar` | Arma (o quita) el puesto del mercadillo |
+| `/pastaland casas terminar` / `borrar-cartel` | Premia la casa más votada / quita su cartel del spawn |
+| `/pastaland chimeneas` | Papá Noel baja por las chimeneas ya (solo pasa en Nochebuena) |
+| `/pastaland foto aqui` / `quitar` | Rincón de la foto: el fondo sale 3 bloques adelante de donde miras |
+| `/pastaland coleccion` | Te da la Bola de Navidad del año |
+
 ### Otras actividades
 | Comando | Qué hace |
 |---|---|
@@ -86,3 +106,5 @@
 | `/mate kit` | OP | Mate, termo y 8 de yerba |
 | `/mate paquete <enlace>` | OP | Pone y comprueba el enlace del paquete del mate |
 | `/mate estado` | OP | Estado del paquete por jugador |
+| `/mate ronda` | Todos | Tu ronda de mate, la más larga del servidor y quién pasó más mates |
+| `/mate matero` | OP | Hace aparecer un matero en la aldea más cercana a algún jugador |

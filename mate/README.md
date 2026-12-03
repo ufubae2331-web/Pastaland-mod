@@ -36,6 +36,29 @@ La segunda mano se usa con la tecla **F** (cambiar objeto de mano).
 - Si alguien dice **«gracias»** en el chat con el mate en la mano, se anuncia que ya no quiere más,
   como en una ronda de verdad.
 
+## Yuyos, dulce o amargo
+
+- Al cortar **pasto o helechos** a veces sale un **yuyo** (3 %): **cedrón** (regeneración), **menta**
+  (visión nocturna) o **burrito** (quita el mareo, el hambre y el veneno). Mate con yerba en una mano y el
+  yuyo en la otra, clic derecho: todos los mates de esa carga llevan el yuyo.
+- **Azúcar** en la otra mano: el mate queda **dulce** (además sacia). Sin azúcar es **amargo**.
+
+## Aldeanos y el matero
+
+- Clic derecho a un **aldeano** con un mate cebado: se lo convidas. A cada aldeano le gusta **dulce o
+  amargo** (siempre el mismo); si no le gusta, lo rechaza. Si le gusta, te devuelve el mate y te tiene más
+  aprecio (mejores precios), una vez por día.
+- Cada 20 minutos puede llegar un **matero** a una aldea donde haya jugadores (máximo 3 a la vez; se va a
+  los 2 días). Vende **yerba, mates, termos y yuyos** y compra hojas. Lo toma **amargo**: cada mate que le
+  convidas (uno por día) **baja sus precios** una esmeralda, hasta 3.
+
+## Rondas de mate
+
+Si el mate se pasa entre jugadores **sentados** (sillas, bancos… cualquier asiento que no sea caballo,
+bote o vagoneta), se arma una **ronda**. Cada **5 pases**, todos los sentados reciben regeneración y
+suerte. Se guarda la **ronda más larga del servidor** (`/mate ronda`). Tras 3 minutos sin pasar, la
+ronda termina.
+
 | Cebar | Pasar el mate |
 |---|---|
 | ![Cebar](docs/mate-cebar.jpg) | ![Pasar](docs/mate-pasar.jpg) |
@@ -48,6 +71,8 @@ La segunda mano se usa con la tecla **F** (cambiar objeto de mano).
 | `/mate kit` | OP | Da un mate, un termo y 8 de yerba. |
 | `/mate paquete <enlace>` | OP | Pone el enlace del paquete de recursos, lo comprueba y lo envía. |
 | `/mate estado` | OP | Muestra si el enlace es correcto y, jugador por jugador, si tiene el paquete cargado. |
+| `/mate ronda` | Todos | Tu ronda, la ronda más larga del servidor y quién pasó más mates. |
+| `/mate matero` | OP | Hace aparecer un matero junto a una aldea cerca de algún jugador. |
 
 ## Instalación
 

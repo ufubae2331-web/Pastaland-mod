@@ -16,6 +16,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.RemoveStatusEffectsConsumeEffect;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,29 @@ public final class Objetos {
     /** Cebadas que da un termo lleno. */
     public static final int CARGAS_TERMO = 12;
 
-    public enum Tipo { YERBA, MATE, TERMO }
+    public enum Tipo { YERBA, MATE, TERMO, YUYO }
+
+    /** Yuyos que se le pueden poner al mate: id, nombre y qué hacen. */
+    public enum Yuyo {
+        CEDRON("cedron", "cedrón", "Regenera un poco de vida"),
+        MENTA("menta", "menta", "Refresca: visión nocturna"),
+        BURRITO("burrito", "burrito", "Asienta el estómago: quita náuseas, hambre y veneno");
+
+        public final String id;
+        public final String nombre;
+        public final String efecto;
+
+        Yuyo(String id, String nombre, String efecto) {
+            this.id = id;
+            this.nombre = nombre;
+            this.efecto = efecto;
+        }
+
+        public static Yuyo de(String id) {
+            for (Yuyo y : values()) if (y.id.equals(id)) return y;
+            return null;
+        }
+    }
 
     /** Estado de la yerba dentro del mate. */
     public enum Yerba { SIN, CON, LAVADA }
@@ -63,6 +86,7 @@ public final class Objetos {
             case "yerba" -> Tipo.YERBA;
             case "mate" -> Tipo.MATE;
             case "termo" -> Tipo.TERMO;
+            case "yuyo" -> Tipo.YUYO;
             default -> null;
         };
     }
@@ -93,6 +117,18 @@ public final class Objetos {
     public static boolean quemado(ItemStack mate) {
         CompoundTag t = datos(mate);
         return t != null && t.getBooleanOr("quemado", false);
+    }
+
+    /** Yuyo del mate o del objeto yuyo (null si no tiene). */
+    public static Yuyo yuyo(ItemStack s) {
+        CompoundTag t = datos(s);
+        return t == null ? null : Yuyo.de(t.getStringOr("yuyo", ""));
+    }
+
+    /** ¿Se le echó azúcar a esta yerba? */
+    public static boolean dulce(ItemStack mate) {
+        CompoundTag t = datos(mate);
+        return t != null && t.getBooleanOr("dulce", false);
     }
 
     public static Agua agua(ItemStack termo) {
@@ -158,13 +194,44 @@ public final class Objetos {
 
     /** Mate con yerba (sin cebar o ya tomado). {@code cebadas} = las que le quedan a la yerba. */
     public static ItemStack mateConYerba(int cebadas) {
+        return mateConYerba(cebadas, null, false);
+    }
+
+    public static ItemStack mateConYerba(int cebadas, Yuyo yuyo, boolean dulce) {
         if (cebadas <= 0) return mateLavado();
         CompoundTag t = tipo("mate");
         t.putString("yerba", "con");
         t.putInt("cebadas", cebadas);
-        return base(t, "mate_yerba", "Mate", List.of(
-                color("Con yerba · le quedan " + cebadas + " cebadas", ChatFormatting.GREEN),
-                gris("Cébalo: mate en una mano y termo caliente en la otra")), 1);
+        sabor(t, yuyo, dulce);
+        List<Component> lore = new ArrayList<>();
+        lore.add(color("Con yerba · le quedan " + cebadas + " cebadas", ChatFormatting.GREEN));
+        if (yuyo != null || dulce) lore.add(color(descripcion(yuyo, dulce), ChatFormatting.AQUA));
+        lore.add(gris("Cébalo: mate en una mano y termo caliente en la otra"));
+        if (yuyo == null) lore.add(gris("Con un yuyo o azúcar en la otra mano, se lo agregas"));
+        return base(t, "mate_yerba", nombre(yuyo, dulce), lore, 1);
+    }
+
+    private static void sabor(CompoundTag t, Yuyo yuyo, boolean dulce) {
+        if (yuyo != null) t.putString("yuyo", yuyo.id);
+        if (dulce) t.putBoolean("dulce", true);
+    }
+
+    private static String nombre(Yuyo yuyo, boolean dulce) {
+        return "Mate" + (dulce ? " dulce" : "") + (yuyo != null ? " con " + yuyo.nombre : "");
+    }
+
+    private static String descripcion(Yuyo yuyo, boolean dulce) {
+        String t = dulce ? "Dulce" : "Amargo";
+        return yuyo != null ? t + " · con " + yuyo.nombre : t;
+    }
+
+    /** Un yuyo para el mate (sale al cortar pasto y lo vende el matero). */
+    public static ItemStack yuyo(Yuyo y) {
+        CompoundTag t = tipo("yuyo");
+        t.putString("yuyo", y.id);
+        return base(t, "yuyo_" + y.id, "Yuyo: " + y.nombre, List.of(
+                color(y.efecto, ChatFormatting.AQUA),
+                gris("Mate con yerba en una mano y el yuyo en la otra: clic derecho")), 64);
     }
 
     public static ItemStack mateLavado() {
@@ -180,29 +247,43 @@ public final class Objetos {
      * Si se cebó con agua hervida, el mate está quemado: amargo y sin tanta energía.
      */
     public static ItemStack mateCebado(int cebadasRestantes, boolean quemado) {
+        return mateCebado(cebadasRestantes, quemado, null, false);
+    }
+
+    public static ItemStack mateCebado(int cebadasRestantes, boolean quemado, Yuyo yuyo, boolean dulce) {
         CompoundTag t = tipo("mate");
         t.putString("yerba", "con");
         t.putInt("cebadas", cebadasRestantes);
         t.putBoolean("cebado", true);
         if (quemado) t.putBoolean("quemado", true);
+        sabor(t, yuyo, dulce);
         List<Component> lore = new ArrayList<>();
         lore.add(color(quemado ? "Cebado con agua hervida… está quemado" : "Cebado y listo para tomar",
                 quemado ? ChatFormatting.RED : ChatFormatting.GOLD));
+        lore.add(color(descripcion(yuyo, dulce), ChatFormatting.AQUA));
         lore.add(gris("Mantén clic derecho para tomar"));
-        lore.add(gris("Clic derecho a un jugador para pasárselo"));
-        ItemStack s = base(t, quemado ? "mate_quemado" : "mate_cebado", "Mate", lore, 1);
+        lore.add(gris("Clic derecho a un jugador (o a un aldeano) para pasárselo"));
+        ItemStack s = base(t, quemado ? "mate_quemado" : "mate_cebado", nombre(yuyo, dulce), lore, 1);
 
-        List<MobEffectInstance> efectos = quemado
+        List<MobEffectInstance> efectos = new ArrayList<>(quemado
                 ? List.of(new MobEffectInstance(MobEffects.NAUSEA, 20 * 6, 0), new MobEffectInstance(MobEffects.SPEED, 20 * 20, 0))
-                : List.of(new MobEffectInstance(MobEffects.SPEED, 20 * 60, 0), new MobEffectInstance(MobEffects.HASTE, 20 * 60, 0));
-        s.set(DataComponents.CONSUMABLE, Consumable.builder()
+                : List.of(new MobEffectInstance(MobEffects.SPEED, 20 * 60, 0), new MobEffectInstance(MobEffects.HASTE, 20 * 60, 0)));
+        if (yuyo == Yuyo.CEDRON) efectos.add(new MobEffectInstance(MobEffects.REGENERATION, 20 * 8, 0));
+        if (yuyo == Yuyo.MENTA) efectos.add(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 90, 0));
+        if (dulce) efectos.add(new MobEffectInstance(MobEffects.SATURATION, 2, 0));
+        Consumable.Builder consumo = Consumable.builder()
                 .consumeSeconds(1.4F)
                 .animation(ItemUseAnimation.DRINK)
                 .sound(SoundEvents.GENERIC_DRINK)
                 .hasConsumeParticles(false)
-                .onConsume(new ApplyStatusEffectsConsumeEffect(efectos))
-                .build());
-        s.set(DataComponents.USE_REMAINDER, new UseRemainder(mateConYerba(cebadasRestantes)));
+                .onConsume(new ApplyStatusEffectsConsumeEffect(efectos));
+        if (yuyo == Yuyo.BURRITO) {
+            consumo.onConsume(new RemoveStatusEffectsConsumeEffect(MobEffects.NAUSEA))
+                    .onConsume(new RemoveStatusEffectsConsumeEffect(MobEffects.HUNGER))
+                    .onConsume(new RemoveStatusEffectsConsumeEffect(MobEffects.POISON));
+        }
+        s.set(DataComponents.CONSUMABLE, consumo.build());
+        s.set(DataComponents.USE_REMAINDER, new UseRemainder(mateConYerba(cebadasRestantes, yuyo, dulce)));
         return s;
     }
 

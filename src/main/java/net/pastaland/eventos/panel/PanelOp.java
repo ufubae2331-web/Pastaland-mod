@@ -146,6 +146,8 @@ public final class PanelOp {
         cont.setItem(8, icono(Items.BARRIER, "Cerrar", ChatFormatting.RED));
         cont.setItem(6, icono(Items.FIREWORK_STAR, "Actividades", ChatFormatting.LIGHT_PURPLE,
                 "Amigo invisible, concurso, duelo de", "construcción y Premios PastaLand"));
+        cont.setItem(5, icono(Items.COMPASS, "Más actividades", ChatFormatting.LIGHT_PURPLE,
+                "Tesoros, renos perdidos, Krampus Gigante, mercadillo,", "casas iluminadas, chimeneas, música y foto"));
         cont.setItem(2, icono(Items.CHEST, "Gestionar el árbol", ChatFormatting.GOLD,
                 "Sacar o eliminar objetos donados", Arbol.donaciones() + " donaciones ahora"));
         cont.setItem(7, icono(Items.COMPARATOR, "Recargar configuración", ChatFormatting.AQUA,
@@ -188,6 +190,10 @@ public final class PanelOp {
         }
         if (slot == 6) {
             PanelActividades.abrir(op);
+            return;
+        }
+        if (slot == 5) {
+            PanelExtras.abrir(op);
             return;
         }
         if (slot == 2) {

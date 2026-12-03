@@ -6,6 +6,8 @@ import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -19,6 +21,8 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,7 +53,24 @@ public final class PastaLandMate implements ModInitializer {
             Paquete.olvidar(handler.player.getUUID());
             Acciones.olvidar(handler.player.getUUID());
         });
-        ServerLifecycleEvents.SERVER_STARTED.register(Paquete::verificar);
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            Paquete.verificar(server);
+            Datos.cargar(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> Datos.guardar());
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Matero.alTick(server);
+            Rondas.alTick(server);
+        });
+
+        // Yuyos: a veces salen al cortar pasto o helechos.
+        PlayerBlockBreakEvents.AFTER.register((mundo, jugador, pos, estado, be) -> {
+            if (mundo.isClientSide() || jugador.isCreative()) return;
+            if (!estado.is(Blocks.SHORT_GRASS) && !estado.is(Blocks.TALL_GRASS) && !estado.is(Blocks.FERN) && !estado.is(Blocks.LARGE_FERN)) return;
+            if (mundo.getRandom().nextDouble() >= config.yuyosProbabilidad) return;
+            Objetos.Yuyo[] yuyos = Objetos.Yuyo.values();
+            Block.popResource(mundo, pos, Objetos.yuyo(yuyos[mundo.getRandom().nextInt(yuyos.length)]));
+        });
 
         // Un clásico de la ronda de mate: decir "gracias" es decir que no quieres más.
         ServerMessageEvents.CHAT_MESSAGE.register((mensaje, jugador, params) -> {
@@ -99,6 +120,20 @@ public final class PastaLandMate implements ModInitializer {
                             return 1;
                         })
                         .then(Commands.argument("enlace", StringArgumentType.greedyString()).executes(PastaLandMate::ponerPaquete)))
+                .then(Commands.literal("ronda").executes(ctx -> {
+                    ctx.getSource().sendSuccess(() -> Rondas.informe(ctx.getSource().getPlayer()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("matero").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
+                    String error = Matero.aparecer(ctx.getSource().getServer(), true);
+                    if (error != null) {
+                        ctx.getSource().sendFailure(prefijo().append(Component.literal(error).withStyle(ChatFormatting.RED)));
+                        return 0;
+                    }
+                    ctx.getSource().sendSuccess(() -> prefijo().append(Component.literal("Apareció un matero junto a una aldea 🧉")
+                            .withStyle(ChatFormatting.GREEN)), true);
+                    return 1;
+                }))
                 .then(Commands.literal("estado").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .executes(PastaLandMate::estado)));
     }
@@ -114,6 +149,11 @@ public final class PastaLandMate implements ModInitializer {
                 .append(paso("Cebar", "mate en una mano y termo caliente en la otra, clic derecho"))
                 .append(paso("Tomar", "mantén clic derecho con el mate cebado"))
                 .append(paso("Pasar", "clic derecho a otro jugador con el mate en la mano"))
+                .append(paso("Yuyos", "cedrón, menta o burrito: salen a veces al cortar pasto; mate en una mano y yuyo en la otra"))
+                .append(paso("Dulce", "mate en una mano y azúcar en la otra (si no, es amargo)"))
+                .append(paso("Aldeanos", "convídales un mate cebado: a cada uno le gusta dulce o amargo"))
+                .append(paso("Matero", "a veces llega a las aldeas; vende de todo y si le convidas mate amargo te hace precio"))
+                .append(paso("Ronda", "pasen el mate sentados: cada 5 pases hay premio (/mate ronda)"))
                 .append(paso("Gracias", "si dices «gracias» en el chat con el mate, es que no quieres más")), false);
         return 1;
     }

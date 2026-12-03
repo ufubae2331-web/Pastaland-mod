@@ -319,6 +319,11 @@ public final class Duendes {
         j.sendSystemMessage(Component.literal("🎄 Duende: ").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD).append(texto));
     }
 
+    /** Posiciones de los duendes cargados (para la música por zonas). */
+    public static List<net.minecraft.world.phys.Vec3> posiciones() {
+        return CARGADOS.stream().filter(v -> !v.isRemoved()).map(Entity::position).toList();
+    }
+
     public static int cantidad() {
         return CARGADOS.size();
     }

@@ -1,5 +1,14 @@
 package net.pastaland.eventos.evento;
 
+import net.pastaland.eventos.funciones.Coleccionable;
+import net.pastaland.eventos.funciones.RinconFoto;
+import net.pastaland.eventos.funciones.MusicaZonas;
+import net.pastaland.eventos.funciones.Chimeneas;
+import net.pastaland.eventos.funciones.CasasIluminadas;
+import net.pastaland.eventos.funciones.Mercadillo;
+import net.pastaland.eventos.funciones.KrampusGigante;
+import net.pastaland.eventos.funciones.RenosPerdidos;
+import net.pastaland.eventos.funciones.Tesoros;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -126,6 +135,14 @@ public final class GestorEvento {
         Duelo.alTick(server, contadorTicks);
         Resumen.alTick(server, contadorTicks);
         Arbol.alTick(server, contadorTicks);
+        Tesoros.alTick(server, contadorTicks);
+        RenosPerdidos.alTick(server, contadorTicks);
+        KrampusGigante.alTick(server, contadorTicks);
+        Mercadillo.alTick(server, contadorTicks);
+        CasasIluminadas.alTick(server, contadorTicks);
+        Chimeneas.alTick(server, contadorTicks);
+        MusicaZonas.alTick(server, contadorTicks);
+        RinconFoto.alTick(server, contadorTicks);
         if (contadorTicks % 600 == 0) DatosEvento.guardarSiHaceFalta();
         AnoNuevo.alTick(server, contadorTicks);
     }
@@ -149,6 +166,7 @@ public final class GestorEvento {
         activo = true;
         mantenerNevada(server);
         PaqueteRecursos.enviarATodos(server);
+        Coleccionable.alActivar(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo ACTIVADO");
         if (anunciar) {
             for (ServerPlayer jugador : server.getPlayerList().getPlayers()) {
@@ -175,6 +193,7 @@ public final class GestorEvento {
         GorrosNavidad.olvidarPaquetes();
         Regalos.quitarTodos();
         if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
+        KrampusGigante.cancelar(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo DESACTIVADO");
         if (anunciar) {
             server.getPlayerList().broadcastSystemMessage(prefijo()
@@ -197,6 +216,9 @@ public final class GestorEvento {
         DatosEvento.marcar();
         PaqueteRecursos.enviar(jugador);
         Misiones.alConectar(jugador);
+        Coleccionable.alConectar(jugador);
+        if (PastaLandEventos.config().busquedaTesoro && !DatosEvento.get().tesoros.isEmpty()) jugador.sendSystemMessage(Tesoros.lista(jugador));
+        if (RenosPerdidos.enCurso()) jugador.sendSystemMessage(RenosPerdidos.lista(jugador));
         jugador.sendSystemMessage(prefijo()
                 .append(Component.literal("¡Felices fiestas, ").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal(jugador.getGameProfile().name()).withStyle(ChatFormatting.GOLD))

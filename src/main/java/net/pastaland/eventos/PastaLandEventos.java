@@ -17,6 +17,10 @@ import net.pastaland.eventos.funciones.Duendes;
 import net.pastaland.eventos.funciones.BuenosMalos;
 import net.pastaland.eventos.funciones.Krampus;
 import net.pastaland.eventos.funciones.Piezas;
+import net.pastaland.eventos.funciones.KrampusGigante;
+import net.pastaland.eventos.funciones.Mercadillo;
+import net.pastaland.eventos.funciones.RenosPerdidos;
+import net.pastaland.eventos.funciones.Tesoros;
 import net.pastaland.eventos.funciones.Regalos;
 import net.pastaland.eventos.funciones.RudolphDorado;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -78,6 +82,9 @@ public final class PastaLandEventos implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> Duendes.alCargarEntidad(entidad));
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, asesino, victima, dano) ->
                 BuenosMalos.alMatar(level, asesino, victima));
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entidad, fuente, base, recibido, bloqueado) ->
+                KrampusGigante.alDanar(entidad, fuente, recibido));
+        ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> KrampusGigante.alMorir(entidad));
         ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> {
             if (entidad instanceof ServerPlayer j) Krampus.alMorir(j);
         });
@@ -90,7 +97,11 @@ public final class PastaLandEventos implements ModInitializer {
                 if (mano == InteractionHand.MAIN_HAND && Duendes.primerClic(j)) Duendes.alInteractuar(j, entidad);
                 return InteractionResult.SUCCESS;
             }
+            if (KrampusGigante.es(entidad)) return InteractionResult.FAIL; // Que nadie lo encienda con un mechero.
             if (golpe != null) return InteractionResult.PASS;
+            if (mano == InteractionHand.MAIN_HAND && (Tesoros.alInteractuar(j, entidad) || RenosPerdidos.alInteractuar(j, entidad)
+                    || Mercadillo.alInteractuar(j, entidad))) return InteractionResult.SUCCESS;
+            if (RenosPerdidos.esReno(entidad)) return InteractionResult.SUCCESS; // Ni montarlo ni domarlo.
             if (mano == InteractionHand.MAIN_HAND && Regalos.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             if (Arbol.alInteractuar(j, entidad, mano)) return InteractionResult.SUCCESS;
             return InteractionResult.PASS;

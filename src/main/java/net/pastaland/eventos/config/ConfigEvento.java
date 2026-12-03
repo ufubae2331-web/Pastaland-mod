@@ -156,6 +156,34 @@ public final class ConfigEvento {
     /** Cartel del salón de la fama junto al árbol. */
     public boolean salonFama = true;
 
+    // ---- Actividades nuevas (página "Más actividades" del panel) ---------------------------
+
+    /** Búsqueda del tesoro: cada día se esconden tesoros por el mapa y el chat da pistas. */
+    public boolean busquedaTesoro = true;
+    public int tesorosPorDia = 5;
+    /** Distancia máxima al spawn (en bloques) a la que se esconden los tesoros. */
+    public int tesorosRadio = 600;
+    /** Papá Noel perdido: un día al azar se le escapan 4 renos y hay que encontrarlos. */
+    public boolean papaNoelPerdido = true;
+    /** Minutos que tienen los jugadores para encontrar los renos. */
+    public int renosMinutos = 90;
+    /** Krampus Gigante: jefe de Nochevieja que se derrota entre todos. */
+    public boolean krampusGigante = true;
+    /** Hora (0-23) del 31 de diciembre a la que aparece el Krampus Gigante. */
+    public int krampusGiganteHora = 22;
+    /** Mercadillo navideño: canjear galletas y puntos de buenas acciones. */
+    public boolean mercadillo = true;
+    /** Concurso de casas iluminadas: se registra la casa y los demás votan visitándola. */
+    public boolean casasIluminadas = true;
+    /** Chimeneas: las fogatas echan chispas de colores y en Nochebuena Papá Noel baja por algunas. */
+    public boolean chimeneas = true;
+    /** Hora (0-23) de Nochebuena a la que Papá Noel baja por las chimeneas. */
+    public int chimeneasHora = 23;
+    /** Villancicos suaves cerca de los duendes y del rincón de la foto. */
+    public boolean musicaZonas = true;
+    /** Objeto de colección del año (una bola de árbol distinta cada año). */
+    public boolean coleccionable = true;
+
     /** Enlace directo al paquete de recursos que viste a Papá Noel. Vacío = sin traje (solo nombre). */
     public String paqueteUrl = "";
     /** SHA-1 del paquete. Vacío = el del paquete incluido en el mod (lo normal). */
@@ -232,6 +260,11 @@ public final class ConfigEvento {
         if (rudolphDoradoProbabilidad == 0.10) rudolphDoradoProbabilidad = 0.03; // el 10 % era demasiado: vuelve al 3 %
         rudolphDoradoProbabilidad = Math.clamp(rudolphDoradoProbabilidad, 0.0, 1.0);
         arbolHoraReparto = Math.clamp(arbolHoraReparto, 0, 23);
+        tesorosPorDia = Math.clamp(tesorosPorDia, 1, 20);
+        tesorosRadio = Math.clamp(tesorosRadio, 150, 5000);
+        renosMinutos = Math.clamp(renosMinutos, 10, 600);
+        krampusGiganteHora = Math.clamp(krampusGiganteHora, 0, 23);
+        chimeneasHora = Math.clamp(chimeneasHora, 0, 23);
         if (arbolNoAcepta == null) arbolNoAcepta = new java.util.ArrayList<>();
         maxGorros = Math.clamp(maxGorros, 0, 5000);
         if (paqueteUrl == null) paqueteUrl = "";

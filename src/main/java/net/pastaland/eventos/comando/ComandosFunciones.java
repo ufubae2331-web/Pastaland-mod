@@ -30,6 +30,16 @@ import net.pastaland.eventos.funciones.Regalos;
 import net.pastaland.eventos.funciones.RudolphDorado;
 import net.pastaland.eventos.funciones.Trineo;
 import net.pastaland.eventos.panel.PanelOp;
+import net.pastaland.eventos.panel.PanelExtras;
+import net.pastaland.eventos.funciones.CasasIluminadas;
+import net.pastaland.eventos.funciones.Chimeneas;
+import net.pastaland.eventos.funciones.Coleccionable;
+import net.pastaland.eventos.funciones.KrampusGigante;
+import net.pastaland.eventos.funciones.Mercadillo;
+import net.pastaland.eventos.funciones.Premios;
+import net.pastaland.eventos.funciones.RenosPerdidos;
+import net.pastaland.eventos.funciones.RinconFoto;
+import net.pastaland.eventos.funciones.Tesoros;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -151,6 +161,73 @@ public final class ComandosFunciones {
                         .then(Commands.literal("volver").executes(ctx -> decir(ctx, Concurso.volver(ctx.getSource().getPlayerOrException())))))
                 .then(Commands.literal("duelo")
                         .then(Commands.literal("unirme").executes(ctx -> decir(ctx, Duelo.unirme(ctx.getSource().getPlayerOrException()))))));
+
+        // ---- Actividades nuevas (todos) ----
+        d.register(Commands.literal("navidad")
+                .then(Commands.literal("tesoros").executes(ctx -> decir(ctx, Tesoros.lista(ctx.getSource().getPlayerOrException()))))
+                .then(Commands.literal("renos").executes(ctx -> decir(ctx, RenosPerdidos.lista(ctx.getSource().getPlayerOrException()))))
+                .then(Commands.literal("mercadillo").executes(ctx -> resultado(ctx, Mercadillo.abrirDesdeComando(ctx.getSource().getPlayerOrException()), null)))
+                .then(Commands.literal("diario").executes(ctx -> resultado(ctx, Resumen.diario(ctx.getSource().getPlayerOrException()), null)))
+                .then(Commands.literal("casas").executes(ctx -> decir(ctx, CasasIluminadas.lista(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.literal("inscribir").executes(ctx -> resultado(ctx, CasasIluminadas.registrar(ctx.getSource().getPlayerOrException()),
+                                "💡 Tu casa quedó inscrita aquí. Por la noche saldrán destellos encima para que te encuentren.")))
+                        .then(Commands.literal("quitar").executes(ctx -> resultado(ctx, CasasIluminadas.quitarMia(ctx.getSource().getPlayerOrException()),
+                                "Tu casa ya no participa.")))
+                        .then(Commands.literal("votar").executes(ctx -> resultado(ctx, CasasIluminadas.votar(ctx.getSource().getPlayerOrException()), null)))));
+
+        // ---- Actividades nuevas (OP) ----
+        d.register(Commands.literal("pastaland")
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("extras").executes(ctx -> {
+                    PanelExtras.abrir(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("tesoros")
+                        .then(Commands.literal("nuevos").executes(ctx -> {
+                            Tesoros.regenerar();
+                            return ok(ctx, "🧭 En un segundo se esconden tesoros nuevos.");
+                        })))
+                .then(Commands.literal("renos")
+                        .then(Commands.literal("empezar").executes(ctx -> resultado(ctx, RenosPerdidos.empezar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("reiniciar").executes(ctx -> {
+                            RenosPerdidos.reiniciar();
+                            return ok(ctx, "🦌 Renos reiniciados: puedes volver a lanzar la búsqueda.");
+                        })))
+                .then(Commands.literal("krampus-gigante")
+                        .then(Commands.literal("empezar").executes(ctx -> resultado(ctx, KrampusGigante.empezar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("cancelar").executes(ctx -> {
+                            KrampusGigante.cancelar(ctx.getSource().getServer());
+                            return ok(ctx, "Krampus Gigante cancelado.");
+                        })))
+                .then(Commands.literal("mercadillo")
+                        .then(Commands.literal("aqui").executes(ctx -> resultado(ctx, Mercadillo.colocar(ctx.getSource().getPlayerOrException()),
+                                "🎪 Puesto del mercadillo colocado aquí.")))
+                        .then(Commands.literal("quitar").executes(ctx -> {
+                            Mercadillo.quitar();
+                            return ok(ctx, "Puesto del mercadillo quitado (el mercadillo sigue abierto con /navidad mercadillo).");
+                        })))
+                .then(Commands.literal("casas")
+                        .then(Commands.literal("terminar").executes(ctx -> resultado(ctx, CasasIluminadas.terminar(ctx.getSource().getServer()), null)))
+                        .then(Commands.literal("borrar-cartel").executes(ctx -> {
+                            CasasIluminadas.borrarGanador();
+                            return ok(ctx, "Cartel del spawn borrado.");
+                        })))
+                .then(Commands.literal("chimeneas").executes(ctx -> {
+                    int n = Chimeneas.bajarPorChimeneas(ctx.getSource().getServer());
+                    return n > 0 ? ok(ctx, "🎅 Papá Noel bajará por " + n + " chimeneas.")
+                            : fallo(ctx, "No hay fogatas encendidas cerca de ningún jugador.");
+                }))
+                .then(Commands.literal("foto")
+                        .then(Commands.literal("aqui").executes(ctx -> resultado(ctx, RinconFoto.colocar(ctx.getSource().getPlayerOrException()),
+                                "📸 Rincón de la foto colocado: el fondo queda 3 bloques delante de donde miras.")))
+                        .then(Commands.literal("quitar").executes(ctx -> {
+                            RinconFoto.quitar();
+                            return ok(ctx, "Rincón de la foto quitado.");
+                        })))
+                .then(Commands.literal("coleccion").executes(ctx -> {
+                    Premios.dar(ctx.getSource().getPlayerOrException(), Coleccionable.bola(Resumen.anoEvento()));
+                    return ok(ctx, "✨ Te di una bola de colección (para probar).");
+                })));
 
         // ---- Actividades (OP) ----
         d.register(Commands.literal("pastaland")

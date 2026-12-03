@@ -111,6 +111,32 @@ PAL_YERBA = {
 }
 
 
+# Ramita de yuyo: tallo y hojas. Cada yuyo cambia los colores (cedrón, menta, burrito).
+YUYO = [
+    "................",
+    ".........hH.....",
+    "........hHHh....",
+    "...hH...hHh.....",
+    "..hHHh...t..hH..",
+    "...hHh..t..hHHh.",
+    "....h.t.t...hHh.",
+    ".......tt..t....",
+    "..hHh...t.t.....",
+    ".hHHHh..tt......",
+    "..hHh..tt.......",
+    "....tttt........",
+    "......t.........",
+    ".....t..........",
+    "....t...........",
+    "................",
+]
+YUYOS = {
+    "yuyo_cedron": {"h": (120, 150, 48), "H": (168, 196, 72), "t": (110, 88, 46)},
+    "yuyo_menta": {"h": (34, 130, 70), "H": (80, 196, 120), "t": (60, 110, 50)},
+    "yuyo_burrito": {"h": (96, 120, 96), "H": (150, 172, 140), "t": (120, 96, 70)},
+}
+
+
 def guardar_json(ruta, datos):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(json.dumps(datos, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -142,6 +168,8 @@ def main():
     caliente = [fila if i != 2 else fila.replace("ggggg", "rrrrr") for i, fila in enumerate(TERMO)]
     textura("termo_caliente", pintar(lienzo(), caliente, dict(PAL_TERMO, r=(196, 40, 40))))
     textura("yerba", pintar(lienzo(), YERBA, PAL_YERBA))
+    for nombre, pal in YUYOS.items():
+        textura(nombre, pintar(lienzo(), YUYO, pal))
 
     # Modelos 3D (sustituyen a los planos; las texturas planas quedan para el icono del mod).
     import sys

@@ -97,8 +97,8 @@ public final class PapaNoel {
 
     /** Llamado cuando un comerciante entra al mundo (aparece o se carga su chunk). */
     public static void alCargarEntidad(Entity entidad, ServerLevel level) {
-        if (!(entidad instanceof WanderingTrader comerciante)) {
-            return;
+        if (!(entidad instanceof WanderingTrader comerciante) || entidad.getTags().contains("pastaland_matero")) {
+            return; // El matero del mod del mate no se convierte en Papá Noel.
         }
         if (es(comerciante)) {
             prepararIA(comerciante); // Las metas de IA se recrean cada vez que se carga.

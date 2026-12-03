@@ -62,7 +62,11 @@ public final class Resumen {
             new Categoria("🏆 Artista de PastaLand", "concursos ganados", id -> Estadisticas.get(id, Estadisticas.CONCURSOS)),
             new Categoria("🍪 Cliente favorito de Papá Noel", "tratos con Papá Noel", id -> Estadisticas.get(id, Estadisticas.TRATOS)),
             new Categoria("📅 Constancia de Adviento", "días del calendario", Resumen::diasCalendario),
-            new Categoria("😇 El más bueno del año", "puntos de buenas acciones", id -> DatosEvento.get().buenas.getOrDefault(id, 0))
+            new Categoria("😇 El más bueno del año", "puntos de buenas acciones", id -> DatosEvento.get().buenas.getOrDefault(id, 0)),
+            new Categoria("🧭 Gran cazatesoros", "tesoros encontrados", id -> Estadisticas.get(id, Estadisticas.TESOROS)),
+            new Categoria("🦌 Rastreador de renos", "renos encontrados", id -> Estadisticas.get(id, Estadisticas.RENOS)),
+            new Categoria("⚔ Héroe de Nochevieja", "de daño al Krampus Gigante", id -> Estadisticas.get(id, Estadisticas.KRAMPUS_GIGANTE)),
+            new Categoria("🎪 Cliente del mercadillo", "compras en el mercadillo", id -> Estadisticas.get(id, Estadisticas.MERCADILLO))
     );
 
     private record Ganador(Categoria cat, String uuid, String nombre, int valor) {
@@ -211,8 +215,10 @@ public final class Resumen {
     }
 
     private static int[] totales() {
-        int[] t = new int[5];
+        int[] t = new int[7];
         for (String id : jugadores()) {
+            t[5] += Estadisticas.get(id, Estadisticas.TESOROS);
+            t[6] += Estadisticas.get(id, Estadisticas.RENOS);
             t[0] += Estadisticas.get(id, Estadisticas.REGALOS);
             t[1] += Estadisticas.get(id, Estadisticas.KRAMPUS);
             t[2] += Estadisticas.get(id, Estadisticas.DONACIONES);
@@ -296,7 +302,10 @@ public final class Resumen {
         int[] t = totales();
         paginas.add(Filterable.passThrough(Component.literal("Entre todos\n\n").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)
                 .append(Component.literal(t[0] + " regalos encontrados\n" + t[1] + " Krampus derrotados\n" + t[2] + " donaciones al árbol\n"
-                        + t[3] + " misiones cumplidas\n" + t[4] + " encargos de duendes\n\n" + jugadores().size() + " jugadores celebraron"
+                        + t[3] + " misiones cumplidas\n" + t[4] + " encargos de duendes\n" + t[5] + " tesoros encontrados\n"
+                        + t[6] + " renos rescatados\n"
+                        + (DatosEvento.get().krampusGiganteDano.isEmpty() ? "" : "¡Y derrotamos al Krampus Gigante!\n")
+                        + "\n" + jugadores().size() + " jugadores celebraron"
                         + " la Navidad en PastaLand.").withStyle(ChatFormatting.BLACK))));
 
         String carta = switch (estado) {
@@ -313,6 +322,17 @@ public final class Resumen {
         libro.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough("Tu Navidad " + a), "Papá Noel", 0, paginas, true));
         libro.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         return libro;
+    }
+
+    private static final java.util.Map<UUID, String> DIARIO_PEDIDO = new java.util.HashMap<>();
+
+    /** Diario del evento para cualquier jugador: su libro con los datos de hoy (uno al día). */
+    public static String diario(ServerPlayer j) {
+        String hoy = Misiones.hoy();
+        if (hoy.equals(DIARIO_PEDIDO.get(j.getUUID()))) return "Ya te di el diario de hoy. ¡Mañana tendrá más cosas!";
+        DIARIO_PEDIDO.put(j.getUUID(), hoy);
+        Premios.dar(j, libro(j.getUUID().toString(), calcularGanadores()));
+        return null;
     }
 
     /** Vista previa para el OP: su libro con los datos de ahora mismo (sin ceremonia). */

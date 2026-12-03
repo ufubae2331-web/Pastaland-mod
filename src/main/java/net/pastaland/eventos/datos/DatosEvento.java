@@ -98,7 +98,63 @@ public final class DatosEvento {
     public List<String> salonFama = new ArrayList<>();
     public int ultimoResumen = 0;
 
+    // ---- Búsqueda del tesoro ---------------------------------------------------------------
+
+    /** Tesoros del día. {@code encontradoPor} vacío = sin encontrar. */
+    public List<Tesoro> tesoros = new ArrayList<>();
+    public String tesorosDia = "";
+    /** Tesoros encontrados por semana: "2026-W49" -> (uuid -> cantidad). */
+    public Map<String, Map<String, Integer>> tesorosSemana = new HashMap<>();
+    /** Semanas ya premiadas. */
+    public Set<String> tesorosSemanasPremiadas = new HashSet<>();
+
+    // ---- Papá Noel perdido -------------------------------------------------------------------
+
+    /** Fecha (yyyy-MM-dd) elegida para que se pierdan los renos. */
+    public String renosDia = "";
+    /** NADA, EN_CURSO, HECHO o FALLIDO. */
+    public String renosEstado = "NADA";
+    public List<Reno> renos = new ArrayList<>();
+    /** Hora (milisegundos) a la que termina la búsqueda. */
+    public long renosFin = 0;
+
+    // ---- Krampus Gigante ---------------------------------------------------------------------
+
+    /** Año en que ya salió el Krampus Gigante (para que salga una sola vez). */
+    public int krampusGiganteAno = 0;
+    /** Daño hecho al Krampus Gigante en la última batalla (uuid -> daño). */
+    public Map<String, Integer> krampusGiganteDano = new HashMap<>();
+
+    // ---- Mercadillo ---------------------------------------------------------------------------
+
+    public Posicion mercadillo = null;
+
+    // ---- Casas iluminadas -------------------------------------------------------------------
+
+    public Map<String, Posicion> casas = new HashMap<>();
+    /** Votos: quien vota -> dueño de la casa votada. */
+    public Map<String, String> casasVotos = new HashMap<>();
+    /** Ganador del último concurso (para el cartel del spawn). */
+    public String casasGanador = "";
+    public int casasAno = 0;
+
+    // ---- Chimeneas, foto y colección -------------------------------------------------------
+
+    /** Año en que Papá Noel ya bajó por las chimeneas. */
+    public int chimeneasAno = 0;
+    /** Rincón de la foto de Navidad. */
+    public Posicion foto = null;
+    public float fotoGiro = 0F;
+    /** Quién recibió ya el objeto de colección de cada año: "2026" -> {uuid}. */
+    public Map<String, Set<String>> coleccion = new HashMap<>();
+
     public record Posicion(String dimension, int x, int y, int z) {
+    }
+
+    public record Tesoro(int x, int z, String pista, String encontradoPor) {
+    }
+
+    public record Reno(String nombre, int x, int z, boolean encontrado, String encontradoPor) {
     }
 
     public record Entrada(String uuid, String nombre, Posicion pos) {
@@ -152,6 +208,18 @@ public final class DatosEvento {
         if (victoriasConcurso == null) victoriasConcurso = new HashMap<>();
         if (respaldos == null) respaldos = new HashMap<>();
         if (salonFama == null) salonFama = new ArrayList<>();
+        if (tesoros == null) tesoros = new ArrayList<>();
+        if (tesorosDia == null) tesorosDia = "";
+        if (tesorosSemana == null) tesorosSemana = new HashMap<>();
+        if (tesorosSemanasPremiadas == null) tesorosSemanasPremiadas = new HashSet<>();
+        if (renosDia == null) renosDia = "";
+        if (renosEstado == null) renosEstado = "NADA";
+        if (renos == null) renos = new ArrayList<>();
+        if (krampusGiganteDano == null) krampusGiganteDano = new HashMap<>();
+        if (casas == null) casas = new HashMap<>();
+        if (casasVotos == null) casasVotos = new HashMap<>();
+        if (casasGanador == null) casasGanador = "";
+        if (coleccion == null) coleccion = new HashMap<>();
     }
 
     /** Marca los datos para guardarlos en el próximo guardado periódico. */
