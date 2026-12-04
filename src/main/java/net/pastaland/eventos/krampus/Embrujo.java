@@ -140,7 +140,7 @@ final class Embrujo {
         if (merodeador == null) {
             if (t < vuelveEn || l.players().isEmpty()) return;
             recorrido = l.getRandom().nextDouble() * perimetro();
-            merodeador = Modelo.crear(l, punto(recorrido), 0F, 0.75F, null);
+            merodeador = Modelo.crearMovil(l, punto(recorrido), 0F, 0.75F);
             visibleHasta = t + 20 * (35 + l.getRandom().nextInt(20));
             proximaPausa = t + 60 + l.getRandom().nextInt(120);
             pausaHasta = 0;
