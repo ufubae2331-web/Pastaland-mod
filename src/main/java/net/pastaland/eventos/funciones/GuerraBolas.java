@@ -33,6 +33,7 @@ public final class GuerraBolas {
     private static final String OBJETIVO = "pl_bolas";
     private static int ticksRestantes = 0;
     private static final Map<UUID, Integer> IMPACTOS = new HashMap<>();
+    private static final Map<String, Long> ULTIMO_PAR = new HashMap<>();
     private static final Map<UUID, String> NOMBRES = new HashMap<>();
 
     private GuerraBolas() {
@@ -48,9 +49,17 @@ public final class GuerraBolas {
                 || golpeado == tirador || !GestorEvento.activo() || !PastaLandEventos.config().guerraBolas) {
             return;
         }
+        // Mismo tirador → mismo objetivo: cuenta una vez cada 3 s (si no, se farmea con una cuenta quieta).
+        long ahora = tirador.level().getGameTime();
+        String par = tirador.getUUID() + ">" + golpeado.getUUID();
+        Long antes = ULTIMO_PAR.get(par);
+        boolean cuenta = antes == null || ahora - antes >= 60;
+        if (cuenta) ULTIMO_PAR.put(par, ahora);
         Vec3 v = bola.getDeltaMovement().normalize();
         golpeado.knockback(0.45, -v.x, -v.z);
         golpeado.hurtMarked = true;
+        if (!cuenta) return;
+        if (ULTIMO_PAR.size() > 2000) ULTIMO_PAR.clear();
         Estadisticas.sumar(tirador, Estadisticas.IMPACTOS, 1);
         if (!enCurso()) return;
         int n = IMPACTOS.merge(tirador.getUUID(), 1, Integer::sum);
@@ -118,8 +127,16 @@ public final class GuerraBolas {
                 .append(Component.literal(podio.toString()).withStyle(ChatFormatting.WHITE)), false);
         UUID ganador = orden.getFirst().getKey();
         DatosEvento.sumar(DatosEvento.get().victoriasBolas, ganador.toString(), 1);
-        ServerPlayer j = server.getPlayerList().getPlayer(ganador);
-        if (j != null) Estadisticas.sumar(j, Estadisticas.BOLAS_GANADAS, 1);
-        if (j != null) Premios.dar(j, Premios.saco("Premio de la guerra de bolas", Premios.contenidoRegalo(j.getRandom())));
+        ServerPlayer g = server.getPlayerList().getPlayer(ganador);
+        if (g != null) Estadisticas.sumar(g, Estadisticas.BOLAS_GANADAS, 1);
+        // Podio (2, 1 y 1 sacos) y un saco para cada uno que acertó 5 o más: que valga la pena participar.
+        for (int i = 0; i < orden.size(); i++) {
+            ServerPlayer j = server.getPlayerList().getPlayer(orden.get(i).getKey());
+            if (j == null) continue;
+            int sacos = i == 0 ? 2 : i < 3 ? 1 : orden.get(i).getValue() >= 5 ? 1 : 0;
+            for (int k = 0; k < sacos; k++) {
+                Premios.dar(j, Premios.saco(i < 3 ? "Premio de la guerra de bolas" : "Regalo por participar", Premios.contenidoRegalo(j.getRandom())));
+            }
+        }
     }
 }

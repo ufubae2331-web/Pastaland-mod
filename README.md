@@ -222,7 +222,9 @@ Con el paquete de recursos los regalos son **cajas 3D con cinta y moño** (5 col
 ### ❄ Guerra de bolas de nieve
 - Durante el evento, las bolas de nieve empujan un poco a los jugadores (sin hacer daño).
 - Un OP empieza una **batalla de 5 minutos** con marcador en pantalla. Gana quien más veces
-  acierte a otros jugadores, con podio en el chat y un regalo para el primero.
+  acierte a otros jugadores, con podio en el chat. Premios: **2 regalos al 1.º, 1 al 2.º y al 3.º, y
+  1 a cada uno que acertó 5 o más**. Darle una y otra vez al mismo jugador solo cuenta una vez cada
+  3 segundos (no vale farmear con una cuenta quieta).
 
 ### ⛄ Muñeco de nieve de la suerte
 Quien construye un gólem de nieve recibe velocidad, salto y suerte un rato, con una lluvia de copos.
@@ -344,7 +346,8 @@ izquierda ←", "¡justo encima de ti!") y a cuántos bloques está.
 2. **`/pastaland carrera empezar`**: los jugadores tienen 30 segundos para ir a la salida montados
    en un reno.
 3. Cuenta atrás y ¡ya! Gana el primero en llegar a la meta (marcada con una columna de luz). Hay
-   puestos, contador de distancia y un regalo para el ganador.
+   puestos, contador de distancia y regalos para el podio (2 al ganador, 1 al 2.º y al 3.º). Hacen
+   falta **al menos 2 corredores**.
 
 ### ✨ Rudolph Dorado
 

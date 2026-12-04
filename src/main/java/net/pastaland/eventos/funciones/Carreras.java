@@ -89,8 +89,8 @@ public final class Carreras {
                             CORREDORES.add(j.getUUID());
                         }
                     }
-                    if (CORREDORES.isEmpty()) {
-                        anunciar(server, "🦌 Nadie llegó a la salida montado en un reno. Carrera cancelada.");
+                    if (CORREDORES.size() < 2) {
+                        anunciar(server, "🦌 Hacen falta al menos 2 corredores montados en un reno en la salida. Carrera cancelada.");
                         fase = Fase.NADA;
                         return;
                     }
@@ -151,7 +151,12 @@ public final class Carreras {
                 .append(Component.literal("🏆 ¡" + nombre + " gana la carrera de renos! (" + v + " victoria" + (v == 1 ? "" : "s") + ")")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)), false);
         if (j != null) Estadisticas.sumar(j, Estadisticas.CARRERAS, 1);
-        if (j != null) Premios.dar(j, Premios.saco("Premio de la carrera de renos", Premios.contenidoRegalo(j.getRandom())));
+        // Podio: 2 sacos al primero y 1 al segundo y al tercero.
+        for (int i = 0; i < Math.min(3, LLEGADAS.size()); i++) {
+            ServerPlayer p = server.getPlayerList().getPlayer(LLEGADAS.get(i));
+            if (p == null) continue;
+            for (int k = 0; k < (i == 0 ? 2 : 1); k++) Premios.dar(p, Premios.saco("Premio de la carrera de renos", Premios.contenidoRegalo(p.getRandom())));
+        }
     }
 
     private static void anunciar(MinecraftServer server, String texto) {
