@@ -53,6 +53,9 @@ public final class DatosEvento {
     public int ultimoRepartoArbol = 0;
     /** Regalos pendientes de entregar (JSON de ItemStack) a jugadores que no estaban conectados. */
     public Map<String, List<String>> pendientes = new HashMap<>();
+    /** Misiones fijadas para el día {@link #misionesDia} (índices en la lista de misiones): no cambian a mitad del día. */
+    public String misionesDia = "";
+    public List<Integer> misionesIds = new ArrayList<>();
     /** Jugadores que se han conectado durante el evento. */
     public Set<String> participantes = new HashSet<>();
     /** Carreras: salida, meta y victorias. */

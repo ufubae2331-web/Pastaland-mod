@@ -67,9 +67,20 @@ public final class Misiones {
 
     /** Las 3 misiones de hoy (iguales para todos; cambian cada día). */
     public static List<Mision> deHoy() {
-        List<Mision> posibles = new ArrayList<>(TODAS.stream().filter(Misiones::posible).toList());
-        java.util.Collections.shuffle(posibles, new Random(hoy().hashCode() * 31L + 7));
-        return posibles.subList(0, Math.min(3, posibles.size()));
+        // Se eligen una vez al día y se guardan: si a mitad del día el OP pone el árbol o cambia una opción, las
+        // misiones (y el progreso, que va por posición) no cambian.
+        DatosEvento d = DatosEvento.get();
+        String fecha = hoy();
+        if (!fecha.equals(d.misionesDia) || d.misionesIds == null || d.misionesIds.isEmpty()) {
+            List<Mision> posibles = new ArrayList<>(TODAS.stream().filter(Misiones::posible).toList());
+            java.util.Collections.shuffle(posibles, new Random(fecha.hashCode() * 31L + 7));
+            d.misionesDia = fecha;
+            d.misionesIds = new ArrayList<>(posibles.subList(0, Math.min(3, posibles.size())).stream().map(TODAS::indexOf).toList());
+            DatosEvento.marcar();
+        }
+        List<Mision> l = new ArrayList<>();
+        for (int i : d.misionesIds) if (i >= 0 && i < TODAS.size()) l.add(TODAS.get(i));
+        return l;
     }
 
     private static int progreso(String uuid, String clave) {
