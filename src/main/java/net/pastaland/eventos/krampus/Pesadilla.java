@@ -228,7 +228,7 @@ public final class Pesadilla {
         fase = Fase.CASA;
         t = 0;
         proximoSusto = 20 * 40;
-        portalEntrada = new Portal(destinoPortal, portalPos, portalYaw, Blocks.PACKED_ICE.defaultBlockState(), ROJO, true);
+        portalEntrada = new Portal(destinoPortal, portalPos, portalYaw, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), ROJO, true);
         destinoPortal.playSound(null, BlockPos.containing(portalPos), SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1.5F, 0.6F);
         for (ServerPlayer j : server.getPlayerList().getPlayers()) {
             GestorEvento.titulo(j, Component.literal("La Pesadilla del Krampus").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
@@ -273,6 +273,8 @@ public final class Pesadilla {
         portalEntrada = portalChimenea = portalSalida = null;
         quitarCasa();
         Embrujo.quitar(server);
+        AdornosCasa.quitarGuarida();
+        Llegada.quitarTodo();
         restaurarChimenea();
         for (ServerPlayer j : new ArrayList<>(server.getPlayerList().getPlayers())) {
             if (esDimension(j.level())) devolver(j);
@@ -315,6 +317,8 @@ public final class Pesadilla {
         server = srv;
         t++;
         if (fase != Fase.CONSTRUYENDO) Embrujo.ambiente(srv, srv.getLevel(ESFERA), t);
+        Llegada.tick();
+        AdornosCasa.tickGuarida(t);
         switch (fase) {
             case CONSTRUYENDO -> construir();
             case CASA -> {
@@ -404,6 +408,7 @@ public final class Pesadilla {
             casaPresentada = true;
             crearCasa();
         }
+        Llegada.empezar(j, l);
     }
 
     private static void entrarGuarida(ServerPlayer j) {
@@ -420,6 +425,7 @@ public final class Pesadilla {
             vacioDesde = -1;
             quitarSusto();
             Embrujo.quitar(server);
+            AdornosCasa.guarida(l);
         }
     }
 
@@ -524,6 +530,14 @@ public final class Pesadilla {
         quitarCasa();
     }
 
+    /** Escondite elegido en esta partida para cada campana. */
+    private static final Escenarios.Escondite[] ESCONDIDA = {
+            Escenarios.ESCONDITES[0][0], Escenarios.ESCONDITES[1][0], Escenarios.ESCONDITES[2][0], Escenarios.ESCONDITES[3][0]};
+
+    private static Vec3 campana(int i) {
+        return ESCONDIDA[i].pos();
+    }
+
     private static int campanasHalladas() {
         int n = 0;
         for (boolean b : CAMPANA_HALLADA) if (b) n++;
@@ -532,9 +546,12 @@ public final class Pesadilla {
 
     private static void crearCasa() {
         ServerLevel l = server.getLevel(ESFERA);
+        // Cada partida, las campanas en otro sitio (uno de los escondites posibles de cada una).
+        net.minecraft.util.RandomSource r = l.getRandom();
+        for (int i = 0; i < 4; i++) ESCONDIDA[i] = Escenarios.ESCONDITES[i][r.nextInt(Escenarios.ESCONDITES[i].length)];
         for (int i = 0; i < 4; i++) {
             if (CAMPANA_HALLADA[i]) continue;
-            Vec3 p = Escenarios.CAMPANAS[i];
+            Vec3 p = campana(i);
             CAMPANA_VISTA[i] = Piezas.objeto(l, p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BELL), new Vector3f(0, 0.25F, 0), 0.55F, i * 70F);
             CAMPANA_VISTA[i].setBrightnessOverride(new Brightness(9, 9));
             Piezas.anadir(l, CAMPANA_VISTA[i]);
@@ -545,13 +562,43 @@ public final class Pesadilla {
         texto(l, new Vec3(-1.4, 68, 7), -90, "NO MIRES ATRÁS");
         texto(l, new Vec3(1.95, 72.5, 8), 90, "ÉL SABE SI TE HAS\nPORTADO MAL");
         texto(l, new Vec3(0.5, 68.2, 11.95), 180, "ya viene");
-        texto(l, new Vec3(-7.95, 72.6, 6), -90, "🔔🔔🔔🔔");
+        texto(l, new Vec3(-6.95, 72.9, 6.5), 90, "🔔🔔🔔🔔");
+        // Notas de los niños: una pista por campana, pegadas por la casa.
+        String[] firmas = {"— Tomi", "— Lucía", "— Tomi", "— Lucía"};
+        for (int i = 0; i < 4; i++) nota(l, Escenarios.NOTAS[i], Escenarios.NOTAS_YAW[i], ESCONDIDA[i].pista() + "\n" + firmas[i], COLORES[i]);
+        // La lista de niños malos del Krampus, en el sótano, con los nombres de quienes están jugando.
+        StringBuilder lista = new StringBuilder("LISTA DE NIÑOS MALOS\n");
+        int n = 0;
+        for (ServerPlayer j : server.getPlayerList().getPlayers()) {
+            if (n++ >= 8) break;
+            lista.append("\n✘ ").append(j.getGameProfile().name());
+        }
+        lista.append("\n✘ …");
+        Display.TextDisplay ld = Piezas.texto(l, new Vec3(7.94, 61.2, 6.5), Component.literal(lista.toString()).withStyle(ChatFormatting.DARK_RED));
+        ld.setBillboardConstraints(Display.BillboardConstraints.FIXED);
+        ld.setBackgroundColor(0xC8C9B28A);
+        ld.setTransformation(new Transformation(new Matrix4f().rotateY(-(-90F) * Mth.DEG_TO_RAD).scale(0.55F)));
+        ld.setViewRange(0.4F);
+        Piezas.anadir(l, ld);
+        DECORADO.add(ld);
         // Cajita de música sobre la chimenea.
         Display.BlockDisplay cajita = Piezas.bloque(l, Escenarios.CAJITA, Blocks.JUKEBOX.defaultBlockState(), new Vector3f(), 0.3F, false);
         Piezas.anadir(l, cajita);
         DECORADO.add(cajita);
         AdornosCasa.crear(l);
         actualizarArbol();
+    }
+
+    /** Nota de papel escrita por los niños, con un borde del color de la campana de la que habla. */
+    private static void nota(ServerLevel l, Vec3 p, float yaw, String s, int color) {
+        Display.TextDisplay d = Piezas.texto(l, p, Component.literal(s).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        d.setBillboardConstraints(Display.BillboardConstraints.FIXED);
+        d.setBackgroundColor(0xF0EFE4C8);
+        d.setTransformation(new Transformation(new Matrix4f().rotateY(-yaw * Mth.DEG_TO_RAD).scale(0.42F)));
+        d.setViewRange(0.35F);
+        d.setGlowColorOverride(color);
+        Piezas.anadir(l, d);
+        DECORADO.add(d);
     }
 
     private static void texto(ServerLevel l, Vec3 p, float yaw, String s) {
@@ -621,7 +668,7 @@ public final class Pesadilla {
         ServerLevel l = (ServerLevel) j.level();
         l.playSound(null, j.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.MASTER, 1F, TONOS[i] * 1.5F);
         int n = campanasHalladas();
-        enCasa(Component.literal("🔔 " + j.getGameProfile().name() + " encontró la campana " + NOMBRE_COLOR[i] + " en " + Escenarios.DONDE[i] + " (" + n + "/4)")
+        enCasa(Component.literal("🔔 " + j.getGameProfile().name() + " encontró la campana " + NOMBRE_COLOR[i] + " en " + ESCONDIDA[i].donde() + " (" + n + "/4)")
                 .withStyle(ChatFormatting.GOLD));
         actualizarArbol();
         // Encontrar una campana siempre trae algo.
@@ -726,7 +773,7 @@ public final class Pesadilla {
         if (t % 70 == 0) {
             for (int i = 0; i < 4; i++) {
                 if (CAMPANA_VISTA[i] == null) continue;
-                Vec3 p = Escenarios.CAMPANAS[i];
+                Vec3 p = campana(i);
                 l.playSound(null, BlockPos.containing(p), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 0.7F, 1.6F + i * 0.1F);
                 l.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.3, p.z, 2, 0.15, 0.15, 0.15, 0.01);
                 l.sendParticles(POLVO[i], p.x, p.y + 0.3, p.z, 4, 0.15, 0.15, 0.15, 0);
@@ -963,6 +1010,7 @@ public final class Pesadilla {
             botinDado = true;
             recompensar();
         }
+        AdornosCasa.victoria(l);
         if (portalSalida != null) portalSalida.quitar();
         portalSalida = new Portal(l, Escenarios.CENTRO_GUARIDA.add(0, 0, 6), 180F, Blocks.GOLD_BLOCK.defaultBlockState(), HIELO, true);
         for (ServerPlayer j : l.players()) {
@@ -1262,7 +1310,7 @@ public final class Pesadilla {
                         partes.add(Piezas.bloque(level, base, marco, new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, y, 0), new Vector3f(1F), q, false));
                     }
                 }
-                if (grande && marco.is(Blocks.PACKED_ICE)) decorarKrampus(base, der, q, ancho, alto); // solo el de entrada
+                if (grande && marco.is(Blocks.POLISHED_BLACKSTONE_BRICKS)) decorarKrampus(base, der, q, ancho, alto); // solo el de entrada
                 else for (int s : new int[]{-1, 1}) {
                     partes.add(Piezas.bloque(level, base, Blocks.SOUL_LANTERN.defaultBlockState(),
                             new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, alto + 1.3F, 0), new Vector3f(0.8F), q, true));
@@ -1287,21 +1335,39 @@ public final class Pesadilla {
          */
         private void decorarKrampus(Vec3 base, Vector3f der, Quaternionf q, float ancho, float alto) {
             Vector3f frente = new Vector3f(der).cross(0, 1, 0).normalize(); // perpendicular al portal
-            // Piedra negra agrietada entre el hielo del marco (por encima del hielo ya colocado).
-            BlockState negra = Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+            float lado = ancho / 2 + 0.5F;
+            // Escalón de piedra delante y detrás, más ancho que el marco.
+            for (int c : new int[]{-1, 1}) {
+                bloque(Blocks.POLISHED_BLACKSTONE_SLAB.defaultBlockState(), new Vector3f(frente).mul(c * 1.0F).add(0, -0.25F, 0),
+                        new Vector3f(ancho + 3F, 0.5F, 1F), q);
+            }
             for (int s : new int[]{-1, 1}) {
-                for (float y = 0.5F; y < alto; y += 2F) {
-                    partes.add(Piezas.bloque(level, base, negra, new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, y, 0), new Vector3f(1.02F), q, false));
-                }
+                // Columnas de basalto pulido por fuera del marco, con basa y capitel tallado.
+                Vector3f col = new Vector3f(der).mul(s * (lado + 1F));
+                bloque(Blocks.POLISHED_BLACKSTONE.defaultBlockState(), new Vector3f(col).add(0, -0.5F, 0), new Vector3f(1.2F, 1F, 1.2F), q);
+                for (float y = 0.5F; y < alto + 1; y += 1F) bloque(Blocks.POLISHED_BASALT.defaultBlockState(), new Vector3f(col).add(0, y, 0), new Vector3f(0.8F, 1F, 0.8F), q);
+                bloque(Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState(), new Vector3f(col).add(0, alto + 1.5F, 0), new Vector3f(1.1F), q);
+                bloque(Blocks.WITHER_SKELETON_SKULL.defaultBlockState(), new Vector3f(col).add(0, alto + 2.3F, 0), new Vector3f(0.7F), q);
+                // Oro manchado en el marco y piedra agrietada.
+                bloque(Blocks.GILDED_BLACKSTONE.defaultBlockState(), new Vector3f(der).mul(s * lado).add(0, 1.5F, 0), new Vector3f(1.02F), q);
+                bloque(Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), new Vector3f(der).mul(s * lado).add(0, 3.5F, 0), new Vector3f(1.02F), q);
+                // Arco apuntado sobre el dintel.
+                BlockState esc = Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, s > 0 ? Direction.EAST : Direction.WEST);
+                bloque(esc, new Vector3f(der).mul(s * 1.5F).add(0, alto + 1.5F, 0), new Vector3f(1F), q);
+                bloque(esc, new Vector3f(der).mul(s * (lado + 1F)).add(0, alto + 0.5F, 0), new Vector3f(1F), q);
+                // Faroles de almas colgando dentro del arco.
+                Display.BlockDisplay farol = bloque(Blocks.SOUL_LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true),
+                        new Vector3f(der).mul(s * 1.0F).add(0, alto - 0.45F, 0), new Vector3f(0.7F), q);
+                farol.setBrightnessOverride(new net.minecraft.util.Brightness(15, 15));
                 // Cadenas que cuelgan delante y detrás del marco, a los lados de la lámina.
                 for (int c : new int[]{-1, 1}) {
                     for (float y = alto - 0.3F; y > alto - 2.6F; y -= 1F) {
-                        partes.add(Piezas.bloque(level, base, Blocks.IRON_CHAIN.defaultBlockState(),
-                                new Vector3f(der).mul(s * (ancho / 2 - 0.35F)).add(new Vector3f(frente).mul(c * 0.62F)).add(0, y, 0),
-                                new Vector3f(0.8F, 1F, 0.8F), q, false));
+                        bloque(Blocks.IRON_CHAIN.defaultBlockState(),
+                                new Vector3f(der).mul(s * (ancho / 2 - 0.35F)).add(new Vector3f(frente).mul(c * 0.62F)).add(0, y, 0), new Vector3f(0.8F, 1F, 0.8F), q);
                     }
                 }
-                // Velas rojas en el suelo, delante y detrás.
+                // Velas rojas en el escalón, delante y detrás.
                 for (int c : new int[]{-1, 1}) {
                     for (int k = 0; k < 2; k++) {
                         Vector3f v = new Vector3f(der).mul(s * (ancho / 2 + 0.2F - k * 0.9F)).add(new Vector3f(frente).mul(c * (1.4F + k * 0.4F)));
@@ -1310,6 +1376,8 @@ public final class Pesadilla {
                     }
                 }
             }
+            // Clave del arco.
+            bloque(Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState(), new Vector3f(0, alto + 1.5F, 0), new Vector3f(1F), q);
             // Cuernos del Krampus encima (modelo 3D de la corona, a lo grande)...
             Quaternionf giro = new Quaternionf().rotationY((float) Math.PI - yaw * Mth.DEG_TO_RAD);
             partes.add(Piezas.modelo(level, base, "corona_krampus", new Vector3f(0, alto - 0.2F, 0), giro, 4.5F, true));
@@ -1323,6 +1391,12 @@ public final class Pesadilla {
                     partes.add(Piezas.sinPaquete(h));
                 }
             }
+        }
+
+        private Display.BlockDisplay bloque(BlockState b, Vector3f off, Vector3f tam, Quaternionf q) {
+            Display.BlockDisplay d = Piezas.bloque(level, centro, b, off, tam, q, false);
+            partes.add(d);
+            return d;
         }
 
         void tick(int t) {

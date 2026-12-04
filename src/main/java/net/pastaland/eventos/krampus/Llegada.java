@@ -1,0 +1,96 @@
+package net.pastaland.eventos.krampus;
+
+import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import net.pastaland.eventos.funciones.Piezas;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * La llegada a la esfera, como en una película: la primera vez que alguien entra en una partida, su cámara se va
+ * acercando a la casa por el camino nevado mientras las ventanas se encienden una a una; luego vuelve a sus ojos.
+ * <p>
+ * La cámara es una entidad de exhibición invisible que el cliente usa como punto de vista (paquete vanilla de
+ * cámara), así que funciona sin mods ni paquete de recursos. Durante el viaje el jugador no puede moverse.
+ */
+final class Llegada {
+
+    private Llegada() {
+    }
+
+    private static final int DURACION = 120;
+    private static final Vec3[] RECORRIDO = {
+            new Vec3(-9.5, 75, -29.5), new Vec3(-3.5, 71.5, -22.5), new Vec3(0.5, 69.2, -15.5), new Vec3(0.5, 67.6, -9.5)};
+    private static final float[][] MIRADA = {{-18F, 16F}, {-8F, 10F}, {0F, 6F}, {0F, 3F}};
+
+    private record Viaje(ServerPlayer jugador, Display.ItemDisplay camara, int[] tick) {
+    }
+
+    private static final List<Viaje> VIAJES = new ArrayList<>();
+    private static final Set<UUID> VISTOS = new HashSet<>();
+
+    /** Empieza la llegada de {@code j} (solo la primera vez que entra en esta partida). */
+    static void empezar(ServerPlayer j, ServerLevel l) {
+        if (!VISTOS.add(j.getUUID())) return;
+        Display.ItemDisplay cam = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, l);
+        Vec3 p = RECORRIDO[0];
+        cam.snapTo(p.x, p.y, p.z, MIRADA[0][0], MIRADA[0][1]);
+        cam.setPosRotInterpolationDuration(2);
+        cam.setViewRange(4F);
+        Piezas.registrar(cam);
+        Piezas.anadir(l, cam);
+        VIAJES.add(new Viaje(j, cam, new int[]{0}));
+        j.connection.send(new ClientboundSetCameraPacket(cam));
+        j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, DURACION + 10, 10, false, false));
+        j.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, DURACION + 10, 250, false, false));
+        AdornosCasa.encenderVentanas(DURACION - 20);
+    }
+
+    static void tick() {
+        VIAJES.removeIf(v -> {
+            int k = ++v.tick()[0];
+            ServerPlayer j = v.jugador();
+            if (k >= DURACION || j.isRemoved() || j.level() != v.camara().level()) {
+                terminar(v);
+                return true;
+            }
+            // Curva suave por los puntos del recorrido.
+            float f = (float) k / DURACION;
+            float e = f * f * (3 - 2 * f);
+            float tramo = e * (RECORRIDO.length - 1);
+            int i = Math.min(RECORRIDO.length - 2, (int) tramo);
+            float u = tramo - i;
+            Vec3 pos = RECORRIDO[i].lerp(RECORRIDO[i + 1], u);
+            float yaw = Mth.lerp(u, MIRADA[i][0], MIRADA[i + 1][0]);
+            float pitch = Mth.lerp(u, MIRADA[i][1], MIRADA[i + 1][1]);
+            Display.ItemDisplay c = v.camara();
+            c.setPos(pos.x, pos.y, pos.z);
+            c.setYRot(yaw);
+            c.setXRot(pitch);
+            c.setYHeadRot(yaw);
+            return false;
+        });
+    }
+
+    private static void terminar(Viaje v) {
+        if (!v.jugador().isRemoved()) v.jugador().connection.send(new ClientboundSetCameraPacket(v.jugador()));
+        Piezas.quitar(v.camara());
+    }
+
+    static void quitarTodo() {
+        VIAJES.forEach(Llegada::terminar);
+        VIAJES.clear();
+        VISTOS.clear();
+    }
+}

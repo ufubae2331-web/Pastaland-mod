@@ -31,7 +31,8 @@ final class Embrujo {
 
     /** Recorrido del merodeador alrededor de la casa (y = suelo del jardín). */
     private static final Vec3[] RONDA = {
-            new Vec3(-13.5, 65, -5.5), new Vec3(10.5, 65, -5.5), new Vec3(10.5, 65, 15.5), new Vec3(-13.5, 65, 15.5)};
+            new Vec3(-13.5, 65, -5.5), new Vec3(14.2, 65, -5.5), new Vec3(14.2, 65, 4.5), new Vec3(10.5, 65, 5.5),
+            new Vec3(10.5, 65, 15.5), new Vec3(-13.5, 65, 15.5)};   // rodea la torre y pasa entre la casa y el cobertizo
     private static final BlockPos[] PUERTAS = {new BlockPos(0, 66, 0), new BlockPos(12, Escenarios.SUELO + 2, 9)};
     private static final float VELOCIDAD = 0.065F;
 
