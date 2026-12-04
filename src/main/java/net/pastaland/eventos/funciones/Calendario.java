@@ -170,7 +170,7 @@ public final class Calendario {
             } else if (dia == hoy) {
                 icono = icono(Items.CHEST, "Día " + dia + " · ¡Ábreme!", ChatFormatting.GOLD, "Haz clic para abrir el regalo de hoy");
                 icono.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-            } else if (dia < hoy && recuperar) {
+            } else if (dia < hoy && recuperar && hoy - dia <= RECUPERAR) {
                 icono = icono(Items.ENDER_CHEST, "Día " + dia + " · sin abrir", ChatFormatting.YELLOW,
                         "Te lo perdiste, pero aún puedes abrirlo", "Haz clic para recuperarlo");
             } else if (dia < hoy) {
@@ -183,8 +183,8 @@ public final class Calendario {
         }
         cont.setItem(26, icono(Items.BOOK, "¿Cómo funciona?", ChatFormatting.AQUA,
                 "Cada día del 1 al 24 de diciembre", "puedes abrir un regalo.",
-                recuperar ? "Los días que te pierdas se pueden recuperar." : "Si te pierdes un día, se pierde.",
-                "¡El del día 24 es especial!"));
+                recuperar ? "Puedes recuperar los " + RECUPERAR + " últimos días que te pierdas." : "Si te pierdes un día, se pierde.",
+                "¡El del día 24 es especial! (con 12 días abiertos o más)"));
     }
 
     static ItemStack icono(Item item, String nombre, ChatFormatting color, String... lore) {
@@ -196,9 +196,18 @@ public final class Calendario {
         return s;
     }
 
+    /** Cuántos días atrás se pueden recuperar. */
+    private static final int RECUPERAR = 3;
+
+    private static int abiertos(ServerPlayer j) {
+        int n = 0;
+        for (int d = 1; d <= 24; d++) if (abierto(j, d)) n++;
+        return n;
+    }
+
     private static void reclamar(ServerPlayer jugador, int dia, SimpleContainer cont) {
         int hoy = diaDeHoy();
-        boolean valido = dia == hoy || (dia < hoy && PastaLandEventos.config().calendarioRecuperar);
+        boolean valido = dia == hoy || (dia < hoy && hoy - dia <= RECUPERAR && PastaLandEventos.config().calendarioRecuperar);
         if (!valido || abierto(jugador, dia)) {
             Premios.sonar(jugador, SoundEvents.VILLAGER_NO, 0.8F, 1.0F);
             return;
@@ -207,6 +216,11 @@ public final class Calendario {
         datos.calendario.computeIfAbsent(jugador.getUUID().toString(), k -> new HashSet<>()).add(ano() + "-" + dia);
         DatosEvento.marcar();
         List<ItemStack> premios = premio(dia, jugador.registryAccess());
+        // El lingote del día 24 es para quien siguió el calendario (si no, una cuenta nueva el 24 se llevaba casi
+        // dos lingotes de netherita de golpe).
+        if (dia == 24 && abiertos(jugador) < 12) {
+            premios.replaceAll(st -> st.is(Items.NETHERITE_INGOT) ? new ItemStack(Items.ANCIENT_DEBRIS) : st);
+        }
         premios.forEach(s -> Premios.dar(jugador, s.copy()));
         Premios.sonar(jugador, SoundEvents.PLAYER_LEVELUP, 0.8F, 1.4F);
         jugador.sendSystemMessage(GestorEvento.prefijo()

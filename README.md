@@ -182,8 +182,11 @@ Cada vez que un OP cambia algo desde el panel queda apuntado en el registro del 
 - **Del 1 al 24 de diciembre**, aunque el evento de nieve aún no haya empezado.
 - Cada jugador abre un regalo al día con **`/calendario`**. Al pasar el ratón por un día ya abierto
   se ve lo que te tocó.
-- **Días perdidos:** si alguien no pudo conectarse, puede abrir más tarde los días que se perdió
-  (salen como cofres de ender) hasta el 24. Se puede desactivar en el panel.
+- **Días perdidos:** si alguien no pudo conectarse, puede abrir más tarde los **3 últimos días** que
+  se perdió (salen como cofres de ender). Se puede desactivar en el panel. Así una cuenta nueva el 24
+  no se lleva el calendario entero de golpe.
+- El **lingote de netherita del día 24** es para quien abrió al menos 12 días; si no, toca un
+  escombro ancestral.
 - Al conectarse, avisa de cuántos regalos tiene sin abrir.
 
 Los premios están pensados para un **survival avanzado**: útiles y valiosos, pero nada que rompa el
@@ -555,7 +558,7 @@ del comerciante, y no hay gorros ni Krampus.
 | `maxGorros` | `400` | Máximo de gorros a la vez en todo el servidor. |
 | `regalosEscondidos` / `regalosCadaMinutos` | `true` / `10` | Regalos escondidos y cada cuánto aparece uno por jugador. |
 | `calendarioAdviento` | `true` | Calendario de Adviento. |
-| `calendarioRecuperar` | `true` | Permite abrir más tarde los días que un jugador se perdió. |
+| `calendarioRecuperar` | `true` | Permite abrir más tarde los días que un jugador se perdió (como mucho los 3 últimos). |
 | `guerraBolas` / `guerraBolasMinutos` | `true` / `5` | Guerra de bolas y duración de cada batalla. |
 | `munecoSuerte` | `true` | Bendición al construir un gólem de nieve. |
 | `nocheKrampus` / `nocheKrampusProbabilidad` | `true` / `0.2` | Noches del Krampus y probabilidad por noche (0 a 1). |
