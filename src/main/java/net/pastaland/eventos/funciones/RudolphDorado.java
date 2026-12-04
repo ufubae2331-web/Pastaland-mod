@@ -41,11 +41,11 @@ public final class RudolphDorado {
     private static final String REVISADO = "pastaland_rudolph_revisado";
     private static final DustParticleOptions NARIZ = new DustParticleOptions(0xFF2020, 0.9F);
     /** ~17 bloques/s (vanilla máx. 14,5). */
-    public static final double VELOCIDAD = 0.4;
+    public static final double VELOCIDAD = 0.3375; // el máximo de un caballo vanilla (antes 0.4: decidía las carreras)
     /** ~7 bloques de salto (vanilla máx. 5,3). */
-    public static final double SALTO = 1.2;
+    public static final double SALTO = 1.0; // máximo vanilla
     /** 20 corazones (vanilla máx. 15). */
-    public static final double VIDA = 40.0;
+    public static final double VIDA = 30.0; // máximo vanilla
     private static final DustParticleOptions ESTELA = new DustParticleOptions(0xFFC832, 1.6F);
     private static final java.util.Map<Horse, Vec3> ULTIMA_POS = new java.util.WeakHashMap<>();
     private static final java.util.Map<Horse, Double> VEL = new java.util.WeakHashMap<>();
@@ -59,6 +59,11 @@ public final class RudolphDorado {
         if (!(e instanceof Horse caballo)) return;
         if (caballo.getTags().contains(ETIQUETA)) {
             CARGADOS.add(caballo);
+            // Los de versiones anteriores superaban vanilla: se bajan al máximo.
+            fijar(caballo.getAttribute(Attributes.MOVEMENT_SPEED), VELOCIDAD);
+            fijar(caballo.getAttribute(Attributes.JUMP_STRENGTH), SALTO);
+            fijar(caballo.getAttribute(Attributes.MAX_HEALTH), VIDA);
+            if (caballo.getHealth() > VIDA) caballo.setHealth((float) VIDA);
             return;
         }
         if (caballo.getTags().contains(REVISADO) || !GestorEvento.activo() || !PastaLandEventos.config().rudolphDorado) return;
@@ -74,7 +79,7 @@ public final class RudolphDorado {
         caballo.addTag(ETIQUETA);
         caballo.addTag(REVISADO);
         caballo.setCustomName(Component.literal("Rudolph Dorado").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        // Por encima del máximo de vanilla (0,3375 · 1,0 · 30).
+        // El máximo de vanilla (0,3375 · 1,0 · 30).
         fijar(caballo.getAttribute(Attributes.MOVEMENT_SPEED), VELOCIDAD);
         fijar(caballo.getAttribute(Attributes.JUMP_STRENGTH), SALTO);
         fijar(caballo.getAttribute(Attributes.MAX_HEALTH), VIDA);

@@ -353,16 +353,12 @@ izquierda ←", "¡justo encima de ti!") y a cuántos bloques está.
 
 ![Rudolph Dorado con su estela](docs/rudolph-dorado.jpg)
 
-- Durante el evento, cada potro que nace o caballo salvaje que aparece tiene un **10 %** de ser un
+- Durante el evento, cada potro que nace o caballo salvaje que aparece tiene un **3 %** de ser un
   Rudolph Dorado (nunca se convierte un caballo que ya era de alguien). Los OPs pueden crear uno con
   **`/pastaland rudolph`**.
-- **Supera los límites de vanilla:**
-
-  | Stat | Rudolph Dorado | Caballo vanilla (máximo) |
-  |---|---|---|
-  | Velocidad | 0,4 (~17 bloques/s) | 0,3375 (~14,5 bloques/s) |
-  | Salto | 1,2 (~8 bloques con el salto bien cargado) | 1,0 (~5,3 bloques) |
-  | Vida | 40 (20 corazones) | 30 (15 corazones) |
+- **El mejor caballo posible, sin romper vanilla:** velocidad 0,3375 (~14,5 bloques/s), salto 1,0
+  (~5,3 bloques) y 30 de vida, el máximo de un caballo vanilla. Antes los superaba y ganaba todas
+  las carreras; lo especial es el aspecto.
 
 - **Aspecto dorado** (con el paquete de recursos): pelaje dorado con destellos, nariz roja, **astas
   doradas**, aura de destellos y una **estela dorada** al moverse, también galopando a toda velocidad.
