@@ -59,7 +59,7 @@ Ojo:
   de cada jugador se guarda y se devuelve intacto al terminar (también si se desconecta o se cae el
   servidor). Al acabar se vota la mejor obra.
 - **🧝 Duendes de Papá Noel:** aparecen en las aldeas con un encargo distinto cada día. Llevarles lo que
-  piden da 3 puntos buenos y un regalo. Con el paquete de recursos se ven como duendes de verdad: traje
+  piden da 3 puntos buenos y un regalo (hasta 3 encargos por día). Con el paquete de recursos se ven como duendes de verdad: traje
   verde con cuello rojo, cinturón dorado, piernas a rayas, orejas puntiagudas y gorro verde 3D con
   cascabel. Sin el paquete se ven como un aldeano pequeño con el nombre "Duende".
 

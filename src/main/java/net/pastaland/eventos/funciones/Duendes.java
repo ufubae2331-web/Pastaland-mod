@@ -280,6 +280,9 @@ public final class Duendes {
         return antes == null || ahora - antes > 4;
     }
 
+    /** Encargos que puede hacer cada jugador al día (si no, recorriendo aldeas no había límite). */
+    private static final int MAX_ENCARGOS_DIA = 3;
+
     /** Clic derecho a un duende: si lleva lo que pide, entrega; si no, el duende dice qué necesita. */
     public static boolean alInteractuar(ServerPlayer j, Entity e) {
         Villager d = duendeDe(e);
@@ -291,6 +294,11 @@ public final class Duendes {
         Set<String> hechos = DatosEvento.get().encargos.computeIfAbsent(j.getUUID().toString(), k -> new HashSet<>());
         if (hechos.contains(clave)) {
             decir(j, Component.literal("¡Gracias otra vez! Vuelve mañana, seguro que necesito otra cosa.").withStyle(ChatFormatting.WHITE));
+            return true;
+        }
+        String hoy = Misiones.hoy() + "|";
+        if (hechos.stream().filter(h -> h.startsWith(hoy)).count() >= MAX_ENCARGOS_DIA) {
+            decir(j, Component.literal("¡Ya ayudaste a " + MAX_ENCARGOS_DIA + " duendes hoy! Descansa, mañana habrá más encargos.").withStyle(ChatFormatting.WHITE));
             return true;
         }
         ItemStack mano = j.getMainHandItem();
