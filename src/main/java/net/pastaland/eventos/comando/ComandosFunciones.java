@@ -368,7 +368,15 @@ public final class ComandosFunciones {
                 .append(linea("/navidad misiones", "3 misiones nuevas cada día"))
                 .append(linea("Duendes", "en las aldeas: clic derecho para ver su encargo"))
                 .append(linea("/navidad amigo", "a quién le regalas en el amigo invisible"))
-                .append(linea("/navidad concurso", "visitar y votar las obras del concurso"));
+                .append(linea("/navidad concurso", "visitar y votar las obras del concurso"))
+                .append(linea("/navidad duelo unirme", "apuntarte al duelo de construcción"))
+                .append(linea("/navidad tesoros", "pistas de los tesoros escondidos de hoy"))
+                .append(linea("/navidad renos", "busca los renos perdidos de Papá Noel"))
+                .append(linea("/navidad mercadillo", "qué se puede comprar con galletas de Papá Noel"))
+                .append(linea("/navidad casas", "concurso de casas iluminadas: inscríbete y vota"))
+                .append(linea("/navidad diario", "tu diario de Navidad (lo que hiciste cada día)"))
+                .append(linea("Noche del Krampus", "algunas noches: derrota 2 Krampus y sobrevive (sin dormir)"))
+                .append(linea("Pesadilla", "el 31 a las 22 h: un portal lleva al jefe final"));
         ctx.getSource().sendSuccess(() -> m, false);
         return 1;
     }

@@ -442,6 +442,15 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/navidad` | Tu resumen: lista de Papá Noel, regalos, donaciones, victorias. |
 | `/navidad ranking` | Ranking de regalos encontrados. |
 | `/navidad ayuda` | Explica todo lo que hay en el evento. |
+| `/navidad misiones` | Las 3 misiones de hoy y tu progreso. |
+| `/navidad tesoros` | Pistas de los tesoros escondidos de hoy. |
+| `/navidad renos` | Renos perdidos de Papá Noel. |
+| `/navidad mercadillo` | Qué se puede comprar con galletas de Papá Noel. |
+| `/navidad casas` | Concurso de casas iluminadas (inscribirse, votar). |
+| `/navidad diario` | Tu diario de Navidad. |
+| `/navidad amigo` | A quién le regalas en el amigo invisible. |
+| `/navidad concurso` | Visitar y votar las obras del concurso (`inscribirme`, `volver`). |
+| `/navidad duelo unirme` | Apuntarte al duelo de construcción. |
 
 ## Comandos de OP
 
