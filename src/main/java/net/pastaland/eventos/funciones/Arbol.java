@@ -435,6 +435,12 @@ public final class Arbol {
                     .append(Component.literal(". ¡Dona algo que haga ilusión a los demás!").withStyle(ChatFormatting.YELLOW)));
             return;
         }
+        // Tiene que ser algo que valga la pena: si no, se farmeaban puntos y metas donando tablones de uno en uno.
+        if (!valioso(enMano, j.isShiftKeyDown() ? 1 : enMano.getCount())) {
+            aviso(j, Component.literal("🎄 Para que cuente, dona al menos 8 de lo mismo, o algo especial (herramienta, armadura, "
+                    + "libro, objeto encantado, diamantes, esmeraldas…).").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
         // Agachado: dona solo 1, sin confirmar.
         if (j.isShiftKeyDown()) {
             registrar(j, level, pos, enMano.split(1));
@@ -454,6 +460,18 @@ public final class Arbol {
                 .append(Component.literal(". Haz clic otra vez para confirmar, o agáchate y haz clic para donar solo 1.")
                         .withStyle(ChatFormatting.YELLOW)));
         Premios.sonar(j, SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 1.6F);
+    }
+
+    private static final java.util.Set<net.minecraft.world.item.Item> PRECIOSOS = java.util.Set.of(
+            net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.EMERALD, net.minecraft.world.item.Items.NETHERITE_INGOT,
+            net.minecraft.world.item.Items.NETHERITE_SCRAP, net.minecraft.world.item.Items.ANCIENT_DEBRIS, net.minecraft.world.item.Items.GOLDEN_APPLE,
+            net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.world.item.Items.TOTEM_OF_UNDYING, net.minecraft.world.item.Items.SHULKER_SHELL,
+            net.minecraft.world.item.Items.NAME_TAG, net.minecraft.world.item.Items.EXPERIENCE_BOTTLE, net.minecraft.world.item.Items.ENDER_PEARL,
+            net.minecraft.world.item.Items.DIAMOND_BLOCK, net.minecraft.world.item.Items.EMERALD_BLOCK, net.minecraft.world.item.Items.GOLD_BLOCK);
+
+    private static boolean valioso(ItemStack s, int cantidad) {
+        return cantidad >= 8 || s.getMaxStackSize() == 1 || s.isEnchanted() || s.has(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS)
+                || PRECIOSOS.contains(s.getItem());
     }
 
     private static void registrar(ServerPlayer j, ServerLevel level, BlockPos pos, ItemStack donado) {
@@ -770,7 +788,7 @@ public final class Arbol {
 
         List<String> turnos = new ArrayList<>();
         for (String id : destinatarios) {
-            int extra = Math.min(5, d.donacionesPorJugador.getOrDefault(id, 0));
+            int extra = Math.min(3, d.donacionesPorJugador.getOrDefault(id, 0));
             for (int k = 0; k <= extra; k++) turnos.add(id);
         }
         Collections.shuffle(turnos);

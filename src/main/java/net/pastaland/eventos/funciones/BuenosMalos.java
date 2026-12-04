@@ -53,7 +53,8 @@ public final class BuenosMalos {
         int buenas = d.buenas.getOrDefault(jugador.toString(), 0);
         int malas = d.malas.getOrDefault(jugador.toString(), 0);
         if (malas > 0 && malas * 3 > buenas) return Estado.MALO;
-        if (buenas >= 10 && malas == 0) return Estado.BUENO;
+        // Un descuido no condena para siempre: cada punto malo pide 5 buenos más.
+        if (buenas >= 10 + 5 * malas) return Estado.BUENO;
         return Estado.NORMAL;
     }
 
@@ -135,8 +136,12 @@ public final class BuenosMalos {
         if (activo()) rutina(j);
     }
 
+    private static final Map<UUID, java.time.LocalDate> DONO_HOY = new java.util.HashMap<>();
+
+    /** Donar al árbol suma 2 puntos, una vez al día (si no, se farmeaban). */
     public static void alDonar(ServerPlayer j) {
-        if (activo()) apuntar(j, true, 2, "");
+        java.time.LocalDate hoy = PastaLandEventos.config().ahora().toLocalDate();
+        if (activo() && !hoy.equals(DONO_HOY.put(j.getUUID(), hoy))) apuntar(j, true, 2, "");
     }
 
     // ---- Tratos de Papá Noel ------------------------------------------------------------

@@ -322,7 +322,8 @@ dimensiones nuevas.
   buenos, 8 galletas** por la leche, un regalo por 20 galletas y discos por 16.
 - A medianoche, **el Krampus visita a los malos**.
 - Cada jugador ve su estado con **`/navidad`**.
-- **Cómo se decide:** está en la lista de **buenos** con 10 o más puntos buenos y ninguno malo; en la de
+- **Cómo se decide:** está en la lista de **buenos** con 10 puntos buenos más 5 por cada malo (un descuido
+  no condena para siempre); en la de
   **malos** si sus puntos malos × 3 superan a los buenos. Los OPs pueden sumar o quitar puntos a mano
   (también a jugadores desconectados) con `/pastaland lista buena|mala <jugador> [puntos]`.
 
@@ -389,6 +390,10 @@ la parte baja del tronco.
 - Objeto en la mano y **clic derecho en el tronco** (o en las hojas, fuera del spawn).
 - El primer clic **pide confirmación** ("Vas a donar 64× Diamante…"); un segundo clic dona el montón.
   **Agachado + clic** dona solo 1, sin confirmar.
+- Para que cuente hay que donar **al menos 8 de lo mismo o algo especial** (herramientas, armaduras,
+  libros, objetos encantados, diamantes, esmeraldas, manzanas doradas…): así nadie farmea puntos
+  donando tablones de uno en uno. Los puntos de buenos por donar se dan **una vez al día**, y en el
+  reparto cada donante tiene como mucho 3 turnos extra.
 - **Con la mano vacía** se abre una ventana con todo lo donado y quién lo donó.
 - El árbol **no acepta** tierra, piedra, roca, arena, grava, carne podrida y otros objetos sin valor
   (lista `arbolNoAcepta` en la configuración).
