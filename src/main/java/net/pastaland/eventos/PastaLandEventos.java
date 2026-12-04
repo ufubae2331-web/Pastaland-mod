@@ -86,6 +86,7 @@ public final class PastaLandEventos implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register((entidad, level) -> Duendes.alCargarEntidad(entidad));
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, asesino, victima, dano) ->
                 BuenosMalos.alMatar(level, asesino, victima));
+        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, asesino, victima, dano) -> Krampus.alMatar(asesino, victima));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entidad, fuente, base, recibido, bloqueado) ->
                 KrampusGigante.alDanar(entidad, fuente, recibido));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entidad, fuente, base, recibido, bloqueado) -> {

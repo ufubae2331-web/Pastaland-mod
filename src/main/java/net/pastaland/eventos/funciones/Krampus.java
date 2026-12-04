@@ -36,6 +36,11 @@ public final class Krampus {
     private static long diaDecidido = -1;
     private static final Set<UUID> PARTICIPANTES = new HashSet<>();
     private static final Set<UUID> CAIDOS = new HashSet<>();
+    /** Krampus que mató cada uno esta noche: el regalo es para quien plantó cara, no para quien se encerró. */
+    private static final java.util.Map<UUID, Integer> MATADOS = new java.util.HashMap<>();
+    private static final int MINIMO = 2;
+    private static long horaAntes = -1;
+    private static boolean durmieron;
 
     private Krampus() {
     }
@@ -65,6 +70,8 @@ public final class Krampus {
         activa = true;
         PARTICIPANTES.clear();
         CAIDOS.clear();
+        MATADOS.clear();
+        durmieron = false;
         ServerLevel level = server.overworld();
         diaDecidido = level.getDayTime() / 24000;
         for (ServerPlayer j : level.players()) PARTICIPANTES.add(j.getUUID());
@@ -74,8 +81,16 @@ public final class Krampus {
             Premios.sonar(j, SoundEvents.WITHER_SPAWN, 0.5F, 0.6F);
         }
         server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
-                .append(Component.literal("😈 ¡Esta noche sale el Krampus! Quien sobreviva hasta el amanecer recibirá un regalo de Papá Noel.")
+                .append(Component.literal("😈 ¡Esta noche sale el Krampus! Quien derrote al menos " + MINIMO
+                        + " y sobreviva hasta el amanecer recibirá un regalo de Papá Noel (si alguien duerme, no hay regalos).")
                         .withStyle(ChatFormatting.RED)), false);
+    }
+
+    /** Un jugador mató a un Krampus (creeper con la etiqueta). */
+    public static void alMatar(net.minecraft.world.entity.Entity asesino, net.minecraft.world.entity.Entity victima) {
+        if (!activa || !(asesino instanceof ServerPlayer j) || !victima.getTags().contains(ETIQUETA)) return;
+        int n = MATADOS.merge(j.getUUID(), 1, Integer::sum);
+        if (n == MINIMO) j.displayClientMessage(Component.literal("😈 " + n + " Krampus derrotados: si sobrevives, tendrás regalo").withStyle(ChatFormatting.GOLD), true);
     }
 
     public static void alMorir(ServerPlayer jugador) {
@@ -87,6 +102,10 @@ public final class Krampus {
         long hora = level.getDayTime() % 24000;
         long dia = level.getDayTime() / 24000;
         boolean noche = hora >= 13000 && hora < 23000;
+        // Un salto de hora (alguien durmió o /time set) acaba la noche sin regalos.
+        long abs = level.getDayTime();
+        if (activa && horaAntes >= 0 && abs - horaAntes > 100) durmieron = true;
+        horaAntes = abs;
 
         if (!activa) {
             // Al anochecer se decide si esta noche es del Krampus.
@@ -128,19 +147,22 @@ public final class Krampus {
             c.discard();
         }
         int premiados = 0;
-        for (UUID id : PARTICIPANTES) {
+        for (UUID id : durmieron ? Set.<UUID>of() : PARTICIPANTES) {
             ServerPlayer j = server.getPlayerList().getPlayer(id);
-            if (j == null || CAIDOS.contains(id)) continue;
+            if (j == null || CAIDOS.contains(id) || MATADOS.getOrDefault(id, 0) < MINIMO) continue;
             premiados++;
             Premios.dar(j, Premios.saco("Regalo de Papá Noel por sobrevivir", Premios.contenidoRegalo(j.getRandom())));
             GestorEvento.titulo(j, Component.literal("☀ ¡Has sobrevivido!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     Component.literal("Papá Noel te ha dejado un regalo").withStyle(ChatFormatting.WHITE));
         }
         server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
-                .append(Component.literal("☀ Amanece y el Krampus se esconde. " + premiados + " jugador(es) sobrevivieron y reciben un regalo.")
+                .append(Component.literal(durmieron ? "💤 Alguien durmió: el Krampus se fue sin dejar regalos."
+                        : "☀ Amanece y el Krampus se esconde. " + premiados + " jugador(es) le plantaron cara y reciben un regalo.")
                         .withStyle(ChatFormatting.GOLD)), false);
         PARTICIPANTES.clear();
         CAIDOS.clear();
+        MATADOS.clear();
+        durmieron = false;
     }
 
     public static List<String> estado() {

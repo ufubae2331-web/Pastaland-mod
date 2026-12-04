@@ -230,7 +230,9 @@ Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
   pantalla, niebla roja y ruido de cadenas.
 - **Los Krampus de esta noche no rompen bloques**: su explosión hace daño pero no destroza casas.
   Los Creepers normales explotan como siempre.
-- Al amanecer desaparecen y **quien sobrevivió sin morir recibe un regalo de Papá Noel**.
+- Al amanecer desaparecen y **quien derrotó al menos 2 Krampus y sobrevivió sin morir recibe un
+  regalo de Papá Noel**. Encerrarse en casa no vale, y **si alguien duerme** (o se cambia la hora) la
+  noche termina **sin regalos** para nadie.
 
 ### 👹 La Pesadilla del Krampus (el jefe final)
 El 31 a las 22 h (o cuando un OP la abra con `/pastaland pesadilla abrir` o desde el panel) aparece
