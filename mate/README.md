@@ -56,7 +56,8 @@ La segunda mano se usa con la tecla **F** (cambiar objeto de mano).
 
 Si el mate se pasa entre jugadores **sentados** (sillas, bancos… cualquier asiento que no sea caballo,
 bote o vagoneta), se arma una **ronda**. Cada **5 pases**, todos los sentados reciben regeneración y
-suerte. Se guarda la **ronda más larga del servidor** (`/mate ronda`). Tras 3 minutos sin pasar, la
+suerte. Como en una ronda de verdad, **solo cuentan los pases que alternan mate cebado y mate tomado**
+(pasarlo ida y vuelta sin tomarlo no suma). Se guarda la **ronda más larga del servidor** (`/mate ronda`). Tras 3 minutos sin pasar, la
 ronda termina.
 
 | Cebar | Pasar el mate |

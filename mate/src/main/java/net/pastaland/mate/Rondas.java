@@ -40,6 +40,8 @@ public final class Rondas {
         final Set<UUID> gente = new LinkedHashSet<>();
         int pases = 0;
         long ultimo;
+        /** Si el último mate pasado iba cebado: en una ronda de verdad se alterna (lleno → vacío → lleno...). */
+        Boolean ultimoCebado;
     }
 
     private static final Map<UUID, Ronda> RONDAS = new HashMap<>();
@@ -53,7 +55,7 @@ public final class Rondas {
         return v != null && !(v instanceof AbstractHorse) && !(v instanceof AbstractBoat) && !(v instanceof AbstractMinecart);
     }
 
-    public static void alPasar(ServerPlayer de, ServerPlayer a) {
+    public static void alPasar(ServerPlayer de, ServerPlayer a, boolean cebado) {
         if (!sentado(de) || !sentado(a)) return;
         MinecraftServer server = de.level().getServer();
         long ahora = server.getTickCount();
@@ -68,8 +70,14 @@ public final class Rondas {
         r.gente.add(de.getUUID());
         r.gente.add(a.getUUID());
         for (UUID u : r.gente) RONDAS.put(u, r);
-        r.pases++;
         r.ultimo = ahora;
+        // Pasarse el mate ida y vuelta sin tomarlo (ni volver a cebarlo) no suma: así no se farmean récord y efectos.
+        if (r.ultimoCebado != null && r.ultimoCebado == cebado) {
+            Acciones.avisar(a, "🧉 Ese mate no cuenta para la ronda: hay que tomarlo (o cebarlo) antes de pasarlo", ChatFormatting.YELLOW);
+            return;
+        }
+        r.ultimoCebado = cebado;
+        r.pases++;
 
         Datos d = Datos.get();
         d.pases.merge(de.getUUID().toString(), 1, Integer::sum);

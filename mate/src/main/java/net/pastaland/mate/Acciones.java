@@ -134,7 +134,7 @@ public final class Acciones {
         avisar(otro, "🧉 " + j.getGameProfile().name() + (cebado ? " te pasó un mate. ¡Tómalo!" : " te pasó el mate."),
                 ChatFormatting.GREEN);
         sonar(otro, SoundEvents.ITEM_PICKUP, 0.6F, 1.2F);
-        Rondas.alPasar(j, otro);
+        Rondas.alPasar(j, otro, cebado);
         return InteractionResult.SUCCESS;
     }
 
