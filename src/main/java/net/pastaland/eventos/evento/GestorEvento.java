@@ -194,6 +194,7 @@ public final class GestorEvento {
         GorrosNavidad.olvidarPaquetes();
         Regalos.quitarTodos();
         if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
+        net.pastaland.eventos.funciones.Tesoros.premiarSemanas(server, true); // la última semana también se paga
         KrampusGigante.cancelar(server);
         PastaLandEventos.LOGGER.info("Evento de Navidad y Año Nuevo DESACTIVADO");
         if (anunciar) {

@@ -49,6 +49,10 @@ Ojo:
 
 ## Actividades nuevas
 
+- **🧭 Tesoros escondidos:** cada día se esconden 5 cofres cerca del spawn (`/navidad tesoros` da
+  pistas por distancia y bioma; cerca de uno, la barra de acción avisa). Quien más encuentra en cada
+  **semana de 7 días desde el inicio del evento** gana la Brújula del Cazatesoros, 2 diamantes y 2
+  manzanas doradas; la última semana se paga al terminar el evento.
 - **📜 Misiones diarias:** 3 misiones al día (iguales para todos). Cada una da 2 puntos buenos y un
   regalo; completar las 3 da un regalo extra. `/navidad misiones`.
 - **🎁 Amigo invisible:** el OP sortea; cada uno regala en secreto con `/navidad amigo regalar`. Se abre

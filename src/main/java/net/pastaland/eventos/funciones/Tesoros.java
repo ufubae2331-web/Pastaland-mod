@@ -31,7 +31,6 @@ import net.pastaland.eventos.evento.GestorEvento;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -80,7 +79,7 @@ public final class Tesoros {
         if (tick % 20 != 0) return;
         DatosEvento d = DatosEvento.get();
         if (!d.tesorosDia.equals(Misiones.hoy())) generar(server);
-        premiarSemanas(server);
+        premiarSemanas(server, false);
 
         ServerLevel level = server.overworld();
         for (int i = 0; i < d.tesoros.size(); i++) {
@@ -211,9 +210,12 @@ public final class Tesoros {
 
     // ---- Premio semanal --------------------------------------------------------------------
 
+    /** Semanas de 7 días contadas desde el inicio del evento (antes eran ISO y la primera podía durar 1 día). */
     public static String semana() {
-        var hoy = PastaLandEventos.config().ahora().toLocalDate();
-        return hoy.get(IsoFields.WEEK_BASED_YEAR) + "-W" + hoy.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        var cfg = PastaLandEventos.config();
+        var inicio = cfg.inicioDelEvento();
+        long dias = java.time.temporal.ChronoUnit.DAYS.between(inicio, cfg.ahora().toLocalDate());
+        return inicio.getYear() + "-S" + (dias / 7 + 1);
     }
 
     private static List<Map.Entry<String, Integer>> ranking(String semana) {
@@ -221,18 +223,19 @@ public final class Tesoros {
                 .sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder())).toList();
     }
 
-    private static void premiarSemanas(MinecraftServer server) {
+    /** Paga las semanas ya terminadas; con {@code tambienLaActual} (al acabar el evento) también la que está en curso. */
+    public static void premiarSemanas(MinecraftServer server, boolean tambienLaActual) {
         DatosEvento d = DatosEvento.get();
         String actual = semana();
         for (String s : List.copyOf(d.tesorosSemana.keySet())) {
-            if (s.equals(actual) || d.tesorosSemanasPremiadas.contains(s)) continue;
+            if ((s.equals(actual) && !tambienLaActual) || d.tesorosSemanasPremiadas.contains(s)) continue;
             d.tesorosSemanasPremiadas.add(s);
             DatosEvento.marcar();
             List<Map.Entry<String, Integer>> top = ranking(s);
             if (top.isEmpty()) continue;
             String ganador = top.get(0).getKey();
             Lugares.entregar(server, ganador, brujula(s, top.get(0).getValue()));
-            Lugares.entregar(server, ganador, new ItemStack(Items.DIAMOND, 3));
+            Lugares.entregar(server, ganador, new ItemStack(Items.DIAMOND, 2));
             Lugares.entregar(server, ganador, new ItemStack(Items.GOLDEN_APPLE, 2));
             server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
                     .append(Component.literal("🧭 Cazatesoros de la semana: ").withStyle(ChatFormatting.WHITE))

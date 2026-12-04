@@ -315,6 +315,15 @@ public final class ConfigEvento {
         return !hoy.isBefore(inicio) || !hoy.isAfter(fin);
     }
 
+    /** Día en que empezó (o empezará) el evento en curso: el último {@link #fechaInicio} que no está en el futuro. */
+    public java.time.LocalDate inicioDelEvento() {
+        java.time.LocalDate hoy = ahora().toLocalDate();
+        MonthDay md = parsearFecha(fechaInicio);
+        if (md == null) md = MonthDay.of(12, 20);
+        java.time.LocalDate d = md.atYear(hoy.getYear());
+        return d.isAfter(hoy) ? md.atYear(hoy.getYear() - 1) : d;
+    }
+
     private static MonthDay parsearFecha(String texto) {
         if (texto == null) return null;
         try {
