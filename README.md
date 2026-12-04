@@ -23,7 +23,7 @@ Mientras el evento está activo:
 - **Gorros de Navidad** en todos los mobs y **Creepers vestidos de Krampus** (ver abajo).
 - **Los caballos son renos** con nariz roja de Rudolph y astas (ver abajo).
 - **Papá Noel** (ver abajo): el comerciante ambulante se convierte en Papá Noel y cambia
-  **1 cubo de leche por 10 galletas**.
+  **1 cubo de leche por galletas de Papá Noel**.
 
 Cuando el evento termina:
 
@@ -314,7 +314,7 @@ dimensiones nuevas.
   aldeanos, criar animales y donar al árbol suma puntos de **buenos** (con tope, para no hacerlo
   con granjas).
 - Papá Noel cambia sus tratos según la lista: **a los malos les da carbón** por la leche; **a los
-  buenos, 16 galletas** por la leche, regalos y discos.
+  buenos, 8 galletas** por la leche, un regalo por 20 galletas y discos por 16.
 - A medianoche, **el Krampus visita a los malos**.
 - Cada jugador ve su estado con **`/navidad`**.
 - **Cómo se decide:** está en la lista de **buenos** con 10 o más puntos buenos y ninguno malo; en la de
@@ -465,7 +465,9 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 Mientras dura el evento:
 
 - **Cada comerciante ambulante es Papá Noel**: lleva el nombre "Papá Noel" en rojo y tiene un
-  único trato, **1 cubo de leche → 10 galletas** (hasta 32 veces por cada Papá Noel).
+  único trato, **1 cubo de leche → 6 galletas de Papá Noel** (hasta 8 veces por cada Papá Noel).
+  Las **galletas de Papá Noel** (doradas, con nombre) son la moneda del mercadillo: las que se
+  fabrican en la mesa de crafteo no valen, para que no se puedan comprar regalos a base de trigo.
 - **Llegada:** baja del cielo despacio, dejando una estela de nieve. Al tocar el suelo hay un
   estallido de copos y partículas, suena "Jingle Bells" con campanas y los jugadores cercanos ven
   el mensaje "¡Jo, jo, jo!". Si un comerciante aparece de forma natural, se transforma con el

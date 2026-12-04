@@ -49,6 +49,19 @@ public final class Concurso {
     /** Dónde estaba cada jugador antes de visitar una obra, para volver. */
     private static final Map<UUID, Vec3> VUELTA = new HashMap<>();
     private static final Map<UUID, ResourceKey<net.minecraft.world.level.Level>> VUELTA_MUNDO = new HashMap<>();
+    /** Cuándo visitó la última obra (ms): "volver" solo vale un rato, no es un teletransporte a casa para siempre. */
+    private static final Map<UUID, Long> VUELTA_CUANDO = new HashMap<>();
+    private static final Map<UUID, Long> ULTIMO_DANO = new HashMap<>();
+    private static final long VOLVER_MS = 15 * 60_000L, COMBATE_MS = 10_000L;
+
+    public static void alRecibirDano(ServerPlayer j) {
+        ULTIMO_DANO.put(j.getUUID(), System.currentTimeMillis());
+    }
+
+    private static boolean enCombate(ServerPlayer j) {
+        Long t = ULTIMO_DANO.get(j.getUUID());
+        return t != null && System.currentTimeMillis() - t < COMBATE_MS;
+    }
 
     private Concurso() {
     }
@@ -152,6 +165,9 @@ public final class Concurso {
             return GestorEvento.prefijo().append(Component.literal(d.concursoFase.equals("VOTACION")
                     ? "La inscripción ya cerró: ahora se vota con /navidad concurso." : "No hay ningún concurso abierto.").withStyle(ChatFormatting.YELLOW));
         }
+        if (j.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            return GestorEvento.prefijo().append(Component.literal("Las obras del concurso tienen que estar en el mundo normal.").withStyle(ChatFormatting.YELLOW));
+        }
         String id = j.getUUID().toString();
         d.concursoEntradas.removeIf(e -> e.uuid().equals(id));
         var p = j.blockPosition();
@@ -208,7 +224,13 @@ public final class Concurso {
         for (ServerLevel l : j.level().getServer().getAllLevels()) {
             if (l.dimension().identifier().toString().equals(e.pos().dimension())) destino = l;
         }
-        if (destino == null) return;
+        if (destino == null || !DatosEvento.get().concursoFase.equals("VOTACION")) return;
+        if (enCombate(j)) {
+            j.closeContainer();
+            j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal("Estás en combate: espera unos segundos para visitar obras.").withStyle(ChatFormatting.YELLOW)));
+            return;
+        }
+        VUELTA_CUANDO.put(j.getUUID(), System.currentTimeMillis());
         if (!VUELTA.containsKey(j.getUUID())) {
             VUELTA.put(j.getUUID(), j.position());
             VUELTA_MUNDO.put(j.getUUID(), j.level().dimension());
@@ -220,8 +242,11 @@ public final class Concurso {
     }
 
     public static Component volver(ServerPlayer j) {
+        if (enCombate(j)) return GestorEvento.prefijo().append(Component.literal("Estás en combate: espera unos segundos.").withStyle(ChatFormatting.YELLOW));
+        Long cuando = VUELTA_CUANDO.remove(j.getUUID());
         Vec3 v = VUELTA.remove(j.getUUID());
         var mundo = VUELTA_MUNDO.remove(j.getUUID());
+        if (v != null && (cuando == null || System.currentTimeMillis() - cuando > VOLVER_MS)) v = null;
         if (v == null) return GestorEvento.prefijo().append(Component.literal("No tienes adónde volver.").withStyle(ChatFormatting.GRAY));
         ServerLevel l = j.level().getServer().getLevel(mundo);
         if (l == null) l = (ServerLevel) j.level();

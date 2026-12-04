@@ -150,14 +150,14 @@ public final class BuenosMalos {
         switch (e) {
             case MALO -> ofertas.add(new MerchantOffer(new ItemCost(Items.MILK_BUCKET, 1), new ItemStack(Items.COAL, 10), usos, 0, 0F));
             case BUENO -> {
-                ofertas.add(new MerchantOffer(new ItemCost(Items.MILK_BUCKET, 1), new ItemStack(Items.COOKIE, 16), usos, 1, 0F));
-                ofertas.add(new MerchantOffer(new ItemCost(Items.COOKIE, 8),
+                ofertas.add(new MerchantOffer(new ItemCost(Items.MILK_BUCKET, 1), Premios.galletas(8), usos, 1, 0F));
+                ofertas.add(new MerchantOffer(Premios.costeGalletas(20),
                         Premios.saco("Regalo de Papá Noel", Premios.contenidoRegalo(j.getRandom())), 3, 1, 0F));
                 if (PastaLandEventos.config().villancicos) {
-                    ofertas.add(new MerchantOffer(new ItemCost(Items.COOKIE, 16), Premios.disco(j.getRandom().nextInt(4)), 2, 1, 0F));
+                    ofertas.add(new MerchantOffer(Premios.costeGalletas(16), Premios.disco(j.getRandom().nextInt(4)), 2, 1, 0F));
                 }
             }
-            case NORMAL -> ofertas.add(new MerchantOffer(new ItemCost(Items.MILK_BUCKET, 1), new ItemStack(Items.COOKIE, 10), usos, 1, 0F));
+            case NORMAL -> ofertas.add(new MerchantOffer(new ItemCost(Items.MILK_BUCKET, 1), Premios.galletas(6), usos, 1, 0F));
         }
         int[] hechos = USOS.get(clave(santa, j));
         if (hechos != null) {

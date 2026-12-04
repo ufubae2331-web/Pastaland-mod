@@ -222,6 +222,19 @@ public final class Duelo {
             AABB zona = new AABB(a.getX() - TAM, a.getY() - 8, a.getZ() - TAM, a.getX() + PARCELAS.size() * (TAM + HUECO) + TAM,
                     a.getY() + ALTURA_MAX + 8, a.getZ() + TAM);
             level.getEntitiesOfClass(ItemEntity.class, zona).forEach(net.minecraft.world.entity.Entity::discard);
+            // Cofres, barriles, shulkers, tolvas... que se llenaron en creativo: se vacían (si no, se romperían en survival).
+            for (int cx = ((int) zona.minX) >> 4; cx <= ((int) zona.maxX) >> 4; cx++) {
+                for (int cz = ((int) zona.minZ) >> 4; cz <= ((int) zona.maxZ) >> 4; cz++) {
+                    for (var be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                        if (be instanceof net.minecraft.world.Container c && zona.contains(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()))) c.clearContent();
+                    }
+                }
+            }
+            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, zona, x -> x instanceof net.minecraft.world.entity.decoration.ItemFrame
+                    || x instanceof net.minecraft.world.entity.decoration.ArmorStand || x instanceof net.minecraft.world.entity.vehicle.ContainerEntity)) {
+                if (e instanceof net.minecraft.world.entity.decoration.ItemFrame f) f.setItem(ItemStack.EMPTY);
+                else e.discard();
+            }
         }
         fase = Fase.NADA;
         PARCELAS.clear();
@@ -243,9 +256,17 @@ public final class Duelo {
             ItemStack s = inv.getItem(i);
             items.add(s.isEmpty() ? "" : Estadisticas.aJson(j.level().getServer(), s));
         }
+        // También el cofre de ender y la experiencia: en creativo se podrían llenar o subir gratis.
+        List<String> ender = new ArrayList<>();
+        var ec = j.getEnderChestInventory();
+        for (int i = 0; i < ec.getContainerSize(); i++) {
+            ItemStack s = ec.getItem(i);
+            ender.add(s.isEmpty() ? "" : Estadisticas.aJson(j.level().getServer(), s));
+        }
         BlockPos p = j.blockPosition();
         DatosEvento.get().respaldos.put(j.getUUID().toString(), new Respaldo(items, j.gameMode().getName(),
-                new Posicion(j.level().dimension().identifier().toString(), p.getX(), p.getY(), p.getZ()), j.getYRot()));
+                new Posicion(j.level().dimension().identifier().toString(), p.getX(), p.getY(), p.getZ()), j.getYRot(),
+                ender, j.experienceLevel, j.experienceProgress));
         DatosEvento.guardar(); // Inmediato: si el servidor se cae, el inventario no se pierde.
     }
 
@@ -262,6 +283,20 @@ public final class Duelo {
                 int slot = i;
                 Estadisticas.deJson(server, json).ifPresent(s -> inv.setItem(slot, s));
             }
+        }
+        if (r.ender() != null) {
+            var ec = j.getEnderChestInventory();
+            ec.clearContent();
+            for (int i = 0; i < Math.min(r.ender().size(), ec.getContainerSize()); i++) {
+                String json = r.ender().get(i);
+                if (!json.isEmpty()) {
+                    int slot = i;
+                    Estadisticas.deJson(server, json).ifPresent(s -> ec.setItem(slot, s));
+                }
+            }
+            j.setExperienceLevels(r.nivel());
+            j.experienceProgress = r.progreso();
+            j.connection.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(j.experienceProgress, j.totalExperience, j.experienceLevel));
         }
         j.setGameMode(GameType.byName(r.modo(), GameType.SURVIVAL));
         for (ServerLevel l : server.getAllLevels()) {

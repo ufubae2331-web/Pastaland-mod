@@ -150,7 +150,7 @@ public final class RenosPerdidos {
         if (exito) {
             for (String id : d.participantes) {
                 Lugares.entregar(server, id, Premios.saco("Regalo de Papá Noel agradecido", List.of(
-                        new ItemStack(Items.COOKIE, 16), new ItemStack(Items.FIREWORK_ROCKET, 8), new ItemStack(Items.GOLDEN_CARROT, 8),
+                        Premios.galletas(16), new ItemStack(Items.FIREWORK_ROCKET, 8), new ItemStack(Items.GOLDEN_CARROT, 8),
                         new ItemStack(Items.EMERALD, 4))));
             }
             for (ServerPlayer j : server.getPlayerList().getPlayers()) {
@@ -220,7 +220,7 @@ public final class RenosPerdidos {
             Piezas.quitar(h);
         }
         Premios.dar(j, Premios.saco("Gracias por encontrar a " + r.nombre(), List.of(
-                new ItemStack(Items.EMERALD, 5), new ItemStack(Items.GOLDEN_APPLE, 1), new ItemStack(Items.COOKIE, 12))));
+                new ItemStack(Items.EMERALD, 5), new ItemStack(Items.GOLDEN_APPLE, 1), Premios.galletas(12))));
         Estadisticas.sumar(j, Estadisticas.RENOS, 1);
         BuenosMalos.ajustar(j.getUUID(), j.getGameProfile().name(), true, 3);
         long quedan = d.renos.stream().filter(x -> !x.encontrado()).count();

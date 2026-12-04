@@ -85,7 +85,7 @@ public final class Calendario {
             case 5 -> p.add(new ItemStack(Items.EXPERIENCE_BOTTLE, 16));
             case 6 -> {
                 p.add(Premios.disco(0));
-                p.add(new ItemStack(Items.COOKIE, 16));
+                p.add(Premios.galletas(16));
             }
             case 7 -> p.add(libro(reg, Enchantments.EFFICIENCY, 5));
             case 8 -> p.add(new ItemStack(Items.DIAMOND, 4));
@@ -119,7 +119,7 @@ public final class Calendario {
                 p.add(new ItemStack(Items.CAKE));
                 p.add(new ItemStack(Items.FIREWORK_ROCKET, 16));
             }
-            default -> p.add(new ItemStack(Items.COOKIE, 8));
+            default -> p.add(Premios.galletas(8));
         }
         return p;
     }

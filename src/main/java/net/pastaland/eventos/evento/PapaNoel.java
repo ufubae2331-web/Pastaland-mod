@@ -44,7 +44,7 @@ import java.util.WeakHashMap;
 
 /**
  * Papá Noel: durante el evento el comerciante ambulante se convierte en Papá Noel, que cambia
- * 1 cubo de leche por 10 galletas. Llega bajando del cielo y, pasado su tiempo, se despide subiendo
+ * 1 cubo de leche por galletas de Papá Noel. Llega bajando del cielo y, pasado su tiempo, se despide subiendo
  * entre copos de nieve.
  * <p>
  * El estado se guarda en las etiquetas del propio comerciante (como {@code /tag}), así que sobrevive
@@ -142,7 +142,7 @@ public final class PapaNoel {
         ofertas.clear();
         ofertas.add(new MerchantOffer(
                 new ItemCost(Items.MILK_BUCKET, 1),
-                new ItemStack(Items.COOKIE, 10),
+                net.pastaland.eventos.funciones.Premios.galletas(6),
                 config.papaNoelUsos,
                 1,
                 0.0F));
@@ -406,7 +406,7 @@ public final class PapaNoel {
             server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
                     .append(Component.literal("🎅 ¡Papá Noel ha llegado cerca de ").withStyle(ChatFormatting.WHITE))
                     .append(Component.literal(elegido.getGameProfile().name()).withStyle(ChatFormatting.GOLD))
-                    .append(Component.literal("! Cambia 1 cubo de leche por 10 galletas durante "
+                    .append(Component.literal("! Cambia 1 cubo de leche por galletas de Papá Noel durante "
                             + config.papaNoelMinutos + " minutos.").withStyle(ChatFormatting.WHITE)), false);
         }
     }

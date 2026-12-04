@@ -175,7 +175,7 @@ public final class Mercadillo {
     }
 
     private static int galletas(ServerPlayer j) {
-        return j.getInventory().clearOrCountMatchingItems(s -> s.is(Items.COOKIE), 0, j.inventoryMenu.getCraftSlots());
+        return j.getInventory().clearOrCountMatchingItems(Premios::esGalleta, 0, j.inventoryMenu.getCraftSlots());
     }
 
     private static int puntos(ServerPlayer j) {
@@ -234,7 +234,7 @@ public final class Mercadillo {
             Premios.sonar(j, SoundEvents.VILLAGER_NO, 0.8F, 1F);
             return;
         }
-        j.getInventory().clearOrCountMatchingItems(s -> s.is(Items.COOKIE), o.galletas(), j.inventoryMenu.getCraftSlots());
+        j.getInventory().clearOrCountMatchingItems(Premios::esGalleta, o.galletas(), j.inventoryMenu.getCraftSlots());
         Premios.dar(j, o.producto().apply(j));
         Estadisticas.sumar(j, Estadisticas.MERCADILLO, 1);
         Premios.sonar(j, SoundEvents.VILLAGER_YES, 0.8F, 1.2F);

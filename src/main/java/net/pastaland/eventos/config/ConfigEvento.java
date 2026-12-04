@@ -83,8 +83,8 @@ public final class ConfigEvento {
     public int papaNoelMinutos = 20;
     /** Cada cuántos minutos llega Papá Noel solo junto a algún jugador (0 = solo con los comerciantes naturales o por comando). */
     public int papaNoelVisitaCadaMinutos = 60;
-    /** Veces que se puede hacer el trato (1 cubo de leche → 10 galletas) con cada Papá Noel. */
-    public int papaNoelUsos = 32;
+    /** Veces que se puede hacer el trato (1 cubo de leche → 6-8 galletas de Papá Noel) con cada Papá Noel. */
+    public int papaNoelUsos = 8;
 
     /** Gorro de Navidad en todos los mobs y Creepers vestidos de Krampus (necesita el paquete de recursos). */
     public boolean gorrosActivos = true;

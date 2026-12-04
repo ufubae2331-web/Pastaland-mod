@@ -68,9 +68,42 @@ public final class Premios {
         int r = random.nextInt(total);
         for (Opcion o : REGALO) {
             r -= o.peso();
-            if (r < 0) return new ItemStack(o.item(), o.min() + random.nextInt(o.max() - o.min() + 1));
+            if (r < 0) {
+                int n = o.min() + random.nextInt(o.max() - o.min() + 1);
+                return o.item() == Items.COOKIE ? galletas(n) : new ItemStack(o.item(), n);
+            }
         }
-        return new ItemStack(Items.COOKIE, 8);
+        return galletas(8);
+    }
+
+    private static final net.minecraft.world.item.component.CustomData MARCA_GALLETA;
+    static {
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putBoolean("pastaland_galleta", true);
+        MARCA_GALLETA = net.minecraft.world.item.component.CustomData.of(t);
+    }
+
+    /**
+     * Galletas de Papá Noel: la moneda del mercadillo. Llevan una marca, así que las de la mesa de crafteo
+     * (2 de trigo + 1 de cacao = 8) no valen: si no, se podían fabricar sacos con diamantes a base de trigo.
+     */
+    public static ItemStack galletas(int n) {
+        ItemStack s = new ItemStack(Items.COOKIE, n);
+        s.set(DataComponents.CUSTOM_DATA, MARCA_GALLETA);
+        s.set(DataComponents.CUSTOM_NAME, Component.literal("Galleta de Papá Noel").withStyle(st -> st.withItalic(false).withColor(ChatFormatting.GOLD)));
+        s.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                Component.literal("Se canjea en el mercadillo y con Papá Noel").withStyle(ChatFormatting.GRAY))));
+        return s;
+    }
+
+    public static boolean esGalleta(ItemStack s) {
+        return s.is(Items.COOKIE) && MARCA_GALLETA.equals(s.get(DataComponents.CUSTOM_DATA));
+    }
+
+    /** Lo que pide un trato que se paga con galletas de Papá Noel. */
+    public static net.minecraft.world.item.trading.ItemCost costeGalletas(int n) {
+        return new net.minecraft.world.item.trading.ItemCost(Items.COOKIE.builtInRegistryHolder(), n,
+                net.minecraft.core.component.DataComponentExactPredicate.expect(DataComponents.CUSTOM_DATA, MARCA_GALLETA));
     }
 
     /** Un saco de regalo (un "bundle" ya lleno) con el nombre dado. */

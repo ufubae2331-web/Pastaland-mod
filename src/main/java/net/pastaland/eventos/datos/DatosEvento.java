@@ -169,7 +169,7 @@ public final class DatosEvento {
     public record Entrada(String uuid, String nombre, Posicion pos) {
     }
 
-    public record Respaldo(List<String> inventario, String modo, Posicion pos, float yaw) {
+    public record Respaldo(List<String> inventario, String modo, Posicion pos, float yaw, List<String> ender, int nivel, float progreso) {
     }
 
     public static DatosEvento get() {

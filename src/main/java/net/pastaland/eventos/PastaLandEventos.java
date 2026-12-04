@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.pastaland.eventos.funciones.Arbol;
 import net.pastaland.eventos.funciones.Duelo;
+import net.pastaland.eventos.funciones.Concurso;
 import net.pastaland.eventos.funciones.Duendes;
 import net.pastaland.eventos.funciones.BuenosMalos;
 import net.pastaland.eventos.funciones.Krampus;
@@ -87,6 +88,9 @@ public final class PastaLandEventos implements ModInitializer {
                 BuenosMalos.alMatar(level, asesino, victima));
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entidad, fuente, base, recibido, bloqueado) ->
                 KrampusGigante.alDanar(entidad, fuente, recibido));
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entidad, fuente, base, recibido, bloqueado) -> {
+            if (entidad instanceof ServerPlayer j && recibido > 0) Concurso.alRecibirDano(j);
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> KrampusGigante.alMorir(entidad));
         ServerLivingEntityEvents.AFTER_DEATH.register((entidad, dano) -> {
             if (entidad instanceof ServerPlayer j) Krampus.alMorir(j);
