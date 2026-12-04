@@ -258,6 +258,7 @@ public final class ConfigEvento {
         guerraBolasMinutos = Math.clamp(guerraBolasMinutos, 1, 30);
         nocheKrampusProbabilidad = Math.clamp(nocheKrampusProbabilidad, 0.0, 1.0);
         if (rudolphDoradoProbabilidad == 0.10) rudolphDoradoProbabilidad = 0.03; // el 10 % era demasiado: vuelve al 3 %
+        if (papaNoelUsos == 32) papaNoelUsos = 8; // el valor viejo por defecto: 32 tratos daban galletas casi infinitas
         rudolphDoradoProbabilidad = Math.clamp(rudolphDoradoProbabilidad, 0.0, 1.0);
         arbolHoraReparto = Math.clamp(arbolHoraReparto, 0, 23);
         tesorosPorDia = Math.clamp(tesorosPorDia, 1, 20);
