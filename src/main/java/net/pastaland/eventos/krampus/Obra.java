@@ -6,6 +6,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -93,6 +96,17 @@ public final class Obra {
                 .setValue(BlockStateProperties.HALF, arriba ? Half.TOP : Half.BOTTOM);
     }
 
+    /** Tronco o pilar acostado sobre el eje {@code a}. */
+    public static BlockState eje(Block b, Direction.Axis a) {
+        return b.defaultBlockState().setValue(BlockStateProperties.AXIS, a);
+    }
+
+    /** Trampilla: abierta queda pegada al lado contrario de {@code d}; cerrada, arriba o abajo del bloque. */
+    public static BlockState trampilla(Block b, Direction d, boolean abierta, boolean arriba) {
+        return b.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d)
+                .setValue(BlockStateProperties.OPEN, abierta).setValue(BlockStateProperties.HALF, arriba ? Half.TOP : Half.BOTTOM);
+    }
+
     public static BlockState losaArriba(Block b) {
         return b.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP);
     }
@@ -145,6 +159,7 @@ public final class Obra {
     /** Coloca hasta {@code cuantos} bloques. Devuelve true cuando ya terminó. */
     public boolean avanzar(ServerLevel level, int cuantos) {
         if (cola == null) {
+            conectar();
             cola = new ArrayList<>(bloques.entrySet());
             // Primero los bloques sólidos y después lo que se apoya en ellos (nieve, velas, faroles...).
             cola.sort((a, b) -> Boolean.compare(apoyado(a.getValue()), apoyado(b.getValue())));
@@ -161,6 +176,27 @@ public final class Obra {
             }
         }
         return hecho >= cola.size();
+    }
+
+    /**
+     * Como se coloca sin avisar a los vecinos, vallas, paneles y barrotes no se unirían solos (quedarían como postes):
+     * se calculan aquí sus uniones con lo que tienen al lado en la obra.
+     */
+    private void conectar() {
+        for (Map.Entry<BlockPos, BlockState> e : bloques.entrySet()) {
+            BlockState s = e.getValue();
+            if (!(s.getBlock() instanceof CrossCollisionBlock)) continue;
+            boolean valla = s.getBlock() instanceof FenceBlock;
+            for (Map.Entry<Direction, net.minecraft.world.level.block.state.properties.BooleanProperty> d
+                    : CrossCollisionBlock.PROPERTY_BY_DIRECTION.entrySet()) {
+                BlockState v = bloques.get(e.getKey().relative(d.getKey()));
+                boolean une = v != null && !v.isAir() && (v.getBlock() instanceof CrossCollisionBlock
+                        ? (v.getBlock() instanceof FenceBlock) == valla
+                        : v.isSolidRender() || v.getBlock() instanceof FenceGateBlock);
+                s = s.setValue(d.getValue(), une);
+            }
+            e.setValue(s);
+        }
     }
 
     private static boolean apoyado(BlockState s) {

@@ -550,6 +550,7 @@ public final class Pesadilla {
         Display.BlockDisplay cajita = Piezas.bloque(l, Escenarios.CAJITA, Blocks.JUKEBOX.defaultBlockState(), new Vector3f(), 0.3F, false);
         Piezas.anadir(l, cajita);
         DECORADO.add(cajita);
+        AdornosCasa.crear(l);
         actualizarArbol();
     }
 
@@ -587,6 +588,7 @@ public final class Pesadilla {
             CAMPANA_VISTA[i] = ARBOL_VISTA[i] = null;
             CAMPANA_INT[i] = ARBOL_INT[i] = null;
         }
+        AdornosCasa.quitar();
         DECORADO.forEach(Piezas::quitar);
         DECORADO.clear();
         quitarSusto();
@@ -739,6 +741,7 @@ public final class Pesadilla {
             }
         }
         Embrujo.tick(l, t);
+        AdornosCasa.tick(t);
         if (sustoPendiente >= 0 && t >= sustoPendiente) {
             sustoPendiente = -1;
             ServerPlayer v = server.getPlayerList().getPlayer(sustoVictima);
@@ -865,12 +868,14 @@ public final class Pesadilla {
 
     private static void apagon(ServerLevel l) {
         for (BlockPos p : Escenarios.LAMPARAS) lampara(l, p, false);
+        AdornosCasa.luces(false);
         l.playSound(null, BlockPos.containing(Escenarios.ARBOL), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 1.5F, 0.5F);
         for (ServerPlayer j : l.players()) j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, false));
     }
 
     private static void restaurarLuces(ServerLevel l) {
         for (BlockPos p : Escenarios.LAMPARAS) lampara(l, p, true);
+        AdornosCasa.luces(true);
     }
 
     private static void lampara(ServerLevel l, BlockPos p, boolean on) {

@@ -252,8 +252,15 @@ cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Qui
 |---|---|
 | ![El Krampus en 3D](docs/pesadilla-krampus.jpg) | ![El portal de la pesadilla](docs/pesadilla-portal.jpg) |
 
-1. **La esfera de nieve.** Una bola de cristal con una casa embrujada (salón, cocina, cuarto de
-   los niños, dormitorio, desván, cobertizo), un muñeco de nieve que te sigue con la mirada, huellas
+1. **La esfera de nieve.** Una bola de cristal con una casa embrujada de dos pisos y desván: planta
+   baja de piedra vieja y primer piso de estuco con entramado de madera, porche con columnas y
+   mecedora, tejado con buhardillas y hastial sobre la entrada, ventanas con postigos y una chimenea
+   de ladrillo con remate de piedra. Por dentro está amueblada (salón con chimenea, sofá, librería y
+   reloj de pie; comedor y cocina; cuarto de los niños; dormitorio; desván; cobertizo con banco de
+   trabajo) y decorada con los **modelos 3D del paquete**: guirnaldas de bombillas de colores que
+   parpadean (y se apagan con los apagones), bolas y estrella en el árbol, regalos, la corona de la
+   puerta, el gorro de Papá Noel abandonado en la mecedora, el saco en el desván, un reno helado y el
+   trineo volcado en el jardín. Hay además un muñeco de nieve que te sigue con la mirada, huellas
    de pezuña y sustos: el Krampus **ronda por fuera** y se para a mirarte por las ventanas (de noche se
    le ven los ojos rojos, y cuando se queda mirando brillan hasta a través de las paredes; si te
    acercas, desaparece con una risa), las **puertas se cierran de golpe**, se oyen **pasos en el piso
