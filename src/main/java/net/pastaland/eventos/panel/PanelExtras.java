@@ -102,13 +102,14 @@ public final class PanelExtras {
 
     public static void abrir(ServerPlayer op) {
         SimpleContainer cont = new SimpleContainer(54);
+        Component titulo = PanelOp.titulo(op, "Más actividades");
         rellenar(cont);
-        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op), Component.literal("⚙ Más actividades · PastaLand")));
+        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op), titulo));
     }
 
     private static void rellenar(SimpleContainer cont) {
         ConfigEvento c = PastaLandEventos.config();
-        ItemStack relleno = icono(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+        ItemStack relleno = PanelOp.relleno();
         for (int i = 0; i < 54; i++) cont.setItem(i, relleno.copy());
         DatosEvento d = DatosEvento.get();
         long tesoros = d.tesoros.stream().filter(t -> t.encontradoPor().isEmpty()).count();

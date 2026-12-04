@@ -35,6 +35,9 @@ public abstract class EntityMixin {
         Entity self = (Entity) (Object) this;
         if ((pastaland$esGorro() || self.getTags().contains(Duendes.SOLO_PAQUETE)) && !GorrosNavidad.puedeVer(jugador)) {
             cir.setReturnValue(false);
+        } else if (self.getTags().contains(Piezas.SIN_PAQUETE) && GorrosNavidad.puedeVer(jugador)) {
+            // Versión de bloques de algo que tiene modelo 3D: quien tiene el paquete ve el modelo.
+            cir.setReturnValue(false);
         } else if (Duendes.tieneAspecto(self) && GorrosNavidad.puedeVer(jugador)) {
             // Quien tiene el paquete ve el maniquí con la skin de duende, no el aldeano.
             cir.setReturnValue(false);

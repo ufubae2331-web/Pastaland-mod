@@ -67,9 +67,7 @@ gorro = {
         {"name": "pompon", "from": [6.25, 8.75, 13.25], "to": [9.75, 12.25, 16.75], "faces": caras(P)},
     ],
 }
-guardar_json(RAIZ / "pastaland/models/item/gorro_navidad.json", gorro)
-guardar_json(RAIZ / "pastaland/items/gorro_navidad.json",
-             {"model": {"type": "minecraft:model", "model": "pastaland:item/gorro_navidad"}})
+# El gorro de Navidad ahora lo genera tools/generar_navidad3d.py (versión con la punta caída).
 
 # ---------------------------------------------------------------- Cuernos del Krampus
 img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))

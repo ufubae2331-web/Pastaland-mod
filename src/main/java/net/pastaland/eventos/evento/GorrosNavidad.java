@@ -45,7 +45,8 @@ public final class GorrosNavidad {
         GORRO("gorro_navidad"),
         CUERNOS_KRAMPUS("cuernos_krampus"),
         ASTAS_RENO("astas_reno"),
-        ASTAS_DORADAS("astas_doradas");
+        ASTAS_DORADAS("astas_doradas"),
+        SACO("saco_papanoel");
 
         final ItemStack item;
 
@@ -218,11 +219,15 @@ public final class GorrosNavidad {
     }
 
     private static boolean admite(Mob mob) {
-        return mob.isAlive() && !EXCLUIDOS.contains(mob.getType()) && !PapaNoel.es(mob)
+        return mob.isAlive() && (PapaNoel.es(mob) || !EXCLUIDOS.contains(mob.getType()))
                 && !net.pastaland.eventos.funciones.Duendes.es(mob);
     }
 
+    /** Papá Noel no lleva gorro (ya tiene el suyo): lleva el saco de regalos a la espalda. */
+    private static final Ajuste SACO_PAPANOEL = new Ajuste(0.62F, -0.42F, 0F, 0.95F, Adorno.SACO);
+
     private static Ajuste ajuste(Mob mob) {
+        if (PapaNoel.es(mob)) return SACO_PAPANOEL;
         Ajuste a = AJUSTES.get(mob.getType());
         if (a != null) return a;
         // Mob sin ajuste propio (acuáticos, slimes, mobs nuevos…): gorro encima de su caja, centrado.
@@ -316,7 +321,7 @@ public final class GorrosNavidad {
         double z = mob.getZ() + Mth.cos(cuerpo) * a.cuello() * tam + Mth.cos(cabeza) * a.cabeza() * tam;
         // Las crías tienen la cabeza proporcionalmente más grande: el gorro va un poco más alto.
         double y = mob.getY() + a.alto() * tam + (mob.isBaby() ? 0.07 : 0.0);
-        gorro.snapTo(x, y, z, mob.getYHeadRot(), 0F);
+        gorro.snapTo(x, y, z, a.adorno() == Adorno.SACO ? mob.yBodyRot : mob.getYHeadRot(), 0F);
     }
 
     /**

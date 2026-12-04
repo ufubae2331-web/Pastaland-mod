@@ -120,16 +120,35 @@ public final class PanelOp {
     private PanelOp() {
     }
 
+    /** ¿El OP que usa ahora el panel tiene el paquete de recursos? (entonces se ve el fondo navideño). */
+    static boolean fondo;
+
+    /** Título de la ventana: con el paquete lleva delante el fondo navideño (un carácter de la fuente pastaland:panel). */
+    static Component titulo(ServerPlayer op, String texto) {
+        fondo = net.pastaland.eventos.evento.GorrosNavidad.puedeVer(op);
+        if (!fondo) return Component.literal("⚙ " + texto + " · PastaLand");
+        return Component.empty()
+                .append(Component.literal("\uF801\uE000\uF802").withStyle(st -> st.withFont(
+                        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("pastaland", "panel")))
+                        .withColor(ChatFormatting.WHITE)))
+                .append(Component.literal("❄ " + texto + " ❄").withStyle(st -> st.withColor(0xFFE9A8).withBold(true)));
+    }
+
+    /** Lo que ocupa los huecos vacíos: nada si se ve el fondo navideño, cristal gris si no. */
+    static ItemStack relleno() {
+        return fondo ? ItemStack.EMPTY : icono(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+    }
+
     public static void abrir(ServerPlayer op) {
         SimpleContainer cont = new SimpleContainer(54);
+        Component t = titulo(op, "Panel de Navidad");
         rellenar(cont);
-        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op),
-                Component.literal("⚙ Panel de Navidad · PastaLand")));
+        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op), t));
     }
 
     private static void rellenar(SimpleContainer cont) {
         ConfigEvento c = PastaLandEventos.config();
-        ItemStack relleno = icono(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+        ItemStack relleno = relleno();
         for (int i = 0; i < 54; i++) cont.setItem(i, relleno.copy());
 
         boolean activo = GestorEvento.activo();
@@ -169,7 +188,7 @@ public final class PanelOp {
         }
     }
 
-    private static ItemStack icono(Item item, String nombre, ChatFormatting color, String... lore) {
+    static ItemStack icono(Item item, String nombre, ChatFormatting color, String... lore) {
         ItemStack s = new ItemStack(item);
         s.set(DataComponents.CUSTOM_NAME, Component.literal(nombre).withStyle(st -> st.withItalic(false).withColor(color)));
         List<Component> lineas = new ArrayList<>();
@@ -183,6 +202,7 @@ public final class PanelOp {
     }
 
     private static void pulsar(ServerPlayer op, int slot, SimpleContainer cont) {
+        fondo = net.pastaland.eventos.evento.GorrosNavidad.puedeVer(op);
         ConfigEvento c = PastaLandEventos.config();
         if (slot == 8) {
             op.closeContainer();

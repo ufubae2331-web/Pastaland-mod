@@ -89,7 +89,8 @@ public final class PanelActividades {
 
     public static void abrir(ServerPlayer op) {
         SimpleContainer cont = new SimpleContainer(54);
-        ItemStack relleno = icono(Items.GRAY_STAINED_GLASS_PANE, " ", ChatFormatting.GRAY);
+        Component titulo = PanelOp.titulo(op, "Actividades");
+        ItemStack relleno = PanelOp.relleno();
         for (int i = 0; i < 54; i++) cont.setItem(i, relleno.copy());
         DatosEvento d = DatosEvento.get();
         cont.setItem(4, icono(Items.FIREWORK_STAR, "Actividades", ChatFormatting.LIGHT_PURPLE,
@@ -100,7 +101,7 @@ public final class PanelActividades {
         for (Map.Entry<Integer, Boton> e : BOTONES.entrySet()) {
             cont.setItem(e.getKey(), icono(e.getValue().icono(), "▶ " + e.getValue().nombre(), ChatFormatting.GOLD, e.getValue().descripcion()));
         }
-        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op), Component.literal("⚙ Actividades · PastaLand")));
+        op.openMenu(new SimpleMenuProvider((id, inv, p) -> new Ventana(id, inv, cont, op), titulo));
     }
 
     private static ItemStack icono(Item item, String nombre, ChatFormatting color, String... lore) {

@@ -192,6 +192,7 @@ TEXTURAS = {
     "cinta": lambda: liso((176, 16, 20), 8),
     "oro": lambda: liso((214, 170, 50), 14),
     "media": tex_media,
+    "brasa": lambda: liso((150, 12, 6), 24),
 }
 
 
@@ -280,7 +281,7 @@ def construir():
     segmentos(pelvis, (0, 0.05, -0.42), rot_x(math.radians(-120)), [(0, 0, 0), (12, 0, 0), (14, 0, 0)], "pelo", 0.22, 0.16, 0.08)
     H.append(pelvis)
 
-    torso = Hueso("torso", "pelvis", (0, 0.25, 0), giro=(32, 0, 0))
+    torso = Hueso("torso", "pelvis", (0, 0.25, 0), giro=(38, 0, 0))
     torso.caja([-0.6, 0, -0.4], [0.6, 0.85, 0.36], "piel")
     for i, y in enumerate((0.18, 0.36, 0.54, 0.72)):  # costillas marcadas
         ancho = 0.5 - i * 0.02
@@ -302,16 +303,19 @@ def construir():
         y = 1.0 + math.cos(math.radians(38)) * (t - 1.0)
         torso.caja([x - 0.09, y - 0.18, 0.5], [x + 0.09, y, 0.66], "oro")
     # Canasta a la espalda (con unas piernas de niño asomando...) y sus correas.
-    torso.caja([-0.6, 0.5, -1.36], [0.6, 1.75, -0.52], "mimbre")
-    torso.caja([-0.66, 1.66, -1.42], [0.66, 1.82, -0.46], "mimbre")
+    torso.caja([-0.78, 0.4, -1.5], [0.78, 1.85, -0.52], "mimbre")
+    torso.caja([-0.86, 1.76, -1.58], [0.86, 1.94, -0.44], "mimbre")
+    torso.caja([-0.7, 0.3, -1.42], [0.7, 0.42, -0.6], "mimbre")
     torso.espejo([0.38, 0.35, -0.56], [0.5, 1.95, -0.48], "cadena")
-    torso.caja([-0.27, 1.7, -1.12], [-0.13, 2.35, -0.98], "media", rot=(-22, 0, 8), origen=(-0.2, 1.75, -1.05))
-    torso.caja([-0.3, 2.3, -1.22], [-0.1, 2.42, -0.95], "pezuna", rot=(-22, 0, 8), origen=(-0.2, 1.75, -1.05))
-    torso.caja([0.08, 1.7, -1.0], [0.22, 2.2, -0.86], "media", rot=(-8, 0, -14), origen=(0.15, 1.75, -0.93))
-    torso.caja([0.06, 2.16, -1.08], [0.25, 2.28, -0.82], "pezuna", rot=(-8, 0, -14), origen=(0.15, 1.75, -0.93))
+    torso.caja([-0.34, 1.8, -1.2], [-0.16, 2.7, -1.02], "media", rot=(-22, 0, 8), origen=(-0.25, 1.85, -1.1))
+    torso.caja([-0.38, 2.64, -1.3], [-0.12, 2.8, -0.98], "pezuna", rot=(-22, 0, 8), origen=(-0.25, 1.85, -1.1))
+    torso.caja([0.1, 1.8, -1.06], [0.28, 2.5, -0.88], "media", rot=(-8, 0, -14), origen=(0.19, 1.85, -0.97))
+    torso.caja([0.08, 2.44, -1.14], [0.31, 2.6, -0.84], "pezuna", rot=(-8, 0, -14), origen=(0.19, 1.85, -0.97))
+    # Un bracito asomando por el borde de la canasta.
+    torso.caja([0.55, 1.6, -1.3], [0.68, 2.25, -1.17], "media", rot=(0, 0, -35), origen=(0.6, 1.8, -1.24))
     H.append(torso)
 
-    cabeza = Hueso("cabeza", "torso", (0, 1.95, 0.32), giro=(-30, 0, 0), k=K)
+    cabeza = Hueso("cabeza", "torso", (0, 1.95, 0.32), giro=(-36, 0, 0), k=K)
     cabeza.caja([-0.27, -0.32, -0.26], [0.27, 0.15, 0.24], "pelo2")
     cabeza.caja([-0.36, 0.05, -0.36], [0.36, 0.62, 0.32], "cara")
     cabeza.caja([-0.39, 0.44, 0.2], [0.39, 0.6, 0.42], "cara")                    # cejas salientes
@@ -334,7 +338,8 @@ def construir():
     H.append(cabeza)
 
     ojos = Hueso("ojos", "cabeza", (0, 0, 0), brilla=True, k=K)
-    ojos.espejo([0.12, 0.37, 0.33], [0.29, 0.46, 0.37], "ojo", luz=15)
+    ojos.espejo([0.09, 0.34, 0.33], [0.32, 0.5, 0.375], "ojo", luz=15)
+    ojos.espejo([0.06, 0.31, 0.31], [0.35, 0.53, 0.335], "brasa", luz=12)
     H.append(ojos)
 
     mand = Hueso("mandibula", "cabeza", (0, 0.06 * K, 0.34 * K), giro=(10, 0, 0), k=K)
@@ -352,8 +357,10 @@ def construir():
 
     for lado, s in (("i", 1), ("d", -1)):
         brazo = Hueso("brazo_" + lado, "torso", (0.9 * s, 1.62, 0.04), giro=(-24, 0, 10 * s))
-        brazo.caja([-0.3, -0.5, -0.32], [0.3, 0.18, 0.32], "pelo")
-        brazo.caja([-0.16, -1.58, -0.16], [0.16, -0.35, 0.16], "pelo2")
+        brazo.caja([-0.42, -0.62, -0.42], [0.42, 0.28, 0.42], "pelo")
+        brazo.caja([-0.3, 0.1, -0.34], [0.3, 0.46, 0.3], "pelo2", rot=(0, 0, -18 * s), origen=(0, 0.2, 0))  # hombrera de pelo erizado
+        brazo.caja([-0.25, -1.58, -0.25], [0.25, -0.35, 0.25], "pelo2")
+        brazo.caja([-0.29, -1.2, -0.29], [0.29, -0.6, 0.27], "pelo")
         brazo.caja([-0.05, -1.62, -0.36], [0.05, -1.5, -0.12], "cuerno", rot=(-30, 0, 0), origen=(0, -1.55, -0.15))
         # Pelo desgreñado colgando del brazo.
         brazo.caja([-0.2, -1.35, -0.26], [0.2, -0.2, -0.1], "pelo", rot=(12, 0, 0), origen=(0, -0.2, -0.18))
@@ -362,15 +369,16 @@ def construir():
         H.append(brazo)
 
         ante = Hueso("antebrazo_" + lado, "brazo_" + lado, (0, -1.56, 0), giro=(-22, 0, 0))
-        ante.caja([-0.12, -1.5, -0.12], [0.12, 0, 0.12], "piel")
-        ante.caja([-0.17, -1.38, -0.17], [0.17, -1.04, 0.17], "pelo")
-        ante.caja([-0.15, -0.9, -0.24], [0.15, 0.0, -0.1], "pelo2", rot=(10, 0, 0), origen=(0, 0, -0.15))
-        ante.caja([-0.18, -1.86, -0.1], [0.18, -1.46, 0.11], "piel")
+        ante.caja([-0.18, -1.5, -0.18], [0.18, 0, 0.18], "piel")
+        ante.caja([-0.24, -1.4, -0.24], [0.24, -1.0, 0.24], "pelo")
+        ante.caja([-0.22, -0.95, -0.3], [0.22, 0.05, -0.12], "pelo2", rot=(10, 0, 0), origen=(0, 0, -0.18))
+        ante.caja([-0.24, -1.9, -0.13], [0.24, -1.46, 0.15], "piel")
         for k in range(4):  # dedos larguísimos con garras
             x = (-0.135 + 0.09 * k) * s
-            ante.caja([x - 0.032, -2.4, -0.03], [x + 0.032, -1.82, 0.035], "piel", rot=(-14, 0, 0), origen=(x, -1.84, 0))
-            ante.caja([x - 0.026, -2.72, 0.04], [x + 0.026, -2.36, 0.09], "garra", rot=(-34, 0, 0), origen=(x, -2.38, 0.06))
-        ante.caja([0.15 * s - 0.035, -2.1, 0.02], [0.15 * s + 0.035, -1.7, 0.09], "piel", rot=(-40, 0, 0), origen=(0.15 * s, -1.75, 0.05))
+            x = (-0.18 + 0.12 * k) * s
+            ante.caja([x - 0.045, -2.45, -0.04], [x + 0.045, -1.86, 0.045], "piel", rot=(-14, 0, 0), origen=(x, -1.88, 0))
+            ante.caja([x - 0.035, -2.85, 0.03], [x + 0.035, -2.4, 0.1], "garra", rot=(-34, 0, 0), origen=(x, -2.42, 0.06))
+        ante.caja([0.21 * s - 0.045, -2.15, 0.02], [0.21 * s + 0.045, -1.72, 0.11], "piel", rot=(-40, 0, 0), origen=(0.21 * s, -1.77, 0.05))
         if s == 1:
             # Grillete con cadena colgando.
             ante.caja([-0.2, -1.32, -0.2], [0.2, -1.18, 0.2], "hierro")
@@ -385,12 +393,12 @@ def construir():
         H.append(ante)
 
         muslo = Hueso("muslo_" + lado, "pelvis", (0.36 * s, -0.2, 0), giro=(-25, 0, 0))
-        muslo.caja([-0.3, -1.4, -0.32], [0.3, 0.1, 0.3], "pelo")
+        muslo.caja([-0.36, -1.4, -0.38], [0.36, 0.1, 0.36], "pelo")
         muslo.caja([-0.26, -1.2, -0.42], [0.26, -0.3, -0.25], "pelo2", rot=(10, 0, 0), origen=(0, -0.3, -0.3))
         H.append(muslo)
 
         pierna = Hueso("pierna_" + lado, "muslo_" + lado, (0, -1.36, 0), giro=(55, 0, 0))
-        pierna.caja([-0.16, -1.46, -0.16], [0.16, 0.05, 0.16], "pelo2")
+        pierna.caja([-0.2, -1.46, -0.2], [0.2, 0.05, 0.2], "pelo2")
         pierna.caja([-0.2, -0.6, -0.22], [0.2, 0.1, 0.18], "pelo")
         pierna.caja([-0.2, -1.76, -0.2], [0.2, -1.46, 0.34], "pezuna", rot=(-30, 0, 0), origen=(0, -1.46, 0))
         pierna.caja([-0.02, -1.77, 0.12], [0.02, -1.47, 0.35], "boca", rot=(-30, 0, 0), origen=(0, -1.46, 0))

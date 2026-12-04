@@ -96,6 +96,8 @@ public final class Arbol {
     public static final int[] DURACION_VILLANCICOS = {44, 38, 41, 81};
 
     private static final List<Display> ADORNOS = new ArrayList<>();
+    private static Display.ItemDisplay estrella;
+    private static float estrellaTam;
     private static Display.TextDisplay cartel;
     private static Interaction caja;
     private static int alturaActual = 8;
@@ -195,6 +197,13 @@ public final class Arbol {
             return;
         }
         boolean cerca = level.players().stream().anyMatch(j -> j.position().distanceToSqr(base) < 80 * 80);
+        if (estrella != null && t % 40 == 0) {
+            // La estrella gira despacio sobre sí misma.
+            estrella.setTransformation(new com.mojang.math.Transformation(new org.joml.Matrix4f()
+                    .rotateY((t / 40 % 8) * (float) Math.PI / 4F).scale(estrellaTam).rotateY((float) Math.PI)));
+            estrella.setTransformationInterpolationDuration(40);
+            estrella.setTransformationInterpolationDelay(0);
+        }
         if (!cerca || !level.isLoaded(BlockPos.containing(base))) {
             quitar();
             pararMusica(server);
@@ -290,15 +299,23 @@ public final class Arbol {
             if (elegidos.stream().anyMatch(e -> e.distanceSquared(h) < 1.3F)) continue;
             elegidos.add(h);
         }
+        int k = 0;
         for (Vector3f h : elegidos) {
             BlockState b = BOLAS[ADORNOS.size() % BOLAS.length];
-            ADORNOS.add(pieza(level, base, b, h, 0.34F, false));
+            ADORNOS.add(Piezas.sinPaquete(pieza(level, base, b, h, 0.34F, false)));
+            // Bola 3D (con el paquete): colgando un poco más abajo, de un color distinto cada una.
+            ADORNOS.add(Piezas.modelo(level, base.add(h.x, h.y, h.z), "bola_" + (k++ % 6), new Vector3f(0, -0.02F, 0),
+                    new Quaternionf().rotationY(k * 0.9F), 0.5F, false));
         }
         // Estrella en la punta (más grande con la segunda meta).
         float est = nivelMeta(donaciones) >= 2 ? 0.75F : 0.5F;
         Quaternionf giro = new Quaternionf().rotationXYZ(0.62F, 0.0F, 0.785F);
-        ADORNOS.add(pieza(level, base, Blocks.GOLD_BLOCK.defaultBlockState(), new Vector3f(0F, alto + 1.3F, 0F),
-                new Vector3f(est), giro, true));
+        ADORNOS.add(Piezas.sinPaquete(pieza(level, base, Blocks.GOLD_BLOCK.defaultBlockState(), new Vector3f(0F, alto + 1.3F, 0F),
+                new Vector3f(est), giro, true)));
+        // Estrella 3D de cinco puntas que gira despacio (ver alTick).
+        estrella = Piezas.modelo(level, base.add(0, alto + 1.35F, 0), "estrella", new Vector3f(), new Quaternionf(), est * 1.6F, true);
+        estrellaTam = est * 1.6F;
+        ADORNOS.add(estrella);
         regalosBajoElArbol(level, base, pie, donaciones);
         for (Display d : ADORNOS) Piezas.anadir(level, d);
 
@@ -337,9 +354,12 @@ public final class Arbol {
             Vector3f c = new Vector3f((float) (Math.cos(ang) * dist), suelo + tam / 2, (float) (Math.sin(ang) * dist));
             Quaternionf q = new Quaternionf().rotationY(r.nextFloat() * 3.1416F);
             BlockState[] colores = PAQUETES[puestos % PAQUETES.length];
-            ADORNOS.add(pieza(level, base, colores[0], c, new Vector3f(tam), q, false));
-            ADORNOS.add(pieza(level, base, colores[1], c, new Vector3f(tam + 0.02F, tam + 0.02F, 0.08F), q, false));
-            ADORNOS.add(pieza(level, base, colores[1], c, new Vector3f(0.08F, tam + 0.02F, tam + 0.02F), q, false));
+            ADORNOS.add(Piezas.sinPaquete(pieza(level, base, colores[0], c, new Vector3f(tam), q, false)));
+            ADORNOS.add(Piezas.sinPaquete(pieza(level, base, colores[1], c, new Vector3f(tam + 0.02F, tam + 0.02F, 0.08F), q, false)));
+            ADORNOS.add(Piezas.sinPaquete(pieza(level, base, colores[1], c, new Vector3f(0.08F, tam + 0.02F, tam + 0.02F), q, false)));
+            float s3 = tam / 0.75F;
+            ADORNOS.add(Piezas.modelo(level, base.add(c.x, c.y - tam / 2, c.z), "regalo_" + (puestos % 5),
+                    new Vector3f(0, 0.5F * s3, 0), q, s3, false));
             puestos++;
         }
     }
@@ -365,6 +385,7 @@ public final class Arbol {
         cartel = null;
         caja = null;
         adornosPuestos = -1;
+        estrella = null;
     }
 
     // ---- Donaciones ----------------------------------------------------------------------

@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.pastaland.eventos.PastaLandEventos;
 import net.pastaland.eventos.evento.GestorEvento;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -33,6 +34,9 @@ public final class Trineo {
     private static final int RECORRIDO = 260;
 
     private static final List<Display> PARTES = new ArrayList<>();
+    /** Los renos 3D (y la luz de Rudolph): suben y bajan al galopar. */
+    private static final List<Display> RENOS = new ArrayList<>();
+    private static final List<java.util.function.Function<Float, Matrix4f>> POSE = new ArrayList<>();
     private static ServerLevel level;
     private static Vec3 pos;
     private static Vec3 dir;
@@ -109,6 +113,36 @@ public final class Trineo {
             }
             pieza(cuerda, 0, 0.85F, z - 0.9F, 0.06F, 0.06F, 1.3F, false);        // riendas
         }
+        // Versión 3D (quien tiene el paquete de recursos ve esta en lugar de la de bloques).
+        Quaternionf nada = new Quaternionf();
+        PARTES.add(Piezas.modelo(level, pos, "trineo", new Vector3f(0, 1.0F, -0.1F), nada, 2F, false));
+        RENOS.clear();
+        POSE.clear();
+        for (int fila = 0; fila < 2; fila++) {
+            float z = 3.1F + fila * 2.3F;
+            for (int lado = -1; lado <= 1; lado += 2) {
+                boolean rudolph = fila == 1 && lado == -1;
+                Display.ItemDisplay r = Piezas.modelo(level, pos, rudolph ? "rudolph" : "reno",
+                        new Vector3f(lado * 0.42F, 0.55F, z), nada, 1.15F, false);
+                PARTES.add(r);
+                RENOS.add(r);
+                Vector3f br = new Vector3f(lado * 0.42F, 0.55F, z);
+                POSE.add(dy -> new Matrix4f().translate(br.x, br.y + dy, br.z).scale(1.15F).rotateY((float) Math.PI));
+                if (rudolph) {
+                    Display.BlockDisplay luz = Piezas.bloque(level, pos, Blocks.REDSTONE_BLOCK.defaultBlockState(),
+                            new Vector3f(lado * 0.42F, 1.67F, z + 1.39F), 0.09F, true);
+                    luz.addTag(net.pastaland.eventos.funciones.Duendes.SOLO_PAQUETE);
+                    PARTES.add(luz);
+                    RENOS.add(luz);
+                    Vector3f bl = new Vector3f(lado * 0.42F, 1.67F, z + 1.39F);
+                    POSE.add(dy -> new Matrix4f().translate(bl.x, bl.y + dy, bl.z).scale(0.09F).translate(-0.5F, -0.5F, -0.5F));
+                }
+            }
+            Display.BlockDisplay riendas = Piezas.bloque(level, pos, Blocks.YELLOW_WOOL.defaultBlockState(),
+                    new Vector3f(0, 1.0F, z - 1.15F), new Vector3f(0.05F, 0.05F, 1.6F), nada, false);
+            riendas.addTag(net.pastaland.eventos.funciones.Duendes.SOLO_PAQUETE);
+            PARTES.add(riendas);
+        }
         for (Display d : PARTES) {
             d.addTag(ETIQUETA);
             d.setYRot(yaw);
@@ -118,7 +152,7 @@ public final class Trineo {
     }
 
     private static void pieza(BlockState b, float x, float y, float z, float sx, float sy, float sz, boolean brilla) {
-        PARTES.add(Piezas.bloque(level, pos, b, new Vector3f(x, y, z), new Vector3f(sx, sy, sz), new Quaternionf(), brilla));
+        PARTES.add(Piezas.sinPaquete(Piezas.bloque(level, pos, b, new Vector3f(x, y, z), new Vector3f(sx, sy, sz), new Quaternionf(), brilla)));
     }
 
     public static void alTick(MinecraftServer server, int tick) {
@@ -137,6 +171,16 @@ public final class Trineo {
         if (tick % 2 == 0) {
             for (Display d : PARTES) d.snapTo(pos.x, pos.y, pos.z, d.getYRot(), 0F);
         }
+        if (ticks % 4 == 0) {
+            // Galope: cada pareja de renos sube y baja a destiempo.
+            for (int i = 0; i < RENOS.size(); i++) {
+                Display d = RENOS.get(i);
+                boolean arriba = ((ticks / 4) + (i < RENOS.size() / 2 ? 0 : 1)) % 2 == 0;
+                d.setTransformation(new com.mojang.math.Transformation(POSE.get(i).apply(arriba ? 0.14F : -0.14F)));
+                d.setTransformationInterpolationDuration(4);
+                d.setTransformationInterpolationDelay(0);
+            }
+        }
         Vec3 atras = pos.subtract(dir.scale(1.2));
         level.sendParticles(ParticleTypes.END_ROD, atras.x, atras.y + 0.4, atras.z, 3, 0.3, 0.2, 0.3, 0.02);
         level.sendParticles(ParticleTypes.SNOWFLAKE, atras.x, atras.y + 0.4, atras.z, 3, 0.4, 0.3, 0.4, 0.02);
@@ -148,6 +192,8 @@ public final class Trineo {
         if (ticks * VELOCIDAD >= RECORRIDO || !GestorEvento.activo()) {
             PARTES.forEach(Piezas::quitar);
             PARTES.clear();
+            RENOS.clear();
+            POSE.clear();
         }
     }
 

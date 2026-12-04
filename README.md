@@ -107,7 +107,7 @@ El modo elegido se guarda y se mantiene aunque el servidor se reinicie.
 
 Mientras dura el evento:
 
-- **Todos los mobs llevan un gorro de Navidad 3D**: animales, aldeanos, gólems, monstruos, del
+- **Todos los mobs llevan un gorro de Navidad 3D** (con borde de piel, la punta caída y pompón): animales, aldeanos, gólems, monstruos, del
   Nether… El gorro sigue la cabeza del mob al andar y al girarse. En las crías es más pequeño.
 - **El Creeper va vestido de Krampus**: pelaje oscuro, ojos rojos, colmillos, lengua larga, una
   cadena alrededor del cuerpo y cuernos curvados. Explota igual que siempre.
@@ -152,7 +152,9 @@ armaduras funcionan y se ven** como siempre.
 
 ![Panel de Navidad](docs/panel.jpg)
 
-Con **`/pastaland panel`** se abre una ventana de cofre con todo el evento:
+Con **`/pastaland panel`** se abre una ventana de cofre con todo el evento. Con el paquete de
+recursos se ve con un **fondo navideño** propio (borde de bastón de caramelo, nieve y acebo; la fila
+de estado en madera y la de acciones en rojo). Sin el paquete, se ve el cofre normal.
 
 - **Arriba:** el estado del evento (clic para cambiar entre AUTO → ACTIVADO → DESACTIVADO), un
   resumen y el botón de cerrar.
@@ -212,6 +214,8 @@ juego (ni élitros, ni manzanas encantadas, ni armaduras hechas).
   encontrado más.
 - Los regalos están hechos con bloques normales de Minecraft: **los ve todo el mundo**, sin paquete.
 
+Con el paquete de recursos los regalos son **cajas 3D con cinta y moño** (5 colores).
+
 ### ❄ Guerra de bolas de nieve
 - Durante el evento, las bolas de nieve empujan un poco a los jugadores (sin hacer daño).
 - Un OP empieza una **batalla de 5 minutos** con marcador en pantalla. Gana quien más veces
@@ -238,19 +242,33 @@ un **portal helado** delante del OP. Quien lo cruza entra en otra dimensión:
 
 1. **La esfera de nieve.** Una bola de cristal con una casa embrujada (salón, cocina, cuarto de
    los niños, dormitorio, desván, cobertizo), un muñeco de nieve que te sigue con la mirada, huellas
-   de pezuña y sustos: el Krampus se asoma detrás de las ventanas y en los pasillos.
+   de pezuña y sustos: el Krampus **ronda por fuera** y se para a mirarte por las ventanas (si te
+   acercas, desaparece con una risa), las **puertas se cierran de golpe**, se oyen **pasos en el piso
+   de arriba**, risas y susurros detrás de las paredes, y las **luces parpadean** antes de que se asome.
 2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca). Al colgarlas en
    el árbol, la **cajita de música** de la chimenea toca una melodía que hay que **repetir tocando las
-   campanas del árbol** (3 rondas cada vez más largas). Si alguien falla: apagón y susto.
+   campanas del árbol** (3 rondas cada vez más largas). Cada campana tiene **su color** (🔴 roja,
+   🟢 verde, 🔵 azul, 🟡 dorada): al sonar suelta chispas de ese color y brilla, así que se puede jugar
+   sin sonido. Si alguien falla: apagón y el Krampus aparece **de golpe delante de su cara**.
 3. **La chimenea** se convierte en un portal de fuego rojo que lleva a la **guarida**: una arena de
    piedra negra con jaulas colgando, árboles retorcidos, fogatas de almas y el trono del Krampus.
 4. **La pelea.** El Krampus **cae del cielo con un pisotón**, ruge y ataca: zarpazos con la vara,
    latigazos con la cadena que te arrastran, saltos que aplastan, embestidas, lluvia de carbón y
-   diablillos. Tiene 3 fases y su vida crece con la cantidad de jugadores.
+   diablillos. Antes de cada golpe hay un **aviso**: un cascabel y una marca roja en el suelo donde va
+   a pegar. Echa vapor por la boca y le brillan los ojos. Tiene 3 fases y su vida crece con la
+   cantidad de jugadores (300 + 160 por jugador).
 5. **El botín.** Al morir (con su animación), cada uno recibe el **Botín del Krampus** según el daño
-   que hizo, y el que más pegó se lleva el **Cuerno del Krampus**. Un **portal dorado** devuelve a
-   todos a donde estaban, con su modo de juego.
+   que hizo, y el que más pegó se lleva el **Cuerno del Krampus**. Todos los que le pegaron reciben la
+   **Corona del Krampus** (cuernos 3D que se ponen en la cabeza) y el título **😈 Vencedor del Krampus
+   AÑO** delante del nombre (chat, lista de jugadores y encima de la cabeza; no se pone si el jugador
+   ya está en otro equipo del marcador). Un **portal dorado** devuelve a todos a donde estaban, con su
+   modo de juego.
 
+**Sonido propio:** rugidos, gruñidos, cadenas, cascabeles, pisotones, risa, latidos, susurros, la
+cajita de música, música de pelea y el ambiente de la casa vienen en el paquete de recursos (los
+genera `tools/generar_sonidos_krampus.py`). Sin el paquete se juega igual, pero en silencio.
+
+Si todos se desconectan en plena pelea, el Krampus espera **un minuto**: si nadie vuelve, se va.
 Dentro **no se pierde nada al morir**: vuelves al principio de la zona. El Krampus es un modelo 3D
 animado hecho solo con el paquete de recursos (los jugadores no necesitan mods). La primera vez
 que se usa esta versión hay que **reiniciar el servidor una vez** para que se creen las dos
@@ -275,7 +293,11 @@ dimensiones nuevas.
 ### 🛷 Trineo de Papá Noel
 Una vez por noche, el trineo (Papá Noel, su saco y 4 renos, uno con la nariz roja brillante) cruza
 el cielo sobre un jugador al azar, con estela de chispas y cascabeles, **soltando regalos** que caen
-al suelo. Hecho con bloques: lo ve todo el mundo.
+al suelo. Con el paquete de recursos es un **modelo 3D** (trineo con patines enroscados, Papá Noel
+con barba y gorro, el saco lleno de regalos y renos galopando); sin el paquete se ve la versión
+hecha con bloques.
+
+![El trineo en 3D](docs/trineo3d.jpg)
 
 ### 🦌 Carreras de renos
 1. El OP marca la salida y la meta: **`/pastaland carrera salida`** y **`/pastaland carrera meta`**.
@@ -334,6 +356,8 @@ la parte baja del tronco.
 
 **Decoración y metas**
 - Cuantas más donaciones, más bolas de colores y **más regalos al pie del árbol** (hasta 12 cajas).
+  Con el paquete de recursos las bolas, los regalos (con lazo y moño) y la **estrella de cinco puntas
+  que gira** son modelos 3D; sin él se ven hechos con bloques.
 - **Metas comunitarias** (se anuncian a todos con un título):
   - **10 donaciones:** fuegos artificiales sobre el árbol cada anochecer.
   - **25 donaciones:** nieve dorada alrededor del árbol y una estrella más grande.
@@ -419,6 +443,9 @@ Mientras dura el evento:
   jugador conectado (se va turnando entre jugadores). En el chat se avisa a todos.
 - No se bebe pociones de invisibilidad por la noche y no se le puede hacer daño.
 - Su tiempo se guarda en el propio personaje, así que se respeta aunque el servidor se reinicie.
+
+Con el paquete de recursos, Papá Noel lleva a la espalda un **saco 3D lleno de regalos** (con un
+bastón de caramelo asomando).
 
 ### El paquete de recursos (traje, gorros y Krampus)
 

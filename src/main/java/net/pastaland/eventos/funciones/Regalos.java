@@ -97,6 +97,9 @@ public final class Regalos {
         Quaternionf q2 = new Quaternionf(q).rotateY((float) Math.PI / 4);
         regalo.partes.add(Piezas.bloque(level, pos, lazo, new Vector3f(0F, 0.66F, 0F), new Vector3f(0.28F, 0.14F, 0.1F), q2, false));
         regalo.partes.add(Piezas.bloque(level, pos, lazo, new Vector3f(0F, 0.66F, 0F), new Vector3f(0.1F, 0.14F, 0.28F), q2, false));
+        for (Display d : regalo.partes) Piezas.sinPaquete(d);
+        // Versión 3D para quien tiene el paquete de recursos.
+        regalo.partes.add(Piezas.modelo(level, pos, "regalo_" + r.nextInt(5), new Vector3f(0F, 0.4F, 0F), q, 0.8F, false));
         for (Display d : regalo.partes) {
             d.setPosRotInterpolationDuration(2);
             Piezas.anadir(level, d);

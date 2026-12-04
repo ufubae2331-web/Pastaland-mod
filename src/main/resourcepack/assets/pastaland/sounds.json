@@ -30,5 +30,140 @@
         "stream": true
       }
     ]
+  },
+  "krampus.rugido": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/rugido0"
+      },
+      {
+        "name": "pastaland:krampus/rugido1"
+      }
+    ],
+    "subtitle": "El Krampus ruge"
+  },
+  "krampus.grunido": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/grunido0"
+      },
+      {
+        "name": "pastaland:krampus/grunido1"
+      },
+      {
+        "name": "pastaland:krampus/grunido2"
+      }
+    ],
+    "subtitle": "El Krampus gruñe"
+  },
+  "krampus.cadenas": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/cadenas0"
+      },
+      {
+        "name": "pastaland:krampus/cadenas1"
+      }
+    ],
+    "subtitle": "Cadenas"
+  },
+  "krampus.cascabel": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/cascabel"
+      }
+    ],
+    "subtitle": "Cascabeles: ¡va a atacar!"
+  },
+  "krampus.pisoton": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/pisoton"
+      }
+    ],
+    "subtitle": "Pisotón"
+  },
+  "krampus.risa": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/risa"
+      }
+    ],
+    "subtitle": "El Krampus se ríe"
+  },
+  "krampus.susurro": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/susurro0"
+      },
+      {
+        "name": "pastaland:krampus/susurro1"
+      }
+    ],
+    "subtitle": "Susurros"
+  },
+  "krampus.cajita": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/cajita"
+      }
+    ],
+    "subtitle": "Cajita de música"
+  },
+  "krampus.latido": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/latido"
+      }
+    ],
+    "subtitle": "Latidos"
+  },
+  "krampus.paso": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/paso0"
+      },
+      {
+        "name": "pastaland:krampus/paso1"
+      },
+      {
+        "name": "pastaland:krampus/paso2"
+      }
+    ],
+    "subtitle": "Pasos pesados"
+  },
+  "krampus.portazo": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/portazo"
+      }
+    ],
+    "subtitle": "Portazo"
+  },
+  "krampus.respiracion": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/respiracion"
+      }
+    ],
+    "subtitle": "Resoplido"
+  },
+  "krampus.musica": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/musica_pelea",
+        "stream": true
+      }
+    ],
+    "subtitle": "Música de la pelea"
+  },
+  "krampus.ambiente": {
+    "sounds": [
+      {
+        "name": "pastaland:krampus/ambiente_casa",
+        "stream": true
+      }
+    ],
+    "subtitle": "Viento y una cajita lejana"
   }
 }

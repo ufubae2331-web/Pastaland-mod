@@ -52,6 +52,38 @@ public final class Piezas {
         return bloque(level, pos, bloque, desplazamiento, new Vector3f(tam), new Quaternionf(), brillante);
     }
 
+    /** Piezas que solo ve quien NO tiene el paquete de recursos (la versión de bloques de algo que tiene modelo 3D). */
+    public static final String SIN_PAQUETE = "pastaland_sin_paquete";
+
+    /** Marca una pieza de bloques como "solo sin paquete" y la devuelve. */
+    public static <T extends Entity> T sinPaquete(T e) {
+        e.addTag(SIN_PAQUETE);
+        return e;
+    }
+
+    /**
+     * Modelo 3D del paquete de recursos ({@code pastaland:<nombre>}), que solo ven quienes tienen el paquete.
+     * El centro del modelo (8, 8, 8) queda en {@code pos} + {@code desplazamiento}; +z del modelo = +z local.
+     */
+    public static Display.ItemDisplay modelo(ServerLevel level, Vec3 pos, String nombre, Vector3f desplazamiento,
+                                             Quaternionf giro, float tam, boolean brillante) {
+        Display.ItemDisplay d = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+        d.setItemStack(modelo3d(nombre));
+        d.setTransformation(new Transformation(new Matrix4f().translate(desplazamiento).rotate(giro).scale(tam)
+                .rotateY((float) Math.PI)));
+        if (brillante) d.setBrightnessOverride(new Brightness(15, 15));
+        d.setViewRange(1.5F);
+        d.snapTo(pos.x, pos.y, pos.z, 0F, 0F);
+        registrar(d).addTag(Duendes.SOLO_PAQUETE);
+        return d;
+    }
+
+    public static net.minecraft.world.item.ItemStack modelo3d(String nombre) {
+        net.minecraft.world.item.ItemStack s = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER);
+        s.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath("pastaland", nombre));
+        return s;
+    }
+
     /** Un objeto (se ve en 3D, con su modelo de objeto) centrado en {@code pos} + {@code desplazamiento}. */
     public static Display.ItemDisplay objeto(ServerLevel level, Vec3 pos, net.minecraft.world.item.ItemStack objeto,
                                              Vector3f desplazamiento, float tam, float yaw) {

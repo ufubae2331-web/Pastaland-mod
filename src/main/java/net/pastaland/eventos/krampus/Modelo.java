@@ -166,6 +166,7 @@ public final class Modelo {
                     .rotateX(g.x * ((float) Math.PI / 180F))
                     .rotateZ(g.z * ((float) Math.PI / 180F));
             mundo[i] = m;
+            ultimo[i] = m;
             Display.ItemDisplay d = partes[i];
             float tam = p.oculto[i] ? 0F : escalaModelo;
             // El cliente gira 180° los item_display: se compensa aquí.
@@ -177,6 +178,19 @@ public final class Modelo {
 
     public void quitar() {
         for (Display.ItemDisplay d : partes) Piezas.quitar(d);
+    }
+
+    private final Matrix4f[] ultimo = new Matrix4f[HUESOS.size()];
+
+    /**
+     * Dónde está ahora (según la última pose) un punto de un hueso, en coordenadas del mundo.
+     * {@code x, y, z} van en las unidades del esqueleto (z positivo = hacia delante en la cabeza).
+     */
+    public Vec3 punto(String hueso, float x, float y, float z) {
+        int i = hueso(hueso);
+        if (i < 0 || ultimo[i] == null || partes.length == 0) return partes.length > 0 ? partes[0].position() : pos;
+        Vector3f v = ultimo[i].transformPosition(new Vector3f(x, y, z));
+        return partes[0].position().add(v.x, v.y, v.z);
     }
 
     /** Pose: giro extra (grados) y desplazamiento de cada hueso sobre su posición base, más la raíz. */

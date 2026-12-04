@@ -102,7 +102,9 @@ Cómo va: el portal lleva a una **esfera de nieve** con una casa embrujada. Hay 
 y luego **repetir la melodía de la cajita de música** tocando las campanas del árbol (3 rondas; si
 fallás, apagón y susto). La chimenea se convierte en portal a la **guarida**, donde el Krampus **cae
 del cielo** y empieza la pelea. Dentro **no se pierde nada al morir**. Al ganar, cada uno recibe el
-**Botín del Krampus** según el daño que hizo, y un **portal dorado** devuelve a todos a casa.
+**Botín del Krampus** según el daño que hizo, la **Corona del Krampus** (cuernos 3D para la cabeza)
+y el título **😈 Vencedor del Krampus AÑO**, y un **portal dorado** devuelve a todos a casa.
+Cada campana tiene su color (roja, verde, azul, dorada) para poder jugar sin sonido.
 
 ### Otras actividades
 | Comando | Qué hace |

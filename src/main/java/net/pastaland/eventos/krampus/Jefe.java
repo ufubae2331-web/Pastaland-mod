@@ -92,6 +92,10 @@ public final class Jefe {
     private int proximoTic = 60;
     private int ticFin = -1;
     private float ticLado = 1;
+    private int proximaMusica = 0;      // vida en la que se vuelve a lanzar la música
+    private int proximoResoplido = 80;
+    private final java.util.Set<UUID> conMusica = new java.util.HashSet<>();
+    private static final DustParticleOptions AVISO = new DustParticleOptions(0xFF1E00, 1.2F);
 
     private record Caida(Vec3 pos, Display.BlockDisplay bloque, int[] quedan) {
     }
@@ -135,7 +139,7 @@ public final class Jefe {
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         barra.setDarkenScreen(true);
         barra.setCreateWorldFog(true);
-        barra.setPlayBossMusic(true);
+        barra.setPlayBossMusic(false); // tiene su propia música
         Jefe j = new Jefe(level, h, m, barra);
         for (ServerPlayer p : level.players()) barra.addPlayer(p);
         return j;
@@ -173,6 +177,8 @@ public final class Jefe {
             return;
         }
         for (ServerPlayer p : level.players()) if (!barra.getPlayers().contains(p)) barra.addPlayer(p);
+        musica();
+        vapor();
         barra.setProgress(Mth.clamp(cuerpo.getHealth() / cuerpo.getMaxHealth(), 0F, 1F));
         tickCaidas();
         switch (estado) {
@@ -220,6 +226,7 @@ public final class Jefe {
                 GestorEvento.titulo(p, Component.literal("Mira arriba").withStyle(ChatFormatting.DARK_RED), Component.empty());
             }
             sonido(SoundEvents.ELDER_GUARDIAN_CURSE, 2F, 0.5F);
+            Sonidos.en(level, cuerpo.position().add(0, 25, 0), Sonidos.RISA, 6F, 0.85F);
         }
         modelo.aplicar(Animaciones.cayendo(vida, altura), 1);
         if (t >= dur) impacto();
@@ -234,9 +241,9 @@ public final class Jefe {
             double a = i * Math.PI * 2 / 24;
             level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x + Math.cos(a) * 5, p.y + 0.2, p.z + Math.sin(a) * 5, 3, 0.2, 0.1, 0.2, 0.05);
         }
+        sonido(Sonidos.PISOTON, 5F, 0.8F);
         sonido(SoundEvents.GENERIC_EXPLODE.value(), 3F, 0.5F);
-        sonido(SoundEvents.ANVIL_LAND, 2F, 0.4F);
-        sonido(SoundEvents.WARDEN_SONIC_BOOM, 2F, 0.6F);
+        sonido(SoundEvents.WARDEN_SONIC_BOOM, 1.5F, 0.6F);
         DamageSource f = level.damageSources().mobAttack(cuerpo);
         for (ServerPlayer j : objetivos(9)) {
             Vec3 d = j.position().subtract(p).normalize();
@@ -250,8 +257,10 @@ public final class Jefe {
     }
 
     private void rugidoEfectos(boolean presentacion) {
-        sonido(SoundEvents.RAVAGER_ROAR, 3F, 0.5F);
-        sonido(SoundEvents.WARDEN_ROAR, 3F, 0.7F);
+        sonido(Sonidos.RUGIDO, 5F, presentacion ? 0.9F : 1F);
+        sonido(Sonidos.CADENAS, 2F, 0.8F);
+        sonido(SoundEvents.WARDEN_ROAR, 1.5F, 0.6F);
+        if (presentacion) proximaMusica = vida + 30;
         for (ServerPlayer p : level.players()) {
             if (presentacion) {
                 GestorEvento.titulo(p, Component.literal("K R A M P U S").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
@@ -296,7 +305,8 @@ public final class Jefe {
         }
         boolean tic = vida < ticFin;
         if (tic) Animaciones.tic(p, ticLado);
-        if (tic && vida == ticFin - 4) sonido(SoundEvents.SKELETON_HURT, 1F, 0.3F);
+        if (tic && vida == ticFin - 4) sonido(Sonidos.GRUNIDO, 1.5F, 1.1F);
+        if (v > 0.03 && vida % (fase >= 2 ? 7 : 9) == 0) sonido(Sonidos.PASO, 2F, 0.75F + level.getRandom().nextFloat() * 0.1F);
         modelo.aplicar(p, tic ? 1 : 2);
 
         if (fase >= 2 && --proximaLluvia <= 0) {
@@ -305,7 +315,7 @@ public final class Jefe {
         }
         if (fase == 3 && vida % 240 == 0) {
             for (ServerPlayer j : level.players()) j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, false, false));
-            sonido(SoundEvents.WARDEN_HEARTBEAT, 3F, 0.6F);
+            for (ServerPlayer j : level.players()) Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 1.5F, 0.9F);
         }
         if (--enfriamiento > 0) return;
         double dist = cuerpo.distanceTo(objetivo);
@@ -349,14 +359,16 @@ public final class Jefe {
         cuerpo.setNoAi(true);
         cuerpo.getNavigation().stop();
         cambiar(Estado.ATACANDO);
+        // Aviso: cascabeles desafinados antes de cualquier golpe (para poder esquivarlo).
+        if (a != Ataque.RUGIDO) sonido(Sonidos.CASCABEL, 2.5F, a == Ataque.ZARPAZO ? 1.1F : 0.9F);
         switch (a) {
-            case ZARPAZO -> sonido(SoundEvents.RAVAGER_ATTACK, 2F, 0.5F);
-            case LATIGAZO -> sonido(SoundEvents.CHAIN_FALL, 2F, 0.5F);
+            case ZARPAZO -> sonido(Sonidos.GRUNIDO, 2F, 0.9F);
+            case LATIGAZO -> sonido(Sonidos.CADENAS, 2.5F, 0.9F);
             case SALTO -> {
-                sonido(SoundEvents.RAVAGER_STEP, 2F, 0.4F);
+                sonido(Sonidos.GRUNIDO, 2F, 0.8F);
                 destino = obj.position();
             }
-            case EMBESTIDA -> sonido(SoundEvents.RAVAGER_ROAR, 2F, 1.2F);
+            case EMBESTIDA -> sonido(Sonidos.RUGIDO, 3F, 1.15F);
             case RUGIDO -> {
                 cuerpo.setInvulnerable(true);
                 rugidoEfectos(false);
@@ -371,6 +383,7 @@ public final class Jefe {
         switch (ataque) {
             case ZARPAZO -> {
                 pose(Animaciones.zarpazo(vida, p), 1);
+                if (p < 0.62F) avisar(6F, 0.25, modelo.punto("antebrazo_d", 0, -3.2F, 0.3F));
                 if (!golpeHecho && p >= 0.62F) {
                     golpeHecho = true;
                     sonido(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.5F);
@@ -382,9 +395,11 @@ public final class Jefe {
             }
             case LATIGAZO -> {
                 pose(Animaciones.latigazo(vida, p), 1);
+                if (p < 0.55F) avisar(10F, 0.45, modelo.punto("antebrazo_i", 0.18F, -2.7F, 0));
                 if (!golpeHecho && p >= 0.55F) {
                     golpeHecho = true;
-                    sonido(SoundEvents.CHAIN_BREAK, 2F, 0.5F);
+                    sonido(Sonidos.CADENAS, 3F, 1.1F);
+                    sonido(SoundEvents.CHAIN_BREAK, 1.5F, 0.5F);
                     golpearCono(10F, 0.45, 6F + fase, -1.1, 0.25, true);
                     for (int i = 2; i <= 9; i++) {
                         Vec3 d = adelante().scale(i).add(cuerpo.position());
@@ -423,8 +438,8 @@ public final class Jefe {
             Vec3 c = destino;
             level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.3, c.z, 10, 2.5, 0.2, 2.5, 0);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), c.x, c.y + 0.2, c.z, 160, 3, 0.2, 3, 0.3);
-            sonido(SoundEvents.GENERIC_EXPLODE.value(), 2F, 0.6F);
-            sonido(SoundEvents.ANVIL_LAND, 1.5F, 0.5F);
+            sonido(Sonidos.PISOTON, 4F, 0.95F);
+            sonido(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.6F);
             DamageSource f = level.damageSources().mobAttack(cuerpo);
             for (ServerPlayer j : objetivos(9)) {
                 double d = j.position().distanceTo(c);
@@ -445,6 +460,13 @@ public final class Jefe {
             destino = objetivo.position();
             pose = Animaciones.rugir(vida, p / 0.3F * 0.5F);
             pose(pose, 1);
+            if (t % 3 == 0) {
+                Vec3 dir = destino.subtract(cuerpo.position()).multiply(1, 0, 1).normalize();
+                for (int i = 2; i < 22; i += 2) {
+                    Vec3 q = cuerpo.position().add(dir.scale(i));
+                    level.sendParticles(AVISO, q.x, q.y + 0.15, q.z, 2, 0.6, 0, 0.6, 0);
+                }
+            }
             return;
         }
         pose(pose, 1);
@@ -457,7 +479,7 @@ public final class Jefe {
         if (t % 2 == 0) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()),
                     cuerpo.getX(), cuerpo.getY() + 0.2, cuerpo.getZ(), 20, 1, 0.1, 1, 0.2);
-            sonido(SoundEvents.RAVAGER_STEP, 1.5F, 0.5F);
+            sonido(Sonidos.PASO, 2.5F, 0.7F);
         }
         DamageSource f = level.damageSources().mobAttack(cuerpo);
         for (ServerPlayer j : objetivos(2.8)) {
@@ -548,7 +570,7 @@ public final class Jefe {
 
     public void alDanar(ServerPlayer j, float cantidad) {
         dano.merge(j.getUUID(), cantidad, Float::sum);
-        if (level.getRandom().nextFloat() < 0.35F) sonido(SoundEvents.RAVAGER_HURT, 1.2F, 0.5F);
+        if (level.getRandom().nextFloat() < 0.35F) sonido(Sonidos.GRUNIDO, 1.8F, 1.2F);
         level.sendParticles(SANGRE, cuerpo.getX(), cuerpo.getY() + 3, cuerpo.getZ(), 8, 0.6, 1, 0.6, 0);
     }
 
@@ -562,8 +584,9 @@ public final class Jefe {
         for (Caida c : caidas) Piezas.quitar(c.bloque());
         caidas.clear();
         barra.setProgress(0F);
-        sonido(SoundEvents.RAVAGER_DEATH, 3F, 0.4F);
-        sonido(SoundEvents.WITHER_DEATH, 1.5F, 0.6F);
+        sonido(Sonidos.RUGIDO, 5F, 0.7F);
+        sonido(SoundEvents.WITHER_DEATH, 1.2F, 0.6F);
+        pararMusica();
         for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
             if (e.getTags().contains(ETIQUETA + "_diablillo")) e.discard();
         }
@@ -595,6 +618,7 @@ public final class Jefe {
     }
 
     public void quitar() {
+        pararMusica();
         barra.removeAllPlayers();
         modelo.quitar();
         for (Caida c : caidas) Piezas.quitar(c.bloque());
@@ -607,10 +631,66 @@ public final class Jefe {
 
     /** Se va sin morir (se acabó el tiempo): se hunde en el suelo entre humo. */
     public void escapar() {
-        sonido(SoundEvents.WITCH_CELEBRATE, 3F, 0.4F);
+        sonido(Sonidos.RISA, 5F, 0.9F);
         humo(cuerpo.position().add(0, 2, 0), 60);
         quitar();
         cambiar(Estado.FIN);
+    }
+
+    // ---- Música, vapor y avisos ---------------------------------------------------------------------
+
+    private void musica() {
+        if (proximaMusica <= 0 || muerto()) return;
+        boolean otraVez = vida >= proximaMusica;
+        for (ServerPlayer p : level.players()) {
+            if (otraVez || conMusica.add(p.getUUID())) {
+                Sonidos.para(p, Sonidos.MUSICA, SoundSource.RECORDS, 0.8F);
+                conMusica.add(p.getUUID());
+            }
+        }
+        if (otraVez) proximaMusica = vida + Sonidos.MUSICA_TICKS;
+    }
+
+    private void pararMusica() {
+        proximaMusica = 0;
+        for (ServerPlayer p : level.players()) Sonidos.parar(p, Sonidos.MUSICA);
+        conMusica.clear();
+    }
+
+    /** Vaho que sale de la boca, y de vez en cuando un resoplido. */
+    private void vapor() {
+        if (estado == Estado.CAYENDO || estado == Estado.FIN || vida % 4 != 0) return;
+        Vec3 boca = modelo.punto("cabeza", 0, 0.1F, 0.95F);
+        Vec3 frente = boca.subtract(modelo.punto("cabeza", 0, 0.1F, 0.4F)).normalize();
+        boolean fuerte = --proximoResoplido <= 0;
+        level.sendParticles(ParticleTypes.WHITE_SMOKE, boca.x, boca.y, boca.z, fuerte ? 12 : 1,
+                frente.x * 0.2, 0.05, frente.z * 0.2, fuerte ? 0.06 : 0.01);
+        if (fuerte) {
+            sonido(Sonidos.RESPIRACION, 1.5F, 0.9F + level.getRandom().nextFloat() * 0.2F);
+            proximoResoplido = 12 + level.getRandom().nextInt(10);
+        }
+        // Los ojos dejan un rastro de chispas rojas: se ven desde lejos en la oscuridad.
+        if (vida % 8 == 0) {
+            Vec3 ojos = modelo.punto("cabeza", 0, 0.42F, 0.36F);
+            level.sendParticles(AVISO, ojos.x, ojos.y, ojos.z, 2, 0.15, 0.05, 0.15, 0);
+        }
+    }
+
+    /** Marca en el suelo la zona que va a golpear (un abanico delante) y un destello en el arma. */
+    private void avisar(float alcance, double minDot, Vec3 arma) {
+        if (t % 2 != 0) return;
+        Vec3 c = cuerpo.position();
+        Vec3 fwd = adelante();
+        double abre = Math.acos(minDot);
+        for (double a = -abre; a <= abre + 1e-3; a += abre / 4) {
+            Vec3 dir = new Vec3(fwd.x * Math.cos(a) - fwd.z * Math.sin(a), 0, fwd.x * Math.sin(a) + fwd.z * Math.cos(a));
+            for (float r = 2; r <= alcance; r += 2) {
+                Vec3 q = c.add(dir.scale(r));
+                level.sendParticles(AVISO, q.x, q.y + 0.15, q.z, 1, 0.1, 0, 0.1, 0);
+            }
+        }
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, arma.x, arma.y, arma.z, 4, 0.2, 0.2, 0.2, 0.05);
+        level.sendParticles(AVISO, arma.x, arma.y, arma.z, 3, 0.15, 0.15, 0.15, 0);
     }
 
     // ---- Utilidades ---------------------------------------------------------------------------------

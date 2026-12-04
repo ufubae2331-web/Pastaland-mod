@@ -78,6 +78,14 @@ public final class Pesadilla {
     private static final DustParticleOptions HIELO = new DustParticleOptions(0x9FE8FF, 1.2F);
     /** Tonos de las 4 campanas (do, mi, sol, do agudo... en versión siniestra). */
     private static final float[] TONOS = {0.5F, 0.63F, 0.75F, 1.0F};
+    /** Color de cada campana (para jugar sin sonido): roja, verde, azul y dorada. */
+    static final int[] COLORES = {0xFF2A2A, 0x2AFF4A, 0x3A7CFF, 0xFFD21E};
+    static final String[] NOMBRE_COLOR = {"🔴 roja", "🟢 verde", "🔵 azul", "🟡 dorada"};
+    private static final DustParticleOptions[] POLVO = {
+            new DustParticleOptions(COLORES[0], 1.6F), new DustParticleOptions(COLORES[1], 1.6F),
+            new DustParticleOptions(COLORES[2], 1.6F), new DustParticleOptions(COLORES[3], 1.6F)};
+    private static int sustoPendiente = -1;
+    private static UUID sustoVictima;
     private static final int[] RONDAS = {4, 5, 7};
     private static final int LIMITE_TICKS = 20 * 60 * 45;
     private static final int LIMITE_PELEA = 20 * 60 * 20;
@@ -122,6 +130,7 @@ public final class Pesadilla {
     // Pelea
     private static Jefe jefe;
     private static int arenaDesde = -1;
+    private static int vacioDesde = -1;
     private static int victoriaDesde = -1;
     private static boolean botinDado;
 
@@ -244,6 +253,7 @@ public final class Pesadilla {
         if (portalSalida != null) portalSalida.quitar();
         portalEntrada = portalChimenea = portalSalida = null;
         quitarCasa();
+        Embrujo.quitar(server);
         restaurarChimenea();
         for (ServerPlayer j : new ArrayList<>(server.getPlayerList().getPlayers())) {
             if (esDimension(j.level())) devolver(j);
@@ -283,6 +293,7 @@ public final class Pesadilla {
         if (fase == Fase.NADA) return;
         server = srv;
         t++;
+        if (fase != Fase.CONSTRUYENDO) Embrujo.ambiente(srv, srv.getLevel(ESFERA), t);
         switch (fase) {
             case CONSTRUYENDO -> construir();
             case CASA -> {
@@ -385,6 +396,7 @@ public final class Pesadilla {
         if (fase == Fase.CASA) {
             fase = Fase.PELEA;
             arenaDesde = t;
+            vacioDesde = -1;
             quitarSusto();
         }
     }
@@ -576,7 +588,7 @@ public final class Pesadilla {
         ServerLevel l = (ServerLevel) j.level();
         l.playSound(null, j.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.MASTER, 1F, TONOS[i] * 1.5F);
         int n = campanasHalladas();
-        enCasa(Component.literal("🔔 " + j.getGameProfile().name() + " encontró la campana de " + Escenarios.DONDE[i] + " (" + n + "/4)")
+        enCasa(Component.literal("🔔 " + j.getGameProfile().name() + " encontró la campana " + NOMBRE_COLOR[i] + " en " + Escenarios.DONDE[i] + " (" + n + "/4)")
                 .withStyle(ChatFormatting.GOLD));
         actualizarArbol();
         // Encontrar una campana siempre trae algo.
@@ -600,7 +612,7 @@ public final class Pesadilla {
 
     private static void tocarCampana(ServerPlayer j, int i) {
         ServerLevel l = (ServerLevel) j.level();
-        sonarNota(l, i);
+        sonarNota(l, i, false);
         if (ronda < 0 || ronda >= 3 || tocando >= 0 || esperaRonda >= 0) return;
         if (SECUENCIA.get(entrada) == i) {
             entrada++;
@@ -621,15 +633,23 @@ public final class Pesadilla {
         }
     }
 
-    private static void sonarNota(ServerLevel l, int i) {
+    private static void sonarNota(ServerLevel l, int i, boolean cajita) {
         Vec3 p = ARBOL_VISTA[i] != null ? ARBOL_VISTA[i].position() : Escenarios.ARBOL;
         l.playSound(null, BlockPos.containing(p), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1.2F, TONOS[i]);
         l.playSound(null, BlockPos.containing(p), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.MASTER, 0.5F, TONOS[i] * 0.5F);
         l.sendParticles(ParticleTypes.NOTE, p.x, p.y + 0.4, p.z, 3, 0.2, 0.2, 0.2, 0);
+        l.sendParticles(POLVO[i], p.x, p.y + 0.1, p.z, 16, 0.25, 0.3, 0.25, 0);
+        if (cajita) {
+            Vec3 c = Escenarios.CAJITA;
+            Sonidos.en(l, c, Sonidos.CAJITA, 1.0F, TONOS[i] * 1.6F);
+            l.sendParticles(POLVO[i], c.x, c.y + 0.4, c.z, 14, 0.15, 0.25, 0.15, 0);
+        }
         if (ARBOL_VISTA[i] != null) {
             Display.ItemDisplay d = ARBOL_VISTA[i];
             d.setBrightnessOverride(new Brightness(15, 15));
-            APAGAR.add(new int[]{i, t + 8});
+            d.setGlowingTag(true);
+            d.setGlowColorOverride(COLORES[i]);
+            APAGAR.add(new int[]{i, t + 12});
         }
     }
 
@@ -638,7 +658,8 @@ public final class Pesadilla {
     private static void resolverCasa(ServerLevel l) {
         enCasa(Component.literal("La melodía termina. Se oye una risa dentro de la chimenea… El fuego se vuelve rojo.")
                 .withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
-        l.playSound(null, BlockPos.containing(Escenarios.CHIMENEA), SoundEvents.WITCH_CELEBRATE, SoundSource.MASTER, 2F, 0.35F);
+        Sonidos.en(l, Escenarios.CHIMENEA, Sonidos.RISA, 2F, 0.8F);
+        Sonidos.en(l, Escenarios.CHIMENEA, Sonidos.CADENAS, 1.5F, 0.7F);
         l.playSound(null, BlockPos.containing(Escenarios.CHIMENEA), SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1F, 0.5F);
         // Fuego del alma y portal en la boca de la chimenea.
         for (int z = 5; z <= 7; z++) {
@@ -675,12 +696,30 @@ public final class Pesadilla {
                 Vec3 p = Escenarios.CAMPANAS[i];
                 l.playSound(null, BlockPos.containing(p), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 0.7F, 1.6F + i * 0.1F);
                 l.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.3, p.z, 2, 0.15, 0.15, 0.15, 0.01);
+                l.sendParticles(POLVO[i], p.x, p.y + 0.3, p.z, 4, 0.15, 0.15, 0.15, 0);
             }
+        }
+        // Cada campana del árbol suelta de vez en cuando polvo de su color (para aprenderse los colores).
+        if (t % 25 == 0) {
+            for (int i = 0; i < 4; i++) {
+                if (ARBOL_VISTA[i] == null) continue;
+                Vec3 p = ARBOL_VISTA[i].position();
+                l.sendParticles(POLVO[i], p.x, p.y, p.z, 2, 0.12, 0.12, 0.12, 0);
+            }
+        }
+        Embrujo.tick(l, t);
+        if (sustoPendiente >= 0 && t >= sustoPendiente) {
+            sustoPendiente = -1;
+            ServerPlayer v = server.getPlayerList().getPlayer(sustoVictima);
+            if (v != null && v.level() == l) susto(l, v, false);
         }
         // Apagar el brillo de las campanas del árbol después de sonar.
         APAGAR.removeIf(a -> {
             if (t < a[1]) return false;
-            if (ARBOL_VISTA[a[0]] != null) ARBOL_VISTA[a[0]].setBrightnessOverride(new Brightness(7, 7));
+            if (ARBOL_VISTA[a[0]] != null) {
+                ARBOL_VISTA[a[0]].setBrightnessOverride(new Brightness(7, 7));
+                ARBOL_VISTA[a[0]].setGlowingTag(false);
+            }
             return true;
         });
         // Cajita de música.
@@ -692,7 +731,7 @@ public final class Pesadilla {
         }
         if (tocando >= 0 && t % 16 == 0) {
             if (tocando < SECUENCIA.size()) {
-                sonarNota(l, SECUENCIA.get(tocando));
+                sonarNota(l, SECUENCIA.get(tocando), true);
                 l.sendParticles(ParticleTypes.NOTE, Escenarios.CAJITA.x, Escenarios.CAJITA.y + 0.5, Escenarios.CAJITA.z, 2, 0.1, 0.1, 0.1, 0.5);
                 tocando++;
             } else {
@@ -726,15 +765,6 @@ public final class Pesadilla {
             proximoSusto = 20 * (25 + l.getRandom().nextInt(40));
             sustoAlAzar(l);
         }
-        // Ambiente: pasos en el piso de arriba, cadenas, un susurro…
-        if (t % 200 == 0 && !l.players().isEmpty()) {
-            ServerPlayer j = l.players().get(l.getRandom().nextInt(l.players().size()));
-            SoundEvent[] s = {SoundEvents.WOOD_STEP, SoundEvents.CHAIN_STEP, SoundEvents.AMBIENT_CAVE.value(), SoundEvents.WOODEN_DOOR_CLOSE};
-            SoundEvent e = s[l.getRandom().nextInt(s.length)];
-            for (int k = 0; k < (e == SoundEvents.WOOD_STEP ? 4 : 1); k++) {
-                l.playSound(null, j.blockPosition().offset(l.getRandom().nextInt(7) - 3, 4, l.getRandom().nextInt(7) - 3), e, SoundSource.AMBIENT, 1F, 0.6F);
-            }
-        }
     }
 
     private static void sustoAlAzar(ServerLevel l) {
@@ -742,21 +772,30 @@ public final class Pesadilla {
         switch (l.getRandom().nextInt(4)) {
             case 0 -> apagon(l);
             case 1 -> {
-                l.playSound(null, j.blockPosition(), SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, 0.8F, 0.4F);
+                Sonidos.para(j, Sonidos.SUSURRO, SoundSource.HOSTILE, 1F, 0.9F);
+                Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 0.8F, 1.1F);
                 j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
             }
-            default -> susto(l, j, false);
+            default -> {
+                // Primero parpadean las luces… y después aparece.
+                Embrujo.parpadear(l, t, 16);
+                sustoPendiente = t + 16;
+                sustoVictima = j.getUUID();
+            }
         }
     }
 
-    /** El Krampus se asoma: cerca de alguien (o justo detrás si {@code detras}) durante un segundo y medio. */
+    /** El Krampus se asoma: cerca de alguien (o de golpe justo delante de su cara si {@code detras}). */
     private static void susto(ServerLevel l, ServerPlayer j, boolean detras) {
         quitarSusto();
         Vec3 pos;
         float escala;
         if (detras) {
-            Vec3 atras = Vec3.directionFromRotation(0, j.getYRot()).scale(-2.6);
-            pos = j.position().add(atras);
+            // Delante, a la distancia que deje la pared (si hay una, se pega a ella).
+            Vec3 dir = Vec3.directionFromRotation(0, j.getYRot());
+            double dist = 2.1;
+            while (dist > 1.1 && !l.getBlockState(BlockPos.containing(j.position().add(dir.scale(dist)).add(0, 1.2, 0))).isAir()) dist -= 0.2;
+            pos = j.position().add(dir.scale(dist));
             escala = 0.6F;
         } else {
             pos = null;
@@ -775,10 +814,14 @@ public final class Pesadilla {
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F;
         susto = Modelo.crear(l, pos, yaw, escala, null);
         sustoFin = t + (detras ? 26 : 34);
-        l.playSound(null, BlockPos.containing(pos), SoundEvents.WARDEN_NEARBY_CLOSEST, SoundSource.HOSTILE, 1.5F, 0.6F);
         if (detras) {
-            l.playSound(null, j.blockPosition(), SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, 1.5F, 0.4F);
+            Sonidos.para(j, Sonidos.RUGIDO, SoundSource.HOSTILE, 1.4F, 1.1F);
+            Sonidos.para(j, Sonidos.CADENAS, SoundSource.HOSTILE, 1F, 1F);
+            l.playSound(null, j.blockPosition(), SoundEvents.GHAST_SCREAM, SoundSource.HOSTILE, 0.8F, 0.4F);
             j.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 80, 0, false, false));
+        } else {
+            Sonidos.en(l, pos, Sonidos.GRUNIDO, 1.4F, 0.9F);
+            Sonidos.en(l, pos, Sonidos.RISA, 0.9F, 0.8F);
         }
         l.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 1.5, pos.z, 30, 0.5, 1, 0.5, 0.02);
     }
@@ -816,7 +859,7 @@ public final class Pesadilla {
             int espera = t - arenaDesde;
             if (espera == 60) enGuarida(l, Component.literal("El suelo tiembla…").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
             if (espera > 40 && espera % 20 == 0) {
-                for (ServerPlayer j : l.players()) Premios.sonar(j, SoundEvents.WARDEN_HEARTBEAT, 1.5F, 0.6F + espera / 400F);
+                for (ServerPlayer j : l.players()) Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 1.3F, 0.8F + espera / 500F);
             }
             if (espera >= 200 && !l.players().isEmpty()) {
                 jefe = Jefe.aparecer(l, Escenarios.CENTRO_GUARIDA, (int) l.players().stream().filter(p -> !p.isSpectator()).count());
@@ -825,7 +868,9 @@ public final class Pesadilla {
             return;
         }
         jefe.tick();
-        if (l.players().isEmpty() && t - arenaDesde > 20 * 60) {
+        if (!l.players().isEmpty()) vacioDesde = -1;
+        else if (vacioDesde < 0) vacioDesde = t;
+        if (vacioDesde >= 0 && t - vacioDesde > 20 * 60) {
             terminar(Component.literal("Nadie se quedó a pelear: el Krampus se fue con su saco…").withStyle(ChatFormatting.GRAY));
             return;
         }
@@ -878,6 +923,7 @@ public final class Pesadilla {
             List<ItemStack> premio = new ArrayList<>(List.of(new ItemStack(Items.FIREWORK_ROCKET, 16), new ItemStack(Items.GOLDEN_APPLE, 3),
                     new ItemStack(Items.EMERALD, 10), new ItemStack(Items.DIAMOND, Math.min(8, 2 + Math.round(parte * 10)))));
             premio.add(vara(ano));
+            premio.add(corona(ano));
             if (i == 0) {
                 premio.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
                 premio.add(cuerno(ano));
@@ -885,6 +931,7 @@ public final class Pesadilla {
             Lugares.entregar(server, id, Premios.saco("Botín del Krampus", premio));
             ServerPlayer j = server.getPlayerList().getPlayer(orden.get(i).getKey());
             if (j != null) {
+                titulo(j, ano);
                 Estadisticas.sumar(j, Estadisticas.KRAMPUS_GIGANTE, pts);
                 BuenosMalos.ajustar(j.getUUID(), j.getGameProfile().name(), true, 8);
             }
@@ -909,6 +956,40 @@ public final class Pesadilla {
                 Component.literal("PastaLand").withStyle(ChatFormatting.GRAY))));
         s.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         return s;
+    }
+
+    /** Corona de cuernos del Krampus: se pone en la cabeza (modelo 3D del paquete de recursos). */
+    static ItemStack corona(int ano) {
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(net.minecraft.core.component.DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("pastaland", "corona_krampus"));
+        s.set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 1);
+        s.set(net.minecraft.core.component.DataComponents.EQUIPPABLE,
+                net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD)
+                        .setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER).setSwappable(true).build());
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Corona del Krampus")
+                .withStyle(st -> st.withItalic(false).withColor(ChatFormatting.DARK_RED).withBold(true)));
+        s.set(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(List.of(
+                Component.literal("Vencedor del Krampus " + ano).withStyle(ChatFormatting.GOLD),
+                Component.literal("Póntela en la cabeza").withStyle(ChatFormatting.GRAY))));
+        s.set(net.minecraft.core.component.DataComponents.RARITY, net.minecraft.world.item.Rarity.EPIC);
+        return s;
+    }
+
+    /**
+     * Título "😈 Vencedor del Krampus AÑO" delante del nombre (chat, lista de jugadores y encima de la cabeza).
+     * Usa un equipo del marcador; si el jugador ya está en otro equipo no se toca.
+     */
+    static void titulo(ServerPlayer j, int ano) {
+        net.minecraft.server.ServerScoreboard sb = server.getScoreboard();
+        String nombre = "pl_krampus_" + ano;
+        net.minecraft.world.scores.PlayerTeam eq = sb.getPlayerTeam(nombre);
+        if (eq == null) {
+            eq = sb.addPlayerTeam(nombre);
+            eq.setPlayerPrefix(Component.literal("😈 Vencedor del Krampus " + ano + " ").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        }
+        net.minecraft.world.scores.PlayerTeam actual = sb.getPlayersTeam(j.getScoreboardName());
+        if (actual != null && actual != eq && !actual.getName().startsWith("pl_krampus_")) return;
+        sb.addPlayerToTeam(j.getScoreboardName(), eq);
     }
 
     private static ItemStack vara(int ano) {
