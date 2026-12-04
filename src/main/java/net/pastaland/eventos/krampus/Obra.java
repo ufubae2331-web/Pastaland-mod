@@ -150,11 +150,15 @@ public final class Obra {
             cola.sort((a, b) -> Boolean.compare(apoyado(a.getValue()), apoyado(b.getValue())));
         }
         int fin = Math.min(cola.size(), hecho + cuantos);
+        // Además del máximo de bloques, un presupuesto de ~8 ms por tick para no tirar los TPS.
+        long limite = System.nanoTime() + 8_000_000L;
         for (; hecho < fin; hecho++) {
             Map.Entry<BlockPos, BlockState> e = cola.get(hecho);
-            BlockPos p = e.getKey();
-            level.getChunk(p.getX() >> 4, p.getZ() >> 4);
-            level.setBlock(p, e.getValue(), FLAGS);
+            level.setBlock(e.getKey(), e.getValue(), FLAGS);
+            if ((hecho & 255) == 255 && System.nanoTime() > limite) {
+                hecho++;
+                break;
+            }
         }
         return hecho >= cola.size();
     }

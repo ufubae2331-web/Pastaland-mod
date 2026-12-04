@@ -102,6 +102,7 @@ public final class GestorEvento {
         Luces.quitarTodas();
         if (GuerraBolas.enCurso()) GuerraBolas.terminar(server);
         Duelo.alDetenerServidor(server);
+        net.pastaland.eventos.krampus.Pesadilla.alDetener(server);
         DatosEvento.guardar();
     }
 

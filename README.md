@@ -260,13 +260,27 @@ cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Qui
    latigazos con la cadena que te arrastran, saltos que aplastan, embestidas, lluvia de carbón y
    diablillos. Antes de cada golpe hay un **aviso**: un cascabel y una marca roja en el suelo donde va
    a pegar. Echa vapor por la boca y le brillan los ojos. Tiene 3 fases y se adapta a cuántos
-   pelean (ver abajo).
-5. **El botín.** Al morir (con su animación), cada uno recibe el **Botín del Krampus** según el daño
-   que hizo, y el que más pegó se lleva el **Cuerno del Krampus**. Todos los que le pegaron reciben la
-   **Corona del Krampus** (cuernos 3D que se ponen en la cabeza) y el título **😈 Vencedor del Krampus
-   AÑO** delante del nombre (chat, lista de jugadores y encima de la cabeza; no se pone si el jugador
-   ya está en otro equipo del marcador). Un **portal dorado** devuelve a todos a donde estaban, con su
-   modo de juego.
+   pelean (ver abajo). Mecánicas para pelear con cabeza, no solo a espadazos:
+   - **Esquiva la embestida:** si se estampa contra las rocas del borde se queda **aturdido 3 s**
+     (estrellitas, de rodillas) y recibe un **50 % más de daño**. Si embiste al aire, resopla un momento.
+   - **El saco (fase 2+):** agarra al que tiene delante y lo mete en su saco (oscuridad, daño lento).
+     Los demás tienen que **pegarle para romperlo** (3-4 espadazos); quien jugaba solo se escapa a los 3 s.
+   - **Las campanas del trineo:** las 4 campanas de la casa cuelgan en el borde de la arena, brillando
+     en su color. Cada ~40 s suenan una melodía de 3 notas; si alguien la repite en orden (15 s de
+     plazo) las cadenas **atrapan al Krampus 5 s** con daño extra. Si alguien desafina, se callan.
+   - **Furia final (<15 %):** un **anillo de fuego** cierra la arena de 24 a 11 bloques en 30 s y quema
+     a quien se quede fuera; ataca sin pausa y la música se acelera.
+   - Si por lo que sea sale de la arena o se cae, **vuelve al centro** entre humo.
+5. **El botín y el resumen.** Al morir (con su animación) sale en el chat una **tabla de la pelea**:
+   daño (%), golpes recibidos, caídas, campanas acertadas y rescates del saco. Cada uno recibe el
+   **Botín del Krampus** según el daño que hizo, y el que más pegó se lleva el **Cuerno del Krampus**.
+   Quien participó de verdad (**≥3 % del daño, o haber tocado campanas o rescatado a alguien**) recibe
+   la **Corona del Krampus** (cuernos 3D que se ponen en la cabeza) y el título **😈 Vencedor del
+   Krampus AÑO** delante del nombre (chat, lista de jugadores y encima de la cabeza; no se pone si el
+   jugador ya está en otro equipo del marcador); el que solo miró se lleva un premio pequeño. El
+   **★ Mejor compañero** (más campanas y rescates) gana además un tótem y 3 diamantes. Si tienes el
+   inventario lleno, el botín va a tu cofre de ender (o te espera hasta que vuelvas a entrar). Un
+   **portal dorado** devuelve a todos a donde estaban, con su modo de juego.
 
 **Equilibrio para grupos** (probado con bots: 1 y 4 jugadores con espada de diamante tardan lo mismo):
 - Vale como si tuviera **750 de vida con un jugador** y un **75 % más por cada jugador extra**
@@ -276,12 +290,16 @@ cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Qui
   con varios jugadores la mayoría de golpes no hacían nada.
 - Si su víctima se aleja y otro le pega de cerca, se da la vuelta hacia ese. Saca más diablillos
   cuantos más jugadores hay. La cadena no arrastra al que ya está pegado a él.
+- Los jugadores en **creativo** no le hacen daño ni cuentan para el botín, y los espectadores no
+  mantienen viva la pelea.
 
 **Sonido propio:** rugidos, gruñidos, cadenas, cascabeles, pisotones, risa, latidos, susurros, la
 cajita de música, música de pelea y el ambiente de la casa vienen en el paquete de recursos (los
 genera `tools/generar_sonidos_krampus.py`). Sin el paquete se juega igual, pero en silencio.
 
 Si todos se desconectan en plena pelea, el Krampus espera **un minuto**: si nadie vuelve, se va.
+Si el servidor se apaga a mitad de pesadilla, se limpia solo (jefe, diablillos, chunks forzados y la
+chimenea), y quien estaba dentro vuelve a casa al entrar.
 Dentro **no se pierde nada al morir**: vuelves al principio de la zona. El Krampus es un modelo 3D
 animado hecho solo con el paquete de recursos (los jugadores no necesitan mods). La primera vez
 que se usa esta versión hay que **reiniciar el servidor una vez** para que se creen las dos

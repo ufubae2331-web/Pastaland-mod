@@ -71,9 +71,9 @@ public final class Jefe {
      * (Probado con bots: con 480 un jugador con espada de diamante lo mataba en menos de un minuto.) */
     private static final float VIDA_SOLO = 750F;
 
-    enum Estado { CAYENDO, ATERRIZADO, RUGIENDO, LUCHANDO, ATACANDO, MURIENDO, FIN }
+    enum Estado { CAYENDO, ATERRIZADO, RUGIENDO, LUCHANDO, ATACANDO, ATURDIDO, MURIENDO, FIN }
 
-    private enum Ataque { ZARPAZO, LATIGAZO, SALTO, EMBESTIDA, RUGIDO }
+    private enum Ataque { ZARPAZO, LATIGAZO, SALTO, EMBESTIDA, RUGIDO, SACO }
 
     private final ServerLevel level;
     final Husk cuerpo;
@@ -98,11 +98,36 @@ public final class Jefe {
     private int ticFin = -1;
     private float ticLado = 1;
     private int proximaMusica = 0;      // vida en la que se vuelve a lanzar la música
+    private float tonoMusica = 1F;
     private int proximoResoplido = 80;
     private final java.util.Set<UUID> conMusica = new java.util.HashSet<>();
     private int luchadores = 1;
     private float multiplicador = VIDA / VIDA_SOLO;
     private static final DustParticleOptions AVISO = new DustParticleOptions(0xFF1E00, 1.2F);
+    private static final DustParticleOptions ESTRELLA = new DustParticleOptions(0xFFE14A, 1.3F);
+    private static final DustParticleOptions CADENA = new DustParticleOptions(0x6A6A70, 1.0F);
+    /** Por debajo de esta vida entra en furia (anillo de fuego que se cierra). */
+    private static final float FURIA = 0.15F;
+    private static final double ANILLO_MAX = 24, ANILLO_MIN = 11;
+    private static final int ANILLO_TICKS = 20 * 30;
+    /** Daño (sin escalar) que tienen que hacerle los demás para sacar a alguien del saco: 3-4 espadazos. */
+    private static final float RESCATE = 24F;
+
+    private boolean encadenado;      // aturdido por las campanas (no por chocar)
+    private boolean furia;
+    private int furiaDesde;
+    private double anillo = ANILLO_MAX;
+    private ServerPlayer sacado;     // jugador metido en el saco (o null)
+    private Display.BlockDisplay saco;
+    private int sacoDesde;
+    private float sacoDano;
+    private final Map<UUID, Float> rescateDano = new HashMap<>();
+    private int proximoSaco = 20 * 30;
+    final Campanario campanario;
+    // Estadísticas para el resumen final.
+    final Map<UUID, Integer> golpesRecibidos = new HashMap<>();
+    final Map<UUID, Integer> caidasJugador = new HashMap<>();
+    final Map<UUID, Integer> rescates = new HashMap<>();
 
     private record Caida(Vec3 pos, Display.BlockDisplay bloque, int[] quedan) {
     }
@@ -112,6 +137,7 @@ public final class Jefe {
         this.cuerpo = cuerpo;
         this.modelo = modelo;
         this.barra = barra;
+        this.campanario = new Campanario(level, this);
     }
 
     /** Aparece cayendo del cielo en {@code pos}. */
@@ -180,6 +206,7 @@ public final class Jefe {
         t++;
         vida++;
         if (estado != Estado.FIN && (cuerpo.isRemoved() || !modelo.vivo())) {
+            quitar(); // que no queden piezas del modelo ni la barra en pantalla
             cambiar(Estado.FIN);
             return;
         }
@@ -189,6 +216,10 @@ public final class Jefe {
         if (vida % 20 == 1) contarLuchadores();
         barra.setProgress(Mth.clamp(cuerpo.getHealth() / cuerpo.getMaxHealth(), 0F, 1F));
         tickCaidas();
+        if (sacado != null) tickSaco();
+        if (furia && !muerto()) tickFuria();
+        if (!muerto() && estado != Estado.CAYENDO && estado != Estado.ATERRIZADO) campanario.tick(vida, estado == Estado.LUCHANDO || estado == Estado.ATACANDO);
+        if (vida % 20 == 0 && (estado == Estado.LUCHANDO || estado == Estado.ATACANDO && ataque != Ataque.SALTO)) desatascar();
         switch (estado) {
             case CAYENDO -> cayendo();
             case ATERRIZADO -> {
@@ -209,6 +240,7 @@ public final class Jefe {
             }
             case LUCHANDO -> luchar();
             case ATACANDO -> atacar();
+            case ATURDIDO -> aturdido();
             case MURIENDO -> muriendo();
             default -> {
             }
@@ -222,7 +254,8 @@ public final class Jefe {
     }
 
     private void pose(Modelo.Pose p, int interp) {
-        if (vida % 2 == 0 || interp <= 1) modelo.aplicar(p, interp);
+        // A 10 Hz con interpolación de 2 ticks: el cliente lo suaviza igual y se envía la mitad (14 piezas por envío).
+        if (vida % 2 == 0) modelo.aplicar(p, 2);
     }
 
     private void cayendo() {
@@ -255,7 +288,7 @@ public final class Jefe {
         DamageSource f = level.damageSources().mobAttack(cuerpo);
         for (ServerPlayer j : objetivos(9)) {
             Vec3 d = j.position().subtract(p).normalize();
-            j.hurtServer(level, f, 4F);
+            pegar(j, f, 4F);
             j.push(d.x * 1.4, 0.8, d.z * 1.4);
             j.hurtMarked = true;
             j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 2));
@@ -287,6 +320,10 @@ public final class Jefe {
 
     private void luchar() {
         float salud = cuerpo.getHealth() / cuerpo.getMaxHealth();
+        if (!furia && salud < FURIA) {
+            empezarFuria();
+            return;
+        }
         int nuevaFase = salud < 0.33F ? 3 : salud < 0.66F ? 2 : 1;
         if (nuevaFase > fase) {
             fase = nuevaFase;
@@ -315,7 +352,7 @@ public final class Jefe {
         if (tic) Animaciones.tic(p, ticLado);
         if (tic && vida == ticFin - 4) sonido(Sonidos.GRUNIDO, 1.5F, 1.1F);
         if (v > 0.03 && vida % (fase >= 2 ? 7 : 9) == 0) sonido(Sonidos.PASO, 2F, 0.75F + level.getRandom().nextFloat() * 0.1F);
-        modelo.aplicar(p, tic ? 1 : 2);
+        pose(p, 2);
 
         if (fase >= 2 && --proximaLluvia <= 0) {
             lluviaDeCarbon();
@@ -328,9 +365,10 @@ public final class Jefe {
         if (--enfriamiento > 0) return;
         double dist = cuerpo.distanceTo(objetivo);
         float r = level.getRandom().nextFloat();
-        if (dist < 5.5) empezar(r < 0.75F ? Ataque.ZARPAZO : Ataque.LATIGAZO, objetivo);
-        else if (dist < 11) empezar(r < 0.6F ? Ataque.LATIGAZO : Ataque.SALTO, objetivo);
-        else empezar(fase == 3 && r < 0.5F ? Ataque.EMBESTIDA : Ataque.SALTO, objetivo);
+        if (dist < 5.5 && fase >= 2 && sacado == null && vida >= proximoSaco && r < 0.3F) empezar(Ataque.SACO, objetivo);
+        else if (dist < 5.5) empezar(r < 0.75F ? Ataque.ZARPAZO : Ataque.LATIGAZO, objetivo);
+        else if (dist < 11) empezar(r < 0.55F ? Ataque.LATIGAZO : fase == 1 || r < 0.85F ? Ataque.SALTO : Ataque.EMBESTIDA, objetivo);
+        else empezar(fase >= 2 && r < 0.5F ? Ataque.EMBESTIDA : Ataque.SALTO, objetivo);
     }
 
     private ServerPlayer elegirObjetivo() {
@@ -369,6 +407,7 @@ public final class Jefe {
             case SALTO -> 46;
             case EMBESTIDA -> 40;
             case RUGIDO -> 50;
+            case SACO -> 34;
         };
         cuerpo.setNoAi(true);
         cuerpo.getNavigation().stop();
@@ -380,9 +419,13 @@ public final class Jefe {
             case LATIGAZO -> sonido(Sonidos.CADENAS, 2.5F, 0.9F);
             case SALTO -> {
                 sonido(Sonidos.GRUNIDO, 2F, 0.8F);
-                destino = obj.position();
+                destino = enArena(obj.position());
             }
             case EMBESTIDA -> sonido(Sonidos.RUGIDO, 3F, 1.15F);
+            case SACO -> {
+                sonido(Sonidos.RISA, 2.5F, 1.1F);
+                sonido(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 2F, 0.5F);
+            }
             case RUGIDO -> {
                 cuerpo.setInvulnerable(true);
                 rugidoEfectos(false);
@@ -423,15 +466,28 @@ public final class Jefe {
             }
             case SALTO -> salto(p);
             case EMBESTIDA -> embestida(p);
+            case SACO -> {
+                pose(Animaciones.agarrar(vida, p), 2);
+                if (p < 0.6F) avisar(4.5F, 0.5, modelo.punto("antebrazo_i", 0.18F, -2.7F, 0));
+                if (!golpeHecho && p >= 0.6F) {
+                    golpeHecho = true;
+                    agarrar();
+                }
+            }
             case RUGIDO -> {
                 pose(Animaciones.rugir(vida, p), 2);
                 if (t % 4 == 0) humo(cuerpo.position().add(0, 4.5, 0), 5);
             }
         }
-        if (t >= duracion) {
+        if (estado == Estado.ATACANDO && t >= duracion) {
+            // Embestida al aire: se queda resoplando un momento (más corto que si choca).
+            if (ataque == Ataque.EMBESTIDA && !golpeHecho) {
+                aturdir(35, false);
+                return;
+            }
             cuerpo.setInvulnerable(false);
             cuerpo.setNoAi(false);
-            enfriamiento = (fase == 3 ? 14 : fase == 2 ? 22 : 30) + level.getRandom().nextInt(20);
+            enfriamiento = furia ? 6 + level.getRandom().nextInt(8) : (fase == 3 ? 14 : fase == 2 ? 22 : 30) + level.getRandom().nextInt(20);
             cambiar(Estado.LUCHANDO);
         }
     }
@@ -439,7 +495,7 @@ public final class Jefe {
     private void salto(float p) {
         pose(Animaciones.salto(vida, p, 7F), 1);
         // Marca en el suelo dónde va a caer.
-        if (t % 3 == 0 && p < 0.85F) circulo(destino, 4.5, BRASA);
+        if (t % 4 == 0 && p < 0.85F) circulo(destino, 4.5, BRASA);
         if (p > 0.3F && p < 0.8F) {
             float k = (p - 0.3F) / 0.5F;
             Vec3 pos = origen.lerp(destino, k);
@@ -459,7 +515,7 @@ public final class Jefe {
                 double d = j.position().distanceTo(c);
                 if (d > 9) continue;
                 Vec3 dir = j.position().subtract(c).normalize();
-                j.hurtServer(level, f, d < 4.5 ? 15F + 3 * fase : 6F);
+                pegar(j, f, d < 4.5 ? 15F + 3 * fase : 6F);
                 j.push(dir.x * 1.2, d < 4.5 ? 0.9 : 0.5, dir.z * 1.2);
                 j.hurtMarked = true;
             }
@@ -474,9 +530,9 @@ public final class Jefe {
             destino = objetivo.position();
             pose = Animaciones.rugir(vida, p / 0.3F * 0.5F);
             pose(pose, 1);
-            if (t % 3 == 0) {
+            if (t % 4 == 0) {
                 Vec3 dir = destino.subtract(cuerpo.position()).multiply(1, 0, 1).normalize();
-                for (int i = 2; i < 22; i += 2) {
+                for (int i = 2; i < 22; i += 4) {
                     Vec3 q = cuerpo.position().add(dir.scale(i));
                     level.sendParticles(AVISO, q.x, q.y + 0.15, q.z, 2, 0.6, 0, 0.6, 0);
                 }
@@ -486,9 +542,17 @@ public final class Jefe {
         pose(pose, 1);
         Vec3 dir = destino.subtract(origen).multiply(1, 0, 1).normalize();
         Vec3 sig = cuerpo.position().add(dir.scale(0.75));
-        if (sig.distanceTo(origen) < 30 && sig.x * sig.x + sig.z * sig.z < 22 * 22) {
+        boolean borde = sig.distanceTo(origen) >= 30 || distCentro(sig) >= Escenarios.RADIO_ARENA - 3;
+        if (!borde && !bloqueado(sig, dir)) {
             cuerpo.teleportTo(sig.x, cuerpo.getY(), sig.z);
             mirarA(sig.add(dir));
+        } else if (!golpeHecho) {
+            // Lo esquivaron y se estampó contra las rocas: ventana para castigarlo.
+            choque();
+            return;
+        } else {
+            t = duracion;
+            return;
         }
         if (t % 2 == 0) {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()),
@@ -498,7 +562,8 @@ public final class Jefe {
         DamageSource f = level.damageSources().mobAttack(cuerpo);
         for (ServerPlayer j : objetivos(2.8)) {
             if (j.hurtTime > 0) continue;
-            j.hurtServer(level, f, 16F);
+            golpeHecho = true;
+            pegar(j, f, 16F);
             Vec3 d = j.position().subtract(cuerpo.position()).normalize();
             j.push(d.x * 2, 0.7, d.z * 2);
             j.hurtMarked = true;
@@ -513,7 +578,7 @@ public final class Jefe {
             Vec3 d = j.position().subtract(c);
             Vec3 h = new Vec3(d.x, 0, d.z);
             if (h.length() > 1.5 && h.normalize().dot(fwd) < minDot) continue;
-            j.hurtServer(level, f, dano);
+            pegar(j, f, dano);
             Vec3 n = h.normalize();
             // La cadena tira hacia él, pero al que ya está pegado no lo arrastra (si no, se lo come el próximo zarpazo).
             double fuerza = empuje < 0 && h.length() < 3.5 ? 0 : empuje;
@@ -556,7 +621,7 @@ public final class Jefe {
                 c.bloque().setTransformationInterpolationDelay(0);
             }
             if (q > 0) {
-                if (q % 3 == 0) circulo(c.pos(), 2.2, BRASA);
+                if (q % 6 == 0) circulo(c.pos(), 2.2, BRASA);
                 continue;
             }
             it.remove();
@@ -577,9 +642,285 @@ public final class Jefe {
                 AttributeInstance sc = c.getAttribute(Attributes.SCALE);
                 if (sc != null) sc.setBaseValue(0.7);
                 c.addTag(ETIQUETA + "_diablillo");
+                Piezas.registrar(c); // si el servidor se reinicia, no reaparecen guardados en la guarida
             }
         }
         sonido(SoundEvents.EVOKER_PREPARE_SUMMON, 2F, 0.6F);
+    }
+
+    // ---- Aturdimiento (embestida contra las rocas y campanas) ----------------------------------------
+
+    private void choque() {
+        Vec3 c = cuerpo.position().add(adelante().scale(1.5));
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BLACKSTONE.defaultBlockState()), c.x, c.y + 1.5, c.z, 120, 1.2, 1, 1.2, 0.3);
+        level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 1.5, c.z, 3, 0.8, 0.8, 0.8, 0);
+        sonido(SoundEvents.ANVIL_LAND, 2.5F, 0.5F);
+        sonido(Sonidos.PISOTON, 4F, 1.2F);
+        aturdir(60, false);
+    }
+
+    /** Se queda tambaleándose {@code ticks}: no ataca y recibe un 50 % más de daño. */
+    private void aturdir(int ticks, boolean cadenas) {
+        if (muerto()) return;
+        cuerpo.setInvulnerable(false);
+        cuerpo.setNoAi(true);
+        cuerpo.getNavigation().stop();
+        duracion = ticks;
+        encadenado = cadenas;
+        cambiar(Estado.ATURDIDO);
+        Component msg = cadenas
+                ? Component.literal("⛓ ¡Las campanas lo encadenaron! ¡Todos a pegarle!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                : Component.literal("💫 ¡Se dio contra las rocas! ¡Ahora, pegadle!").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
+        for (ServerPlayer j : level.players()) j.displayClientMessage(msg, true);
+        if (cadenas) {
+            sonido(Sonidos.CADENAS, 4F, 0.7F);
+            sonido(SoundEvents.CHAIN_PLACE, 2F, 0.5F);
+        }
+        sonido(Sonidos.GRUNIDO, 2.5F, 0.7F);
+    }
+
+    private void aturdido() {
+        pose(Animaciones.aturdido(vida, t / (float) duracion), 2);
+        if (t % 3 == 0) {
+            // Estrellitas girando alrededor de la cabeza.
+            Vec3 c = modelo.punto("cabeza", 0, 0.9F, 0);
+            for (int i = 0; i < 3; i++) {
+                double a = vida * 0.35 + i * Math.PI * 2 / 3;
+                level.sendParticles(ESTRELLA, c.x + Math.cos(a) * 1.1, c.y, c.z + Math.sin(a) * 1.1, 1, 0, 0, 0, 0);
+            }
+        }
+        if (encadenado && t % 5 == 0) {
+            // Cadenas desde cada campana hasta él.
+            for (Vec3 b : campanario.posiciones()) {
+                Vec3 d = cuerpo.position().add(0, 2, 0).subtract(b);
+                for (int k = 1; k < 8; k++) {
+                    Vec3 q = b.add(d.scale(k / 8.0));
+                    level.sendParticles(CADENA, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                }
+            }
+        }
+        if (t % 20 == 0) sonido(encadenado ? Sonidos.CADENAS : Sonidos.RESPIRACION, 1.5F, 0.8F);
+        if (t >= duracion) {
+            encadenado = false;
+            cuerpo.setNoAi(false);
+            enfriamiento = 10;
+            cambiar(Estado.LUCHANDO);
+        }
+    }
+
+    /** Lo llaman las campanas de la arena cuando alguien completa la melodía. */
+    void encadenar() {
+        if (muerto()) return;
+        soltarSaco(false);
+        aturdir(100, true);
+    }
+
+    boolean aturdidoAhora() {
+        return estado == Estado.ATURDIDO;
+    }
+
+    // ---- El saco ------------------------------------------------------------------------------------
+
+    private void agarrar() {
+        Vec3 c = cuerpo.position();
+        Vec3 fwd = adelante();
+        ServerPlayer mejor = null;
+        double md = 99;
+        for (ServerPlayer j : objetivos(4.5)) {
+            Vec3 h = new Vec3(j.getX() - c.x, 0, j.getZ() - c.z);
+            if (h.length() > 1.5 && h.normalize().dot(fwd) < 0.5) continue;
+            if (h.length() < md) {
+                md = h.length();
+                mejor = j;
+            }
+        }
+        if (mejor == null) {
+            sonido(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 2F, 0.4F);
+            return;
+        }
+        sacado = mejor;
+        sacoDesde = vida;
+        sacoDano = 0;
+        rescateDano.clear();
+        proximoSaco = vida + 20 * 25;
+        saco = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
+        saco.setBlockState(Blocks.BROWN_WOOL.defaultBlockState());
+        saco.setTransformation(new Transformation(new Matrix4f().translate(-0.6F, -0.1F, -0.6F).scale(1.2F, 2.1F, 1.2F)));
+        saco.setPosRotInterpolationDuration(2);
+        saco.snapTo(mejor.getX(), mejor.getY(), mejor.getZ(), 0, 0);
+        Piezas.registrar(saco);
+        Piezas.anadir(level, saco);
+        sonido(Sonidos.RISA, 3F, 1F);
+        boolean solo = objetivos(45).isEmpty();
+        GestorEvento.titulo(sacado, Component.literal("¡Al saco!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
+                Component.literal(solo ? "Aguanta: en unos segundos te escapas" : "Tus compañeros tienen que pegarle para sacarte")
+                        .withStyle(ChatFormatting.GRAY));
+        Component aviso = Component.literal("😈 ¡El Krampus metió a " + sacado.getGameProfile().name() + " en su saco! ¡Pegadle para liberarlo!")
+                .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+        for (ServerPlayer j : level.players()) if (j != sacado) j.displayClientMessage(aviso, true);
+    }
+
+    private void tickSaco() {
+        ServerPlayer j = sacado;
+        if (j.hasDisconnected() || !j.isAlive() || j.level() != level || j.isSpectator() || muerto()) {
+            soltarSaco(false);
+            return;
+        }
+        // Lo lleva colgado del costado izquierdo.
+        Vec3 fwd = adelante();
+        Vec3 izq = new Vec3(fwd.z, 0, -fwd.x);
+        Vec3 a = cuerpo.position().add(izq.scale(2.0)).add(fwd.scale(-0.6)).add(0, 0.4, 0);
+        j.teleportTo(a.x, a.y, a.z);
+        j.setDeltaMovement(Vec3.ZERO);
+        j.resetFallDistance();
+        if (saco != null) saco.teleportTo(a.x, a.y, a.z);
+        int pasado = vida - sacoDesde;
+        if (pasado % 20 == 10) {
+            pegar(j, level.damageSources().mobAttack(cuerpo), 1.5F);
+            j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
+            level.sendParticles(ParticleTypes.SMOKE, a.x, a.y + 1.8, a.z, 4, 0.3, 0.2, 0.3, 0.01);
+        }
+        int limite = luchadores <= 1 ? 60 : 120;
+        if (pasado % 20 == 0) {
+            j.displayClientMessage(Component.literal("🎒 En el saco… " + Math.max(0, (limite - pasado) / 20) + " s"
+                    + (luchadores > 1 ? " · rescate " + Math.min(100, Math.round(sacoDano * 100 / RESCATE)) + "%" : ""))
+                    .withStyle(ChatFormatting.GOLD), true);
+        }
+        if (pasado >= limite) soltarSaco(false);
+    }
+
+    /** Saca al jugador del saco. {@code rescatado}: porque los demás le pegaron lo suficiente. */
+    private void soltarSaco(boolean rescatado) {
+        if (saco != null) Piezas.quitar(saco);
+        saco = null;
+        ServerPlayer j = sacado;
+        sacado = null;
+        if (j == null) return;
+        if (j.isAlive() && j.level() == level && !j.hasDisconnected()) {
+            Vec3 d = j.position().subtract(cuerpo.position()).multiply(1, 0, 1).normalize();
+            j.push(d.x * 1.2, 0.6, d.z * 1.2);
+            j.hurtMarked = true;
+            j.removeEffect(MobEffects.DARKNESS);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BROWN_WOOL.defaultBlockState()), j.getX(), j.getY() + 1, j.getZ(), 40, 0.5, 0.8, 0.5, 0.1);
+            sonido(SoundEvents.WOOL_BREAK, 2F, 0.7F);
+        }
+        if (rescatado) {
+            UUID mejor = null;
+            float max = 0;
+            for (var e : rescateDano.entrySet()) {
+                if (e.getValue() > max) {
+                    max = e.getValue();
+                    mejor = e.getKey();
+                }
+            }
+            if (mejor != null) rescates.merge(mejor, 1, Integer::sum);
+            ServerPlayer h = mejor != null ? level.getServer().getPlayerList().getPlayer(mejor) : null;
+            Component msg = Component.literal("🤝 " + (h != null ? h.getGameProfile().name() : "Alguien") + " rompió el saco y liberó a " + j.getGameProfile().name())
+                    .withStyle(ChatFormatting.GREEN);
+            for (ServerPlayer p : level.players()) p.displayClientMessage(msg, true);
+            sonido(Sonidos.GRUNIDO, 2.5F, 0.8F);
+        }
+        rescateDano.clear();
+    }
+
+    /** Un jugador "murió" en la guarida (el mod lo devuelve a la entrada). */
+    public void alCaer(ServerPlayer j) {
+        if (j == sacado) soltarSaco(false);
+        caidasJugador.merge(j.getUUID(), 1, Integer::sum);
+    }
+
+    // ---- Furia final --------------------------------------------------------------------------------
+
+    private void empezarFuria() {
+        furia = true;
+        furiaDesde = vida;
+        fase = 3;
+        AttributeInstance vel = cuerpo.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (vel != null) vel.setBaseValue(0.37);
+        barra.setName(Component.literal("😈 KRAMPUS · FURIA").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        barra.setColor(BossEvent.BossBarColor.YELLOW);
+        for (ServerPlayer j : level.players()) {
+            GestorEvento.titulo(j, Component.literal("¡FURIA!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
+                    Component.literal("El fuego cierra la arena: quedaos cerca de él").withStyle(ChatFormatting.GOLD));
+        }
+        sonido(SoundEvents.BLAZE_SHOOT, 3F, 0.5F);
+        // La música se acelera.
+        pararMusica();
+        tonoMusica = 1.12F;
+        proximaMusica = vida + 10;
+        empezar(Ataque.RUGIDO, null);
+    }
+
+    private void tickFuria() {
+        float k = Math.min(1F, (vida - furiaDesde) / (float) ANILLO_TICKS);
+        anillo = ANILLO_MAX - (ANILLO_MAX - ANILLO_MIN) * k;
+        Vec3 c = Escenarios.CENTRO_GUARIDA;
+        if (vida % 3 == 0) {
+            int n = 28;
+            for (int i = 0; i < n; i++) {
+                double a = i * Math.PI * 2 / n + vida * 0.01;
+                level.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(a) * anillo, Escenarios.SUELO + 1.1, c.z + Math.sin(a) * anillo, 2, 0.15, 0.4, 0.15, 0.01);
+            }
+        }
+        if (vida % 10 == 0) {
+            for (ServerPlayer j : objetivos(80)) {
+                if (distCentro(j.position()) <= anillo) continue;
+                j.igniteForSeconds(2);
+                pegar(j, level.damageSources().inFire(), 2F);
+                j.displayClientMessage(Component.literal("🔥 ¡Te quemas! Vuelve dentro del anillo").withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+    }
+
+    // ---- Recuperación -------------------------------------------------------------------------------
+
+    /** Si se sale de la arena o se cae (empujado, glitch de navegación...), vuelve al centro entre humo. */
+    private void desatascar() {
+        Vec3 p = cuerpo.position();
+        if (distCentro(p) < Escenarios.RADIO_ARENA - 1 && p.y > Escenarios.SUELO - 2 && p.y < Escenarios.SUELO + 8) return;
+        humo(p.add(0, 2, 0), 30);
+        Vec3 c = Escenarios.CENTRO_GUARIDA;
+        cuerpo.teleportTo(c.x, c.y, c.z);
+        cuerpo.setDeltaMovement(Vec3.ZERO);
+        humo(c.add(0, 2, 0), 30);
+        sonido(Sonidos.RISA, 3F, 0.9F);
+        if (estado == Estado.ATACANDO) {
+            cuerpo.setNoAi(false);
+            cuerpo.setInvulnerable(false);
+            cambiar(Estado.LUCHANDO);
+        }
+    }
+
+    /** El mismo punto, pero dentro de la arena y a ras de suelo (para que un salto nunca lo saque de ella). */
+    private static Vec3 enArena(Vec3 p) {
+        Vec3 c = Escenarios.CENTRO_GUARIDA;
+        double max = Escenarios.RADIO_ARENA - 3, d = distCentro(p);
+        double k = d > max ? max / d : 1;
+        return new Vec3(c.x + (p.x - c.x) * k, Escenarios.SUELO + 1, c.z + (p.z - c.z) * k);
+    }
+
+    private static double distCentro(Vec3 p) {
+        double dx = p.x - Escenarios.CENTRO_GUARIDA.x, dz = p.z - Escenarios.CENTRO_GUARIDA.z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** ¿Hay roca justo delante (a la altura del cuerpo)? */
+    private boolean bloqueado(Vec3 sig, Vec3 dir) {
+        Vec3 f = sig.add(dir.scale(1.6));
+        for (int y = 1; y <= 3; y++) {
+            BlockPos bp = BlockPos.containing(f.x, cuerpo.getY() + y, f.z);
+            if (!level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Todo el daño que hace a jugadores pasa por aquí (para el resumen final). */
+    private void pegar(ServerPlayer j, DamageSource f, float d) {
+        if (j.hurtServer(level, f, d)) golpesRecibidos.merge(j.getUUID(), 1, Integer::sum);
+    }
+
+    public boolean alInteractuar(ServerPlayer j, net.minecraft.world.entity.Entity e) {
+        return campanario.alInteractuar(j, e);
     }
 
     // ---- Daño y muerte ------------------------------------------------------------------------------
@@ -590,7 +931,7 @@ public final class Jefe {
      * Se recalcula cada segundo, así que si alguien se va o se une a mitad de pelea también se ajusta.
      */
     private void contarLuchadores() {
-        luchadores = Math.max(1, objetivos(45).size());
+        luchadores = Math.max(1, objetivos(45).size() + (sacado != null ? 1 : 0));
         multiplicador = VIDA / (VIDA_SOLO * (1 + 0.75F * (luchadores - 1)));
     }
 
@@ -602,7 +943,10 @@ public final class Jefe {
      * es por jugador: cada uno puede pegarle a su ritmo, pero nadie puede spamear.
      */
     public boolean permitirGolpe(net.minecraft.world.damagesource.DamageSource fuente) {
-        if (!(fuente.getEntity() instanceof ServerPlayer j) || cuerpo.isInvulnerable()) return true;
+        if (!(fuente.getEntity() instanceof ServerPlayer j)) return true;
+        if (j.isCreative()) return false; // en creativo atravesaría la invulnerabilidad y se llevaría botín
+        if (cuerpo.isInvulnerable()) return true;
+        if (j == sacado) return false; // desde dentro del saco no se puede pegar
         Integer antes = ultimoGolpe.get(j.getUUID());
         if (antes != null && vida - antes < 10) return false;
         ultimoGolpe.put(j.getUUID(), vida);
@@ -613,7 +957,7 @@ public final class Jefe {
     /** Daño que le entra de verdad (lo llama el mixin de LivingEntity.hurtServer). */
     public float escalarDano(float dano) {
         if (muerto() || dano <= 0 || dano >= Float.MAX_VALUE / 4) return dano;
-        return dano * multiplicador;
+        return dano * multiplicador * (estado == Estado.ATURDIDO ? 1.5F : 1F);
     }
 
     public int luchadores() {
@@ -622,6 +966,12 @@ public final class Jefe {
 
     public void alDanar(ServerPlayer j, float cantidad) {
         dano.merge(j.getUUID(), cantidad, Float::sum);
+        if (sacado != null && j != sacado) {
+            float real = cantidad / multiplicador;
+            sacoDano += real;
+            rescateDano.merge(j.getUUID(), real, Float::sum);
+            if (sacoDano >= RESCATE) soltarSaco(true);
+        }
         if (level.getRandom().nextFloat() < 0.35F) sonido(Sonidos.GRUNIDO, 1.8F, 1.2F);
         level.sendParticles(SANGRE, cuerpo.getX(), cuerpo.getY() + 3, cuerpo.getZ(), 8, 0.6, 1, 0.6, 0);
     }
@@ -629,6 +979,8 @@ public final class Jefe {
     /** Lo llama el mod en vez de dejarlo morir: así el modelo sigue montado y hace su animación. */
     public void morir() {
         if (muerto()) return;
+        soltarSaco(false);
+        campanario.quitar();
         cuerpo.setHealth(1F);
         cuerpo.setInvulnerable(true);
         cuerpo.setNoAi(true);
@@ -639,15 +991,13 @@ public final class Jefe {
         sonido(Sonidos.RUGIDO, 5F, 0.7F);
         sonido(SoundEvents.WITHER_DEATH, 1.2F, 0.6F);
         pararMusica();
-        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
-            if (e.getTags().contains(ETIQUETA + "_diablillo")) e.discard();
-        }
+        quitarDiablillos();
         cambiar(Estado.MURIENDO);
     }
 
     private void muriendo() {
         if (t <= 70) {
-            modelo.aplicar(Animaciones.morir(vida, t / 70F), 2);
+            pose(Animaciones.morir(vida, t / 70F), 2);
             if (t % 5 == 0) humo(cuerpo.position().add(0, 2, 0), 8);
             if (t == 40) sonido(SoundEvents.GENERIC_EXPLODE.value(), 1F, 0.4F);
             return;
@@ -657,7 +1007,7 @@ public final class Jefe {
         float k = Math.min(1F, (t - 70) / 30F);
         p.tamano = 1F - k;
         p.raiz.y -= k * 0.5F;
-        modelo.aplicar(p, 2);
+        pose(p, 2);
         Vec3 c = cuerpo.position();
         level.sendParticles(ParticleTypes.SOUL, c.x, c.y + 1, c.z, 6, 1.5, 1, 1.5, 0.05);
         level.sendParticles(ParticleTypes.ASH, c.x, c.y + 1, c.z, 30, 2, 1.5, 2, 0);
@@ -669,16 +1019,23 @@ public final class Jefe {
         }
     }
 
+    /** Copia primero: no se puede borrar mientras se recorre la colección viva de entidades. */
+    private void quitarDiablillos() {
+        List<net.minecraft.world.entity.Entity> l = new ArrayList<>();
+        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) if (e.getTags().contains(ETIQUETA + "_diablillo")) l.add(e);
+        l.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
     public void quitar() {
+        soltarSaco(false);
+        campanario.quitar();
         pararMusica();
         barra.removeAllPlayers();
         modelo.quitar();
         for (Caida c : caidas) Piezas.quitar(c.bloque());
         caidas.clear();
-        if (!cuerpo.isRemoved()) Piezas.quitar(cuerpo);
-        for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
-            if (e.getTags().contains(ETIQUETA + "_diablillo")) e.discard();
-        }
+        Piezas.quitar(cuerpo); // aunque ya esté eliminado: así sale también de la lista de piezas vivas
+        quitarDiablillos();
     }
 
     /** Se va sin morir (se acabó el tiempo): se hunde en el suelo entre humo. */
@@ -696,11 +1053,11 @@ public final class Jefe {
         boolean otraVez = vida >= proximaMusica;
         for (ServerPlayer p : level.players()) {
             if (otraVez || conMusica.add(p.getUUID())) {
-                Sonidos.para(p, Sonidos.MUSICA, SoundSource.RECORDS, 0.8F);
+                Sonidos.para(p, Sonidos.MUSICA, SoundSource.RECORDS, 0.8F, tonoMusica);
                 conMusica.add(p.getUUID());
             }
         }
-        if (otraVez) proximaMusica = vida + Sonidos.MUSICA_TICKS;
+        if (otraVez) proximaMusica = vida + (int) (Sonidos.MUSICA_TICKS / tonoMusica);
     }
 
     private void pararMusica() {
@@ -730,13 +1087,14 @@ public final class Jefe {
 
     /** Marca en el suelo la zona que va a golpear (un abanico delante) y un destello en el arma. */
     private void avisar(float alcance, double minDot, Vec3 arma) {
-        if (t % 2 != 0) return;
+        // Cada 4 ticks y con pocos puntos (antes eran ~470 paquetes/s por jugador en el latigazo).
+        if (t % 4 != 0) return;
         Vec3 c = cuerpo.position();
         Vec3 fwd = adelante();
         double abre = Math.acos(minDot);
-        for (double a = -abre; a <= abre + 1e-3; a += abre / 4) {
+        for (double a = -abre; a <= abre + 1e-3; a += abre / 2) {
             Vec3 dir = new Vec3(fwd.x * Math.cos(a) - fwd.z * Math.sin(a), 0, fwd.x * Math.sin(a) + fwd.z * Math.cos(a));
-            for (float r = 2; r <= alcance; r += 2) {
+            for (float r = 2; r <= alcance; r += 3) {
                 Vec3 q = c.add(dir.scale(r));
                 level.sendParticles(AVISO, q.x, q.y + 0.15, q.z, 1, 0.1, 0, 0.1, 0);
             }
@@ -748,8 +1106,8 @@ public final class Jefe {
     // ---- Utilidades ---------------------------------------------------------------------------------
 
     private List<ServerPlayer> objetivos(double radio) {
-        return level.players().stream().filter(p -> !p.isSpectator() && !p.isCreative() && p.isAlive()
-                && p.distanceToSqr(cuerpo) <= radio * radio).toList();
+        return level.players().stream().filter(p -> p != sacado && !p.isSpectator() && !p.isCreative() && p.isAlive()
+                && p.distanceToSqr(cuerpo) <= radio * radio && distCentro(p.position()) <= Escenarios.RADIO_ARENA + 1).toList();
     }
 
     private Vec3 adelante() {
@@ -766,8 +1124,8 @@ public final class Jefe {
     }
 
     private void circulo(Vec3 c, double r, DustParticleOptions p) {
-        for (int i = 0; i < 16; i++) {
-            double a = i * Math.PI / 8;
+        for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI / 5;
             level.sendParticles(p, c.x + Math.cos(a) * r, c.y + 0.15, c.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
         }
     }

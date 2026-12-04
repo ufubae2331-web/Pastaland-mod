@@ -157,6 +157,35 @@ public final class Animaciones {
         return p;
     }
 
+    /** Aturdido: medio arrodillado, la cabeza le da vueltas y la lengua le cuelga. Se recupera al final. */
+    public static Modelo.Pose aturdido(float t, float progreso) {
+        Modelo.Pose p = quieto(t);
+        float k = suave(progreso / 0.12F) * (1 - suave((progreso - 0.85F) / 0.15F));
+        float bam = s(t * 0.3F);
+        p.raiz.y = -0.7F * k;
+        p.raizGiro.z = bam * 6F * k;
+        p.g("muslo_i", -50F * k, 0, -8F * k).g("pierna_i", 55F * k, 0, 0);
+        p.g("muslo_d", -20F * k, 0, 8F * k).g("pierna_d", 40F * k, 0, 0);
+        p.g("torso", 28F * k, bam * 10F * k, bam * 6F * k).g("cabeza", 20F * k, -bam * 25F * k, bam * 18F * k);
+        p.g("brazo_i", 15F * k, 0, 20F * k + bam * 5F).g("brazo_d", 15F * k, 0, -20F * k + bam * 5F);
+        p.g("mandibula", 30F * k, 0, 0).g("lengua", 40F * k, 0, bam * 20F * k);
+        return p;
+    }
+
+    /** Agarra con la mano izquierda (la del saco): la echa atrás, la lanza al frente y la recoge. */
+    public static Modelo.Pose agarrar(float t, float progreso) {
+        Modelo.Pose p = quieto(t);
+        float carga = suave(progreso / 0.5F);
+        float lanza = suave((progreso - 0.5F) / 0.12F);
+        float vuelta = suave((progreso - 0.75F) / 0.25F);
+        float v = 1 - vuelta;
+        p.g("brazo_i", (30F * carga - 120F * lanza) * v + 20F * vuelta, 0, (25F - 20F * lanza) * v);
+        p.g("antebrazo_i", (-50F * carga + 45F * lanza) * v, 0, 0);
+        p.g("torso", (-8F * carga + 25F * lanza) * v, (-20F * carga + 30F * lanza) * v, 0);
+        p.g("cabeza", -10F * carga * v, 0, 0).g("mandibula", 35F * carga * v, 0, 0).g("lengua", -25F * carga * v, 0, 0);
+        return p;
+    }
+
     /** Tic de la cabeza: un giro brusco que se aplica encima de otra pose. */
     public static void tic(Modelo.Pose p, float lado) {
         p.g("cabeza", 6F, 18F * lado, 28F * lado).g("mandibula", 12F, 0, 0);

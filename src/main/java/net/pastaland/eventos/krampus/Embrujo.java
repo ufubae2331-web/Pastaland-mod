@@ -114,6 +114,9 @@ final class Embrujo {
         if (merodeador != null) merodeador.quitar();
         merodeador = null;
         PENDIENTES.clear();
+        // Cerrar las puertas que iban a dar un portazo: si no, se quedarían abiertas para siempre en el mundo.
+        ServerLevel esfera = srv.getLevel(Pesadilla.ESFERA);
+        if (esfera != null) for (int[] c : CERRAR) puerta(esfera, PUERTAS[c[0]], false);
         CERRAR.clear();
         parpadeoHasta = -1;
         for (UUID u : AMBIENTE.keySet()) {

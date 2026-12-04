@@ -60,6 +60,10 @@ public final class Sonidos {
         para(j, SoundEvent.createFixedRangeEvent(pista, 64F), fuente, vol, 1F);
     }
 
+    public static void para(ServerPlayer j, Identifier pista, SoundSource fuente, float vol, float tono) {
+        para(j, SoundEvent.createFixedRangeEvent(pista, 64F), fuente, vol, tono);
+    }
+
     public static void parar(ServerPlayer j, Identifier pista) {
         j.connection.send(new ClientboundStopSoundPacket(pista, null));
     }

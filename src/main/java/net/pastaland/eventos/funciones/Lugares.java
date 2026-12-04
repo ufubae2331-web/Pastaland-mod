@@ -82,8 +82,19 @@ public final class Lugares {
     public static void entregar(MinecraftServer server, String uuid, net.minecraft.world.item.ItemStack stack) {
         ServerPlayer j = server.getPlayerList().getPlayer(UUID.fromString(uuid));
         if (j != null) {
-            Premios.dar(j, stack);
-            return;
+            // Con el inventario lleno no se suelta al suelo (en la guarida se perdería): al cofre de ender o, si
+            // tampoco cabe, se guarda para la próxima vez que entre.
+            net.minecraft.world.item.ItemStack copia = stack.copy();
+            if (j.getInventory().add(copia) || copia.isEmpty()) return;
+            copia = j.getEnderChestInventory().addItem(copia);
+            if (copia.isEmpty()) {
+                j.sendSystemMessage(net.minecraft.network.chat.Component.literal("🎒 Tu inventario estaba lleno: el premio está en tu cofre de ender.")
+                        .withStyle(net.minecraft.ChatFormatting.GOLD));
+                return;
+            }
+            j.sendSystemMessage(net.minecraft.network.chat.Component.literal("🎒 Tu inventario estaba lleno: recibirás el premio la próxima vez que entres.")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+            stack = copia;
         }
         DatosEvento.get().pendientes.computeIfAbsent(uuid, k -> new ArrayList<>()).add(Estadisticas.aJson(server, stack));
         DatosEvento.marcar();

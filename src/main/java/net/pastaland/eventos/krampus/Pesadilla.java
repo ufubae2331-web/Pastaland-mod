@@ -78,11 +78,11 @@ public final class Pesadilla {
     private static final DustParticleOptions HIELO = new DustParticleOptions(0x9FE8FF, 1.2F);
     private static final DustParticleOptions NIEVE_NEGRA = new DustParticleOptions(0x0A0A0A, 1.6F);
     /** Tonos de las 4 campanas (do, mi, sol, do agudo... en versión siniestra). */
-    private static final float[] TONOS = {0.5F, 0.63F, 0.75F, 1.0F};
+    static final float[] TONOS = {0.5F, 0.63F, 0.75F, 1.0F};
     /** Color de cada campana (para jugar sin sonido): roja, verde, azul y dorada. */
     static final int[] COLORES = {0xFF2A2A, 0x2AFF4A, 0x3A7CFF, 0xFFD21E};
     static final String[] NOMBRE_COLOR = {"🔴 roja", "🟢 verde", "🔵 azul", "🟡 dorada"};
-    private static final DustParticleOptions[] POLVO = {
+    static final DustParticleOptions[] POLVO = {
             new DustParticleOptions(COLORES[0], 1.6F), new DustParticleOptions(COLORES[1], 1.6F),
             new DustParticleOptions(COLORES[2], 1.6F), new DustParticleOptions(COLORES[3], 1.6F)};
     private static int sustoPendiente = -1;
@@ -210,6 +210,7 @@ public final class Pesadilla {
         arenaDesde = -1;
         victoriaDesde = -1;
         botinDado = false;
+        restaurarChimenea();
         cargarChunks(true);
         if (DatosEvento.get().pesadillaVersion != Escenarios.VERSION) {
             fase = Fase.CONSTRUYENDO;
@@ -217,7 +218,7 @@ public final class Pesadilla {
             obraGuarida = false;
             avisarTodos(Component.literal("Algo se está formando… el aire se ha vuelto muy frío.").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
         } else {
-            Escenarios.esfera(); // rellena la lista de lámparas
+            if (Escenarios.LAMPARAS.isEmpty()) Escenarios.esfera(); // rellena la lista de lámparas (solo la primera vez)
             abrirPortal();
         }
         return null;
@@ -244,6 +245,23 @@ public final class Pesadilla {
         if (fase == Fase.NADA) return;
         server = srv;
         terminar(Component.literal("La pesadilla se desvanece…").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+    }
+
+    /**
+     * El servidor se apaga a mitad de pesadilla: se limpia lo que se guardaría en el mundo (jefe, diablillos,
+     * chunks forzados, chimenea encendida). Los jugadores se quedan donde estén; al volver a entrar los devuelve
+     * {@link #alConectar}.
+     */
+    public static void alDetener(MinecraftServer srv) {
+        if (fase == Fase.NADA) return;
+        server = srv;
+        if (jefe != null) jefe.quitar();
+        jefe = null;
+        Embrujo.quitar(srv);
+        restaurarChimenea();
+        cargarChunks(false);
+        fase = Fase.NADA;
+        obra = null;
     }
 
     private static void terminar(Component mensaje) {
@@ -287,7 +305,9 @@ public final class Pesadilla {
                     return false;
                 }
                 ServerPlayer j = srv.getPlayerList().getPlayer(e.getKey());
-                if (j != null && fase == Fase.NADA && esDimension(j.level())) devolver(j);
+                // Se quedó dentro de una pesadilla que ya no existe (o en la guarida de otra que aún no llegó a la pelea).
+                boolean guaridaSinPelea = j != null && j.level().dimension() == GUARIDA && fase != Fase.PELEA && fase != Fase.VICTORIA;
+                if (j != null && esDimension(j.level()) && (fase == Fase.NADA || fase == Fase.CONSTRUYENDO || guaridaSinPelea)) devolver(j);
                 return true;
             });
         }
@@ -399,6 +419,7 @@ public final class Pesadilla {
             arenaDesde = t;
             vacioDesde = -1;
             quitarSusto();
+            Embrujo.quitar(server);
         }
     }
 
@@ -459,10 +480,15 @@ public final class Pesadilla {
     /** "Morir" dentro: no se muere. Vuelve al último punto seguro, con todo su inventario. Devuelve false si se evita la muerte. */
     public static boolean permitirMuerte(Entity e, net.minecraft.world.damagesource.DamageSource fuente, float dano) {
         if (jefe != null && jefe.es(e)) {
-            // El golpe final no pasa por AFTER_DAMAGE: se cuenta aquí (lo que le quedaba de vida).
-            if (!jefe.muerto() && e instanceof net.minecraft.world.entity.LivingEntity v) alDanar(e, fuente, Math.min(dano, Math.max(1F, v.getHealth())));
+            // Ya está muriendo (golpe en creativo, /kill, vacío...): se ignora; si no, saldría un segundo portal.
+            if (jefe.muerto()) {
+                if (e instanceof net.minecraft.world.entity.LivingEntity v) v.setHealth(1F);
+                return false;
+            }
+            // El último golpe se cuenta solo hasta la vida que le quedaba (que un mazazo final no dé el primer puesto).
+            if (e instanceof net.minecraft.world.entity.LivingEntity v) alDanar(e, fuente, Math.min(dano, Math.max(1F, v.getHealth())));
             jefe.morir();
-            alVencer();
+            if (fase == Fase.PELEA) alVencer();
             return false;
         }
         if (!(e instanceof ServerPlayer j) || !esDimension(j.level())) return true;
@@ -471,6 +497,7 @@ public final class Pesadilla {
         j.removeAllEffects();
         j.getFoodData().setFoodLevel(20);
         boolean guarida = j.level().dimension() == GUARIDA;
+        if (guarida && jefe != null) jefe.alCaer(j);
         llevar(j, (ServerLevel) j.level(), guarida ? Escenarios.LLEGADA_GUARIDA : Escenarios.LLEGADA_ESFERA, guarida ? 180F : 0F);
         j.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false));
         j.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 4, false, false));
@@ -492,6 +519,8 @@ public final class Pesadilla {
         entrada = 0;
         esperaRonda = -1;
         casaPresentada = false;
+        sustoPendiente = -1;
+        APAGAR.clear();
         quitarCasa();
     }
 
@@ -565,6 +594,7 @@ public final class Pesadilla {
 
     /** Clic en una campana escondida o en una del árbol. */
     public static boolean alInteractuar(ServerPlayer j, Entity e) {
+        if (fase == Fase.PELEA && jefe != null) return jefe.alInteractuar(j, e);
         if (fase != Fase.CASA) return false;
         for (int i = 0; i < 4; i++) {
             if (e == CAMPANA_INT[i]) {
@@ -759,7 +789,7 @@ public final class Pesadilla {
         if (susto != null) {
             Modelo.Pose p = Animaciones.acechar(t);
             if ((t / 3) % 5 == 0) Animaciones.tic(p, (t / 15) % 2 == 0 ? 1 : -1);
-            susto.aplicar(p, 2);
+            if (t % 2 == 0) susto.aplicar(p, 2);
             if (t >= sustoFin) quitarSusto();
         }
         if (--proximoSusto <= 0 && !l.players().isEmpty()) {
@@ -863,14 +893,20 @@ public final class Pesadilla {
             if (espera > 40 && espera % 20 == 0) {
                 for (ServerPlayer j : l.players()) Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 1.3F, 0.8F + espera / 500F);
             }
-            if (espera >= 200 && !l.players().isEmpty()) {
+            if (espera >= 200 && l.players().stream().anyMatch(p -> !p.isSpectator())) {
                 jefe = Jefe.aparecer(l, Escenarios.CENTRO_GUARIDA, (int) l.players().stream().filter(p -> !p.isSpectator()).count());
                 arenaDesde = t;
             }
             return;
         }
         jefe.tick();
-        if (!l.players().isEmpty()) vacioDesde = -1;
+        if (jefe.terminado()) {
+            // Alguien borró el cuerpo o el modelo (comando, limpiador de entidades...): no dejar a nadie encerrado.
+            terminar(Component.literal("El Krampus se desvaneció entre la niebla…").withStyle(ChatFormatting.DARK_RED));
+            return;
+        }
+        boolean hayAlguien = l.players().stream().anyMatch(p -> !p.isSpectator());
+        if (hayAlguien) vacioDesde = -1;
         else if (vacioDesde < 0) vacioDesde = t;
         if (vacioDesde >= 0 && t - vacioDesde > 20 * 60) {
             terminar(Component.literal("Nadie se quedó a pelear: el Krampus se fue con su saco…").withStyle(ChatFormatting.GRAY));
@@ -884,9 +920,9 @@ public final class Pesadilla {
 
     /** Brasas y chispas que suben por toda la arena: dan luz y movimiento a la guarida. */
     private static void brasas(ServerLevel l) {
-        if (t % 3 != 0 || l.players().isEmpty()) return;
+        if (t % 4 != 0 || l.players().isEmpty()) return;
         var r = l.getRandom();
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 3; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = 6 + r.nextDouble() * (Escenarios.RADIO_ARENA - 6);
             double x = Escenarios.CENTRO_GUARIDA.x + Math.cos(a) * d, z = Escenarios.CENTRO_GUARIDA.z + Math.sin(a) * d;
             l.sendParticles(ParticleTypes.SMALL_FLAME, x, Escenarios.SUELO + 1.1, z, 1, 0.1, 0.4, 0.1, 0.01);
@@ -895,7 +931,7 @@ public final class Pesadilla {
     }
 
     public static void alDanar(Entity e, net.minecraft.world.damagesource.DamageSource fuente, float dano) {
-        if (jefe == null || !jefe.es(e)) return;
+        if (jefe == null || !jefe.es(e) || jefe.muerto()) return;
         Entity a = fuente.getEntity();
         if (a instanceof ServerPlayer j) jefe.alDanar(j, dano);
     }
@@ -922,6 +958,7 @@ public final class Pesadilla {
             botinDado = true;
             recompensar();
         }
+        if (portalSalida != null) portalSalida.quitar();
         portalSalida = new Portal(l, Escenarios.CENTRO_GUARIDA.add(0, 0, 6), 180F, Blocks.GOLD_BLOCK.defaultBlockState(), HIELO, true);
         for (ServerPlayer j : l.players()) {
             GestorEvento.titulo(j, Component.literal("¡Victoria!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
@@ -933,42 +970,86 @@ public final class Pesadilla {
         Map<UUID, Float> dano = jefe.dano;
         float total = (float) dano.values().stream().mapToDouble(Float::doubleValue).sum();
         if (total <= 0) return;
-        List<Map.Entry<UUID, Float>> orden = dano.entrySet().stream()
-                .sorted(Map.Entry.<UUID, Float>comparingByValue(Comparator.reverseOrder())).toList();
+        // Participantes: quien le pegó y quien ayudó (campanas, rescates) aunque no pegara.
+        java.util.Set<UUID> todos = new java.util.LinkedHashSet<>(dano.keySet());
+        todos.addAll(jefe.campanario.aciertos.keySet());
+        todos.addAll(jefe.rescates.keySet());
+        List<UUID> orden = todos.stream().sorted(Comparator.comparing((UUID u) -> dano.getOrDefault(u, 0F)).reversed()).toList();
+        UUID companero = null;
+        int maxAyuda = 0;
+        for (UUID u : orden) {
+            int a = ayudas(u);
+            if (a > maxAyuda) {
+                maxAyuda = a;
+                companero = u;
+            }
+        }
         DatosEvento d = DatosEvento.get();
         d.krampusGiganteDano.clear();
         d.krampusGiganteAno = PastaLandEventos.config().ahora().getYear();
         int ano = d.krampusGiganteAno;
+        List<Component> tabla = new ArrayList<>();
+        tabla.add(Component.literal("━━━━━━ 😈 Resumen de la pelea ━━━━━━").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
         for (int i = 0; i < orden.size(); i++) {
-            String id = orden.get(i).getKey().toString();
-            float parte = orden.get(i).getValue() / total;
-            int pts = Math.round(orden.get(i).getValue());
-            d.krampusGiganteDano.put(id, pts);
-            List<ItemStack> premio = new ArrayList<>(List.of(new ItemStack(Items.FIREWORK_ROCKET, 16), new ItemStack(Items.GOLDEN_APPLE, 3),
-                    new ItemStack(Items.EMERALD, 10), new ItemStack(Items.DIAMOND, Math.min(8, 2 + Math.round(parte * 10)))));
-            premio.add(vara(ano));
-            premio.add(corona(ano));
+            UUID u = orden.get(i);
+            String id = u.toString();
+            float mio = dano.getOrDefault(u, 0F);
+            float parte = mio / total;
+            int pts = Math.round(mio);
+            int ayuda = ayudas(u);
+            // Corona y vara solo con participación real: un 3 % del daño o haber ayudado (no vale quedarse mirando).
+            boolean participo = parte >= 0.03F || ayuda > 0;
+            if (pts > 0) d.krampusGiganteDano.put(id, pts);
+            List<ItemStack> premio = new ArrayList<>();
+            if (participo) {
+                premio.addAll(List.of(new ItemStack(Items.FIREWORK_ROCKET, 16), new ItemStack(Items.GOLDEN_APPLE, 3),
+                        new ItemStack(Items.EMERALD, 10), new ItemStack(Items.DIAMOND, Math.min(8, 2 + Math.round(parte * 10)))));
+                premio.add(vara(ano));
+                premio.add(corona(ano));
+            } else {
+                premio.addAll(List.of(new ItemStack(Items.FIREWORK_ROCKET, 8), new ItemStack(Items.GOLDEN_APPLE, 1), new ItemStack(Items.EMERALD, 4)));
+            }
             if (i == 0) {
                 premio.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
                 premio.add(cuerno(ano));
             }
-            Lugares.entregar(server, id, Premios.saco("Botín del Krampus", premio));
-            ServerPlayer j = server.getPlayerList().getPlayer(orden.get(i).getKey());
-            if (j != null) {
-                titulo(j, ano);
-                Estadisticas.sumar(j, Estadisticas.KRAMPUS_GIGANTE, pts);
-                BuenosMalos.ajustar(j.getUUID(), j.getGameProfile().name(), true, 8);
+            if (u.equals(companero)) {
+                premio.add(new ItemStack(Items.TOTEM_OF_UNDYING));
+                premio.add(new ItemStack(Items.DIAMOND, 3));
             }
+            Lugares.entregar(server, id, Premios.saco("Botín del Krampus", premio));
+            ServerPlayer j = server.getPlayerList().getPlayer(u);
+            if (j != null) {
+                if (participo) titulo(j, ano);
+                Estadisticas.sumar(j, Estadisticas.KRAMPUS_GIGANTE, pts);
+                BuenosMalos.ajustar(j.getUUID(), j.getGameProfile().name(), true, participo ? 8 : 2);
+            }
+            String medalla = i == 0 ? "🥇" : i == 1 ? "🥈" : i == 2 ? "🥉" : " " + (i + 1) + ".";
+            tabla.add(Component.literal(medalla + " " + Lugares.nombre(id)).withStyle(i == 0 ? ChatFormatting.GOLD : ChatFormatting.WHITE)
+                    .append(Component.literal("  ⚔ " + Math.round(parte * 100) + "%"
+                            + "  ❤ " + jefe.golpesRecibidos.getOrDefault(u, 0) + " golpes"
+                            + "  ☠ " + jefe.caidasJugador.getOrDefault(u, 0)
+                            + "  🔔 " + jefe.campanario.aciertos.getOrDefault(u, 0)
+                            + "  🤝 " + jefe.rescates.getOrDefault(u, 0)).withStyle(ChatFormatting.GRAY))
+                    .append(Component.literal(u.equals(companero) ? "  ★ Mejor compañero" : participo ? "" : "  (poca participación)")
+                            .withStyle(u.equals(companero) ? ChatFormatting.AQUA : ChatFormatting.DARK_GRAY)));
         }
         DatosEvento.marcar();
+        ServerLevel l = server.getLevel(GUARIDA);
+        if (l != null) for (ServerPlayer j : l.players()) for (Component c : tabla) j.sendSystemMessage(c);
         StringBuilder podio = new StringBuilder();
         for (int i = 0; i < Math.min(3, orden.size()); i++) {
-            podio.append(i == 0 ? "🥇 " : i == 1 ? "  🥈 " : "  🥉 ").append(Lugares.nombre(orden.get(i).getKey().toString()))
-                    .append(" (").append(Math.round(orden.get(i).getValue() * 100 / total)).append("%)");
+            float mio = dano.getOrDefault(orden.get(i), 0F);
+            podio.append(i == 0 ? "🥇 " : i == 1 ? "  🥈 " : "  🥉 ").append(Lugares.nombre(orden.get(i).toString()))
+                    .append(" (").append(Math.round(mio * 100 / total)).append("%)");
         }
         server.getPlayerList().broadcastSystemMessage(GestorEvento.prefijo()
                 .append(Component.literal("😈 ¡El Krampus fue derrotado! ").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
                 .append(Component.literal(podio.toString()).withStyle(ChatFormatting.WHITE)), false);
+    }
+
+    private static int ayudas(UUID u) {
+        return jefe.campanario.aciertos.getOrDefault(u, 0) + 2 * jefe.rescates.getOrDefault(u, 0);
     }
 
     private static ItemStack cuerno(int ano) {
@@ -1240,13 +1321,13 @@ public final class Pesadilla {
         }
 
         void tick(int t) {
-            if (!llamas.isEmpty() && t % 4 == 0) {
+            if (!llamas.isEmpty() && t % 8 == 0) {
                 for (Vec3 l : llamas) level.sendParticles(ParticleTypes.SMALL_FLAME, l.x, l.y, l.z, 1, 0.05, 0.02, 0.05, 0.002);
                 // Nieve negra: ceniza que cae alrededor del portal.
                 level.sendParticles(ParticleTypes.ASH, centro.x, centro.y + 4, centro.z, 40, 5, 2.5, 5, 0);
                 level.sendParticles(NIEVE_NEGRA, centro.x, centro.y + 3, centro.z, 10, 4.5, 2.5, 4.5, 0);
             }
-            if (t % 2 == 0) {
+            if (t % 4 == 0) {
                 level.sendParticles(particula, centro.x, centro.y + 1.5, centro.z, 6, 0.8, 1.2, 0.8, 0);
                 level.sendParticles(ParticleTypes.PORTAL, centro.x, centro.y + 1.5, centro.z, 6, 0.6, 1, 0.6, 0.4);
             }
