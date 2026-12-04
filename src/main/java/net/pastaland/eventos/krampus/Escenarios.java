@@ -24,7 +24,7 @@ import java.util.List;
 public final class Escenarios {
 
     /** Se sube al cambiar algo de los escenarios: obliga a reconstruirlos. */
-    public static final int VERSION = 8; // 8: torre, sótano, escalera abierta, desván, altar. 7: casa nueva (entramado, porche, buhardillas, muebles) y uniones de vallas y vidrios
+    public static final int VERSION = 9; // 9: sin el trono viejo delante del altar. 8: torre, sótano, escalera abierta, desván, altar. 7: casa nueva (entramado, porche, buhardillas, muebles) y uniones de vallas y vidrios
 
     // ---- Esfera de nieve --------------------------------------------------------------------------
     public static final int SUELO = 64;
@@ -833,19 +833,6 @@ public final class Escenarios {
                 o.set(x, SUELO - 1, z, Blocks.BLACKSTONE);
             }
         }
-        // El trono del Krampus, al norte: piedra negra, cuernos de hueso y su saco.
-        int tz = -R + 1;
-        o.caja(-3, SUELO + 1, tz - 2, 3, SUELO + 1, tz + 1, Blocks.POLISHED_BLACKSTONE_BRICKS);
-        o.caja(-2, SUELO + 2, tz - 1, 2, SUELO + 2, tz, Blocks.POLISHED_BLACKSTONE_BRICKS);
-        o.caja(-2, SUELO + 3, tz - 1, 2, SUELO + 7, tz - 1, Blocks.POLISHED_BLACKSTONE_BRICKS);
-        o.set(-2, SUELO + 3, tz, Blocks.POLISHED_BLACKSTONE_WALL).set(2, SUELO + 3, tz, Blocks.POLISHED_BLACKSTONE_WALL);
-        o.set(0, SUELO + 3, tz, Obra.escalon(Blocks.POLISHED_BLACKSTONE_STAIRS, Direction.NORTH, false));
-        for (int s : new int[]{-1, 1}) {
-            for (int k = 0; k < 5; k++) o.set(s * (3 + k / 2), SUELO + 8 + k, tz - 1, Blocks.BONE_BLOCK);
-        }
-        o.set(0, SUELO + 8, tz - 1, Blocks.WITHER_SKELETON_SKULL);
-        o.set(4, SUELO + 2, tz, Blocks.BROWN_WOOL).set(4, SUELO + 3, tz, Blocks.BROWN_WOOL).set(5, SUELO + 2, tz, Blocks.BROWN_WOOL);
-        o.set(-4, SUELO + 2, tz, b(Blocks.SOUL_LANTERN));
         // Luz invisible por toda la arena: se juega viendo bien, la amenaza la ponen la niebla roja y el Krampus.
         for (int x = -R + 2; x <= R - 2; x += 4) {
             for (int z = -R + 2; z <= R - 2; z += 4) {

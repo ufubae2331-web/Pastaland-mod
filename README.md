@@ -245,14 +245,22 @@ Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
 
 ### 👹 La Pesadilla del Krampus (el jefe final)
 El 31 a las 22 h (o cuando un OP la abra con `/pastaland pesadilla abrir` o desde el panel) aparece
-un **portal helado con la marca del Krampus** delante del OP: marco de hielo y piedra negra,
-cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensión:
+un **portal de piedra tallada con la marca del Krampus** delante del OP: escalones, columnas de basalto
+con capiteles y calaveras, arco apuntado con clave, faroles de almas y cadenas colgando, cuernos enormes
+encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensión:
 
 | El Krampus | El portal |
 |---|---|
 | ![El Krampus en 3D](docs/pesadilla-krampus.jpg) | ![El portal de la pesadilla](docs/pesadilla-portal.jpg) |
 
-1. **La esfera de nieve.** Una bola de cristal con una casa embrujada de dos pisos y desván: planta
+1. **La esfera de nieve.** La primera vez que entras, la **cámara vuela como en una película** por el
+   camino nevado hasta la puerta mientras las **ventanas se van encendiendo una a una** (funciona con el
+   cliente vanilla). Dentro de la bola hay una casa embrujada de dos pisos y desván, con una **torre
+   octogonal de 5 pisos** (escalera de mano, mirador acristalado con catalejo y aguja con pararrayos) y un
+   **sótano** al que se baja por una trampilla (barriles, jaulas, cadenas, el nido del Krampus de paja y
+   huesos y la **lista de niños malos** con los nombres de los jugadores conectados). La escalera es
+   abierta, con baranda y un cuadro en el descanso, y el desván está lleno: cuna que se mece sola,
+   muñecos, jaula, baúles y telarañas. De noche las ventanas brillan naranja desde fuera. Planta
    baja de piedra vieja y primer piso de estuco con entramado de madera, porche con columnas y
    mecedora, tejado con buhardillas y hastial sobre la entrada, ventanas con postigos y una chimenea
    de ladrillo con remate de piedra. Por dentro está amueblada (salón con chimenea, sofá, librería y
@@ -260,18 +268,24 @@ cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Qui
    trabajo) y decorada con los **modelos 3D del paquete**: guirnaldas de bombillas de colores que
    parpadean (y se apagan con los apagones), bolas y estrella en el árbol, regalos, la corona de la
    puerta, el gorro de Papá Noel abandonado en la mecedora, el saco en el desván, un reno helado y el
-   trineo volcado en el jardín. Hay además un muñeco de nieve que te sigue con la mirada, huellas
+   trineo volcado en el jardín. Quien no tenga el paquete ve **versiones hechas con bloques** de
+   los adornos (bolas, estrella, regalos con lazo, trineo, saco), así que la casa nunca queda vacía. Hay además un muñeco de nieve que te sigue con la mirada, huellas
    de pezuña y sustos: el Krampus **ronda por fuera** y se para a mirarte por las ventanas (de noche se
    le ven los ojos rojos, y cuando se queda mirando brillan hasta a través de las paredes; si te
    acercas, desaparece con una risa), las **puertas se cierran de golpe**, se oyen **pasos en el piso
    de arriba**, risas y susurros detrás de las paredes, y las **luces parpadean** antes de que se asome.
-2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca). Al colgarlas en
+2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca) y **cada partida
+   en un sitio distinto** (cocina, sótano, comedor, cuarto de los niños, dormitorio, torre, desván,
+   cobertizo, trineo…). Por la casa hay **notas de los niños** (Tomi y Lucía) con pistas de dónde mirar. Al colgarlas en
    el árbol, la **cajita de música** de la chimenea toca una melodía que hay que **repetir tocando las
    campanas del árbol** (3 rondas cada vez más largas). Cada campana tiene **su color** (🔴 roja,
    🟢 verde, 🔵 azul, 🟡 dorada): al sonar suelta chispas de ese color y brilla, así que se puede jugar
    sin sonido. Si alguien falla: apagón y el Krampus aparece **de golpe delante de su cara**.
 3. **La chimenea** se convierte en un portal de fuego rojo que lleva a la **guarida**: una arena de
-   piedra negra con jaulas colgando, árboles retorcidos, el trono del Krampus, fogatas azules y
+   piedra negra con jaulas colgando, árboles retorcidos, el **altar del Krampus** (escalinata, trono de
+   respaldo alto con calavera, vitral rojo, columnas de basalto con faroles de almas, estandartes y el
+   botín robado amontonado; al empezar la pelea aparecen sus cuernos y el saco de regalos robados, que
+   estallan en fuegos artificiales cuando gana el grupo), fogatas azules y
    naranjas, calderos y grietas de lava entre las rocas, vetas de magma y brasas que suben por el aire.
    Está iluminada para que se vea bien la pelea; la oscuridad del rugido dura poco.
 4. **La pelea.** El Krampus **cae del cielo con un pisotón**, ruge y ataca: zarpazos con la vara,
@@ -326,6 +340,8 @@ dimensiones nuevas.
 | La casa | La chimenea | La guarida |
 |---|---|---|
 | ![La casa del Krampus](docs/pesadilla-casa.jpg) | ![El portal de la chimenea](docs/pesadilla-chimenea.jpg) | ![La guarida](docs/pesadilla-guarida.jpg) |
+
+![El altar del Krampus](docs/pesadilla-altar.jpg)
 
 ### 📜 Lista de buenos y malos
 - Matar aldeanos, gólems, comerciantes o mascotas te apunta en la lista de **malos**. Comerciar con

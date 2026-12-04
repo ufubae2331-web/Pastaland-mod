@@ -51,7 +51,7 @@ final class Llegada {
         Piezas.registrar(cam);
         Piezas.anadir(l, cam);
         VIAJES.add(new Viaje(j, cam, new int[]{0}));
-        j.connection.send(new ClientboundSetCameraPacket(cam));
+        // El paquete de cámara se manda un par de ticks después: si llega antes que la entidad, el cliente lo ignora.
         j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, DURACION + 10, 10, false, false));
         j.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, DURACION + 10, 250, false, false));
         AdornosCasa.encenderVentanas(DURACION - 20);
@@ -65,6 +65,7 @@ final class Llegada {
                 terminar(v);
                 return true;
             }
+            if (k == 3 || k == 10) j.connection.send(new ClientboundSetCameraPacket(v.camara()));
             // Curva suave por los puntos del recorrido.
             float f = (float) k / DURACION;
             float e = f * f * (3 - 2 * f);
