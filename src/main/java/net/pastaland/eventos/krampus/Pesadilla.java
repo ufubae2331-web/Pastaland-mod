@@ -697,7 +697,7 @@ public final class Pesadilla {
             l.setBlock(new BlockPos(-10, 65, z), Blocks.SOUL_SOIL.defaultBlockState(), 2);
             l.setBlock(new BlockPos(-9, 65, z), Blocks.SOUL_SOIL.defaultBlockState(), 2);
         }
-        l.setBlock(new BlockPos(-9, 66, 6), Blocks.SOUL_FIRE.defaultBlockState(), 2);
+        l.setBlock(new BlockPos(-9, 66, 6), Blocks.SOUL_CAMPFIRE.defaultBlockState(), 2);
         portalChimenea = new Portal(l, new Vec3(-8.1, 66, 6.5), 90F, null, ROJO, false);
         apagon(l);
         for (ServerPlayer j : l.players()) {
@@ -713,7 +713,7 @@ public final class Pesadilla {
             l.setBlock(new BlockPos(-10, 65, z), Blocks.NETHERRACK.defaultBlockState(), 2);
             l.setBlock(new BlockPos(-9, 65, z), Blocks.NETHERRACK.defaultBlockState(), 2);
         }
-        l.setBlock(new BlockPos(-9, 66, 6), Blocks.FIRE.defaultBlockState(), 2);
+        l.setBlock(new BlockPos(-9, 66, 6), Blocks.CAMPFIRE.defaultBlockState(), 2);
         for (BlockPos p : Escenarios.LAMPARAS) lampara(l, p, true);
     }
 

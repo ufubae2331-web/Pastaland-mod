@@ -24,7 +24,7 @@ import java.util.List;
 public final class Escenarios {
 
     /** Se sube al cambiar algo de los escenarios: obliga a reconstruirlos. */
-    public static final int VERSION = 4; // 4: guarida con más luz, lava y brasas
+    public static final int VERSION = 5; // 5: chimenea con fogata (no quema la casa) y puertas desde el rellano de arriba
 
     // ---- Esfera de nieve --------------------------------------------------------------------------
     public static final int SUELO = 64;
@@ -279,7 +279,8 @@ public final class Escenarios {
         o.caja(-8, 66, 4, -8, 69, 8, Blocks.BRICKS);
         o.aire(-10, 66, 5, -8, 67, 7);
         o.caja(-10, 65, 5, -9, 65, 7, Blocks.NETHERRACK);
-        o.set(-9, 66, 6, Blocks.FIRE);
+        // Fogata y no fuego suelto: el fuego se propaga a la madera y quemaba la casa.
+        o.set(-9, 66, 6, Obra.encendido(Blocks.CAMPFIRE));
         o.set(-7, 68, 5, Blocks.DARK_OAK_SLAB).set(-7, 68, 6, Blocks.DARK_OAK_SLAB).set(-7, 68, 7, Blocks.DARK_OAK_SLAB);
         o.set(-7, 69, 5, Obra.velas(Blocks.RED_CANDLE, 3)).set(-7, 69, 7, Obra.velas(Blocks.WHITE_CANDLE, 2));
         o.caja(-10, 87, 5, -10, 87, 7, Blocks.AIR);
@@ -329,6 +330,10 @@ public final class Escenarios {
         o.caja(-1, 71, 1, -1, 74, 11, muro).aire(-1, 71, 4, -1, 72, 4);
         o.caja(2, 71, 1, 2, 74, 11, muro).aire(2, 71, 4, 2, 72, 4);
         o.caja(0, 71, 10, 1, 74, 10, Blocks.AIR);
+        // La escalera llega al rellano sur (z=10-11) y el hueco la separa de las puertas del norte:
+        // puertas también desde el rellano a los dos cuartos.
+        o.aire(-1, 71, 10, -1, 72, 10).aire(2, 71, 10, 2, 72, 10);
+        o.aire(-2, 71, 10, -2, 72, 10).aire(3, 71, 10, 3, 72, 10);
         // Cuarto de los niños (oeste): dos camas, juguetes y una caja con algo dentro.
         o.cama(-7, 71, 2, Blocks.RED_BED, Direction.SOUTH);
         o.cama(-7, 71, 8, Blocks.BLUE_BED, Direction.NORTH);
