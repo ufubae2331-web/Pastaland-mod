@@ -36,6 +36,7 @@ final class Embrujo {
     private static final float VELOCIDAD = 0.065F;
 
     private static Modelo merodeador;
+    private static final net.minecraft.core.particles.DustParticleOptions OJOS = new net.minecraft.core.particles.DustParticleOptions(0xFF1E00, 0.9F);
     private static double recorrido;      // distancia recorrida sobre el perímetro
     private static int pausaHasta;
     private static int vuelveEn;          // tick en que vuelve a aparecer
@@ -171,6 +172,14 @@ final class Embrujo {
             proximaPausa = pausaHasta + 100 + l.getRandom().nextInt(140);
             Sonidos.en(l, pos, Sonidos.RESPIRACION, 1.0F, 0.8F);
             parado = true;
+            merodeador.ojosBrillantes(true, 0xFF1A1A); // mientras mira, sus ojos se ven a través de la ventana
+        } else if (!parado && t == pausaHasta) {
+            merodeador.ojosBrillantes(false, 0);
+        }
+        // Dos chispas rojas en los ojos: de noche se le distingue la mirada desde lejos.
+        if (t % 4 == 0) {
+            Vec3 ojos = merodeador.punto("cabeza", 0, 0.42F, 0.36F);
+            l.sendParticles(OJOS, ojos.x, ojos.y, ojos.z, 2, 0.08, 0.02, 0.08, 0);
         }
         if (t % 2 != 0) return;
         if (parado) {

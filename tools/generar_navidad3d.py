@@ -2,7 +2,7 @@
 """Modelos 3D de Navidad para el paquete de recursos (objetos que se muestran con item_display):
 
 - trineo        el trineo de Papá Noel con él sentado, el saco y regalos asomando
-- reno, rudolph un reno galopando (Rudolph con la nariz roja)
+- reno, rudolph un reno galopando (Rudolph con la nariz roja); reno_b / rudolph_b con las patas recogidas
 - regalo_<n>    cajas de regalo con lazo y moño (5 colores)
 - estrella      la estrella de la punta del árbol
 - bola_<n>      bolas del árbol con su enganche (6 colores)
@@ -158,7 +158,8 @@ guardar("trineo", T, {"gui": {"rotation": [25, 135, 0], "translation": [0, -2, 0
 
 
 # ------------------------------------------------------------------ reno galopando (mira hacia +z), escala 1/2
-def reno(nariz):
+def reno(nariz, recogido=False):
+    """recogido=False: patas estiradas (fase de vuelo del galope); True: patas recogidas bajo el cuerpo."""
     R = []
     R.append(cubo((4, 11, -4), (12, 18, 9), "marron"))            # cuerpo
     R.append(cubo((4.5, 10.4, -3), (11.5, 11.4, 8), "crema"))      # tripa
@@ -180,12 +181,18 @@ def reno(nariz):
         R.append(cubo((x + s * 1.2 - 0.5, 29, 15), (x + s * 1.2 + 0.5, 31.5, 16), "marron_osc", ("x", 22.5, (x, 29, 15.5))))
         R.append(cubo((x + s * 2.6 - 0.5, 29.5, 13.6), (x + s * 2.6 + 0.5, 31.8, 14.6), "marron_osc", ("z", -22.5 * s, (x + s * 2.6, 29.5, 14))))
         R.append(cubo((min(x, x + s * 3.4), 29.6, 14.4), (max(x, x + s * 3.4), 30.4, 15.4), "marron_osc"))
-    # Patas al galope: las de delante estiradas hacia delante, las de atrás hacia atrás.
-    for x0 in (4.6, 9.4):
-        R.append(cubo((x0, 3, 6), (x0 + 2, 12, 8), "marron", ("x", -45, (x0 + 1, 12, 7))))
-        R.append(cubo((x0 - 0.1, 2, 6), (x0 + 2.1, 3.5, 8.2), "marron_osc", ("x", -45, (x0 + 1, 12, 7))))
-        R.append(cubo((x0, 3, -3), (x0 + 2, 12, -1), "marron", ("x", 45, (x0 + 1, 12, -2))))
-        R.append(cubo((x0 - 0.1, 2, -3.2), (x0 + 2.1, 3.5, -1), "marron_osc", ("x", 45, (x0 + 1, 12, -2))))
+    # Patas al galope. Estiradas: las de delante hacia delante y las de atrás hacia atrás.
+    # Recogidas: las de delante dobladas hacia atrás y las de atrás hacia delante, bajo la tripa.
+    # Las dos poses se alternan desde el servidor y parece que galopa.
+    giro_del, giro_tras = (22.5, -22.5) if recogido else (-45, 45)
+    for k, x0 in enumerate((4.6, 9.4)):
+        # En la pose recogida, una pata de cada par va un poco más doblada (galope asimétrico).
+        gd = giro_del if not recogido else (22.5 if k == 0 else 45)
+        gt = giro_tras if not recogido else (-22.5 if k == 0 else -45)
+        R.append(cubo((x0, 3, 6), (x0 + 2, 12, 8), "marron", ("x", gd, (x0 + 1, 12, 7))))
+        R.append(cubo((x0 - 0.1, 2, 6), (x0 + 2.1, 3.5, 8.2), "marron_osc", ("x", gd, (x0 + 1, 12, 7))))
+        R.append(cubo((x0, 3, -3), (x0 + 2, 12, -1), "marron", ("x", gt, (x0 + 1, 12, -2))))
+        R.append(cubo((x0 - 0.1, 2, -3.2), (x0 + 2.1, 3.5, -1), "marron_osc", ("x", gt, (x0 + 1, 12, -2))))
     R.append(cubo((7, 16, -6), (9, 19, -4), "blanco", ("x", -22.5, (8, 17, -4))))  # cola
     # Arnés rojo con cascabel dorado.
     R.append(cubo((3.8, 13, 5), (12.2, 18.4, 6.5), "rojo"))
@@ -197,6 +204,8 @@ def reno(nariz):
 
 guardar("reno", reno("negro"), {"gui": {"rotation": [20, 135, 0], "translation": [0, -4, 0], "scale": [0.45, 0.45, 0.45]}})
 guardar("rudolph", reno("nariz"), {"gui": {"rotation": [20, 135, 0], "translation": [0, -4, 0], "scale": [0.45, 0.45, 0.45]}})
+guardar("reno_b", reno("negro", True))
+guardar("rudolph_b", reno("nariz", True))
 
 # ------------------------------------------------------------------ regalos (caja 12x9x12 con lazo y moño)
 REGALOS = [("rojo", "oro"), ("verde", "blanco"), ("azul", "plata"), ("morado", "amarillo"), ("blanco", "rojo")]
@@ -265,3 +274,34 @@ S = [cubo((3, 0, 4), (13, 12, 12), "saco"),
      cubo((13.4, 4, 7), (14.4, 13, 9), "cuero"),
      ]
 guardar("saco_papanoel", S)
+
+# ------------------------------------------------------------------ Papá Noel: barba con gorro y panza
+# Van sobre el comerciante de Papá Noel. El punto (8, 8, 8) es su cuello; la cara mira hacia -z.
+# La panza va debajo de los brazos cruzados (de 2 a 13 px bajo el cuello).
+# La cabeza del aldeano ocupa x 4..12, y 8..18, z 4..12 (la nariz sobresale por delante hasta z = 2).
+B = [cubo((3.4, 2.5, 0.6), (12.6, 11, 4.4), "blanco"),               # barba
+     cubo((4.2, 0.6, 1.0), (11.8, 2.6, 4.2), "blanco"),
+     cubo((5.6, -1.4, 1.4), (10.4, 0.8, 4.0), "blanco"),
+     cubo((3.0, 10.4, 0.2), (13.0, 12.0, 1.8), "blanco"),            # bigote
+     cubo((2.6, 8.8, 0.6), (4.4, 11.0, 2.0), "blanco"),
+     cubo((11.6, 8.8, 0.6), (13.4, 11.0, 2.0), "blanco"),
+     cubo((3.2, 9, 3.8), (4.2, 15.5, 10.5), "blanco"),               # patillas
+     cubo((11.8, 9, 3.8), (12.8, 15.5, 10.5), "blanco"),
+     cubo((3.6, 9, 10.2), (12.4, 14, 12.6), "blanco"),               # pelo de la nuca
+     cubo((3.0, 17.2, 3.0), (13.0, 19.8, 13.0), "blanco"),           # gorro: borde de piel
+     cubo((3.8, 19.6, 3.8), (12.2, 23.5, 12.2), "rojo"),
+     cubo((5.0, 23.2, 5.4), (11.0, 26.5, 11.6), "rojo", ("x", 22.5, (8, 23.2, 8))),
+     cubo((6.2, 25.5, 8.6), (9.8, 28.5, 12.6), "rojo", ("x", 45, (8, 25.5, 10))),
+     cubo((6.0, 24.4, 14.2), (10.0, 28.4, 18.2), "blanco"),          # pompón (colgando atrás)
+     ]
+guardar("barba_papanoel", B)
+P = [cubo((3.2, -5.5, 1), (12.8, 2.5, 5.2), "rojo"),              # panza
+     cubo((4, -4.5, 0.2), (12, 1.5, 1.2), "rojo"),
+     cubo((2.9, -2.6, 0.6), (13.1, -1, 5.4), "negro"),             # cinturón
+     cubo((6.6, -3, -0.2), (9.4, -0.6, 0.8), "oro"),               # hebilla
+     cubo((7.4, -2.3, -0.4), (8.6, -1.3, 0), "negro"),
+     cubo((7.2, 2.4, 0.4), (8.8, 4.5, 1.6), "blanco"),              # piel blanca del abrigo
+     cubo((7.2, -5.4, -0.1), (8.8, -3, 1.1), "blanco"),
+     ]
+guardar("panza_papanoel", P)
+

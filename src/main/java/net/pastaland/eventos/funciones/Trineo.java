@@ -30,13 +30,22 @@ import java.util.List;
 public final class Trineo {
 
     public static final String ETIQUETA = "pastaland_trineo";
-    private static final double VELOCIDAD = 0.55;
+    /** Velocidad en los extremos del recorrido y en el centro (donde está el jugador): frena para que se vea bien. */
+    private static final double VELOCIDAD = 0.55, VELOCIDAD_CENTRO = 0.28;
+    /** Altura sobre el suelo del jugador: alto al llegar y al irse, bajo al pasar por encima. */
+    private static final double ALTURA = 26, ALTURA_CENTRO = 11;
     private static final int RECORRIDO = 260;
 
     private static final List<Display> PARTES = new ArrayList<>();
     /** Los renos 3D (y la luz de Rudolph): suben y bajan al galopar. */
     private static final List<Display> RENOS = new ArrayList<>();
     private static final List<java.util.function.Function<Float, Matrix4f>> POSE = new ArrayList<>();
+    /** Modelo de cada reno de RENOS (null para la luz de Rudolph): se alterna con su versión "_b" (patas recogidas). */
+    private static final List<String> MODELO = new ArrayList<>();
+    private static Vec3 inicio;
+    private static double avance;
+    private static double sueloRef;
+    private static double sueloAqui;
     private static ServerLevel level;
     private static Vec3 pos;
     private static Vec3 dir;
@@ -60,8 +69,11 @@ public final class Trineo {
         double ang = lv.getRandom().nextDouble() * Math.PI * 2;
         dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
         int suelo = lv.getHeight(Heightmap.Types.MOTION_BLOCKING, j.getBlockX(), j.getBlockZ());
-        double y = Math.min(Math.max(suelo, j.getY()) + 28, lv.getMaxY() - 5);
-        pos = new Vec3(j.getX(), y, j.getZ()).subtract(dir.scale(RECORRIDO / 2.0));
+        sueloRef = Math.max(suelo, j.getY());
+        sueloAqui = sueloRef;
+        inicio = new Vec3(j.getX(), sueloRef, j.getZ()).subtract(dir.scale(RECORRIDO / 2.0));
+        avance = 0;
+        pos = inicio.add(0, altura(0), 0);
         level = lv;
         ticks = 0;
         construir();
@@ -70,6 +82,34 @@ public final class Trineo {
                 .append(Component.literal(j.getGameProfile().name()).withStyle(ChatFormatting.GOLD))
                 .append(Component.literal(" y va soltando regalos.").withStyle(ChatFormatting.WHITE)), false);
         return true;
+    }
+
+    /** Altura del trineo sobre el suelo de referencia según cuánto lleva recorrido (0..1). */
+    private static double altura(double f) {
+        double centro = Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
+        return ALTURA - (ALTURA - ALTURA_CENTRO) * centro * centro;
+    }
+
+    /** Aviso en la barra de acción a los que están cerca: hacia dónde mirar. */
+    private static void avisarDireccion() {
+        for (ServerPlayer j : level.players()) {
+            if (j.isSpectator()) continue;
+            Vec3 d = pos.subtract(j.getEyePosition());
+            double dist = d.horizontalDistance();
+            if (dist > 140) continue;
+            // Ángulo del trineo respecto a hacia dónde mira el jugador (0 = delante, + = derecha).
+            double angTrineo = Math.toDegrees(Math.atan2(-d.x, d.z));
+            double rel = net.minecraft.util.Mth.wrapDegrees(angTrineo - j.getYRot());
+            String donde;
+            if (dist < 6) donde = "¡justo encima de ti! ↑";
+            else if (Math.abs(rel) < 30) donde = "delante de ti ↑";
+            else if (Math.abs(rel) > 150) donde = "detrás de ti ↓";
+            else if (rel > 0) donde = rel < 90 ? "delante, a tu derecha →" : "detrás, a tu derecha →";
+            else donde = rel > -90 ? "delante, a tu izquierda ←" : "detrás, a tu izquierda ←";
+            j.displayClientMessage(Component.literal("❄ El trineo de Papá Noel: ").withStyle(ChatFormatting.WHITE)
+                    .append(Component.literal(donde).withStyle(ChatFormatting.GOLD))
+                    .append(Component.literal("  (" + Math.round(dist) + " bloques)").withStyle(ChatFormatting.GRAY)), true);
+        }
     }
 
     private static void construir() {
@@ -118,6 +158,7 @@ public final class Trineo {
         PARTES.add(Piezas.modelo(level, pos, "trineo", new Vector3f(0, 1.0F, -0.1F), nada, 2F, false));
         RENOS.clear();
         POSE.clear();
+        MODELO.clear();
         for (int fila = 0; fila < 2; fila++) {
             float z = 3.1F + fila * 2.3F;
             for (int lado = -1; lado <= 1; lado += 2) {
@@ -126,6 +167,7 @@ public final class Trineo {
                         new Vector3f(lado * 0.42F, 0.55F, z), nada, 1.15F, false);
                 PARTES.add(r);
                 RENOS.add(r);
+                MODELO.add(rudolph ? "rudolph" : "reno");
                 Vector3f br = new Vector3f(lado * 0.42F, 0.55F, z);
                 POSE.add(dy -> new Matrix4f().translate(br.x, br.y + dy, br.z).scale(1.15F).rotateY((float) Math.PI));
                 if (rudolph) {
@@ -134,6 +176,7 @@ public final class Trineo {
                     luz.addTag(net.pastaland.eventos.funciones.Duendes.SOLO_PAQUETE);
                     PARTES.add(luz);
                     RENOS.add(luz);
+                    MODELO.add(null);
                     Vector3f bl = new Vector3f(lado * 0.42F, 1.67F, z + 1.39F);
                     POSE.add(dy -> new Matrix4f().translate(bl.x, bl.y + dy, bl.z).scale(0.09F).translate(-0.5F, -0.5F, -0.5F));
                 }
@@ -167,7 +210,19 @@ public final class Trineo {
             return;
         }
         ticks++;
-        pos = pos.add(dir.scale(VELOCIDAD));
+        double f = avance / RECORRIDO;
+        double cerca = Math.sin(Math.PI * Math.min(1, f));
+        avance += VELOCIDAD - (VELOCIDAD - VELOCIDAD_CENTRO) * cerca * cerca;
+        // Nunca a menos de 9 bloques del terreno que tenga debajo (por si pasa sobre una montaña).
+        if (ticks % 10 == 0) {
+            BlockPos debajo = BlockPos.containing(pos);
+            if (level.isLoaded(debajo)) sueloAqui = level.getHeight(Heightmap.Types.MOTION_BLOCKING, debajo.getX(), debajo.getZ());
+        }
+        Vec3 plano = inicio.add(dir.scale(avance));
+        double objetivoY = Math.min(Math.max(sueloRef + altura(avance / RECORRIDO), sueloAqui + 9), level.getMaxY() - 5);
+        double y = pos.y + Math.max(-0.25, Math.min(0.25, objetivoY - pos.y));
+        pos = new Vec3(plano.x, y, plano.z);
+        if (ticks % 20 == 0) avisarDireccion();
         if (tick % 2 == 0) {
             for (Display d : PARTES) d.snapTo(pos.x, pos.y, pos.z, d.getYRot(), 0F);
         }
@@ -177,6 +232,9 @@ public final class Trineo {
                 Display d = RENOS.get(i);
                 boolean arriba = ((ticks / 4) + (i < RENOS.size() / 2 ? 0 : 1)) % 2 == 0;
                 d.setTransformation(new com.mojang.math.Transformation(POSE.get(i).apply(arriba ? 0.14F : -0.14F)));
+                // Arriba: patas estiradas (en el aire); abajo: recogidas. Así parece que galopan.
+                String m = MODELO.get(i);
+                if (m != null && d instanceof Display.ItemDisplay id) id.setItemStack(Piezas.modelo3d(arriba ? m : m + "_b"));
                 d.setTransformationInterpolationDuration(4);
                 d.setTransformationInterpolationDelay(0);
             }
@@ -185,15 +243,16 @@ public final class Trineo {
         level.sendParticles(ParticleTypes.END_ROD, atras.x, atras.y + 0.4, atras.z, 3, 0.3, 0.2, 0.3, 0.02);
         level.sendParticles(ParticleTypes.SNOWFLAKE, atras.x, atras.y + 0.4, atras.z, 3, 0.4, 0.3, 0.4, 0.02);
         if (ticks % 12 == 0) {
-            level.playSound(null, BlockPos.containing(pos), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 3.0F,
+            level.playSound(null, BlockPos.containing(pos), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 5.0F,
                     ticks % 24 == 0 ? 0.89F : 1.06F);
         }
         if (ticks % 30 == 15) soltarRegalo();
-        if (ticks * VELOCIDAD >= RECORRIDO || !GestorEvento.activo()) {
+        if (avance >= RECORRIDO || !GestorEvento.activo()) {
             PARTES.forEach(Piezas::quitar);
             PARTES.clear();
             RENOS.clear();
             POSE.clear();
+            MODELO.clear();
         }
     }
 

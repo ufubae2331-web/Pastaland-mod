@@ -234,7 +234,8 @@ Como mucho una vez cada 5 minutos, para que no se abuse con granjas.
 
 ### 👹 La Pesadilla del Krampus (el jefe final)
 El 31 a las 22 h (o cuando un OP la abra con `/pastaland pesadilla abrir` o desde el panel) aparece
-un **portal helado** delante del OP. Quien lo cruza entra en otra dimensión:
+un **portal helado con la marca del Krampus** delante del OP: marco de hielo y piedra negra,
+cuernos enormes encima, cadenas colgando, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensión:
 
 | El Krampus | El portal |
 |---|---|
@@ -242,7 +243,8 @@ un **portal helado** delante del OP. Quien lo cruza entra en otra dimensión:
 
 1. **La esfera de nieve.** Una bola de cristal con una casa embrujada (salón, cocina, cuarto de
    los niños, dormitorio, desván, cobertizo), un muñeco de nieve que te sigue con la mirada, huellas
-   de pezuña y sustos: el Krampus **ronda por fuera** y se para a mirarte por las ventanas (si te
+   de pezuña y sustos: el Krampus **ronda por fuera** y se para a mirarte por las ventanas (de noche se
+   le ven los ojos rojos, y cuando se queda mirando brillan hasta a través de las paredes; si te
    acercas, desaparece con una risa), las **puertas se cierran de golpe**, se oyen **pasos en el piso
    de arriba**, risas y susurros detrás de las paredes, y las **luces parpadean** antes de que se asome.
 2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca). Al colgarlas en
@@ -251,18 +253,29 @@ un **portal helado** delante del OP. Quien lo cruza entra en otra dimensión:
    🟢 verde, 🔵 azul, 🟡 dorada): al sonar suelta chispas de ese color y brilla, así que se puede jugar
    sin sonido. Si alguien falla: apagón y el Krampus aparece **de golpe delante de su cara**.
 3. **La chimenea** se convierte en un portal de fuego rojo que lleva a la **guarida**: una arena de
-   piedra negra con jaulas colgando, árboles retorcidos, fogatas de almas y el trono del Krampus.
+   piedra negra con jaulas colgando, árboles retorcidos, el trono del Krampus, fogatas azules y
+   naranjas, calderos y grietas de lava entre las rocas, vetas de magma y brasas que suben por el aire.
+   Está iluminada para que se vea bien la pelea; la oscuridad del rugido dura poco.
 4. **La pelea.** El Krampus **cae del cielo con un pisotón**, ruge y ataca: zarpazos con la vara,
    latigazos con la cadena que te arrastran, saltos que aplastan, embestidas, lluvia de carbón y
    diablillos. Antes de cada golpe hay un **aviso**: un cascabel y una marca roja en el suelo donde va
-   a pegar. Echa vapor por la boca y le brillan los ojos. Tiene 3 fases y su vida crece con la
-   cantidad de jugadores (300 + 160 por jugador).
+   a pegar. Echa vapor por la boca y le brillan los ojos. Tiene 3 fases y se adapta a cuántos
+   pelean (ver abajo).
 5. **El botín.** Al morir (con su animación), cada uno recibe el **Botín del Krampus** según el daño
    que hizo, y el que más pegó se lleva el **Cuerno del Krampus**. Todos los que le pegaron reciben la
    **Corona del Krampus** (cuernos 3D que se ponen en la cabeza) y el título **😈 Vencedor del Krampus
    AÑO** delante del nombre (chat, lista de jugadores y encima de la cabeza; no se pone si el jugador
    ya está en otro equipo del marcador). Un **portal dorado** devuelve a todos a donde estaban, con su
    modo de juego.
+
+**Equilibrio para grupos** (probado con bots: 1 y 4 jugadores con espada de diamante tardan lo mismo):
+- Vale como si tuviera **750 de vida con un jugador** y un **75 % más por cada jugador extra**
+  (2 → 1310, 3 → 1875, 4 → 2440). Se recalcula cada segundo con los que están en la arena, así que si
+  alguien se va o entra a mitad de pelea también se ajusta.
+- La invulnerabilidad de medio segundo tras un golpe es **por jugador**: en vanilla es para todos y
+  con varios jugadores la mayoría de golpes no hacían nada.
+- Si su víctima se aleja y otro le pega de cerca, se da la vuelta hacia ese. Saca más diablillos
+  cuantos más jugadores hay. La cadena no arrastra al que ya está pegado a él.
 
 **Sonido propio:** rugidos, gruñidos, cadenas, cascabeles, pisotones, risa, latidos, susurros, la
 cajita de música, música de pelea y el ambiente de la casa vienen en el paquete de recursos (los
@@ -295,7 +308,10 @@ Una vez por noche, el trineo (Papá Noel, su saco y 4 renos, uno con la nariz ro
 el cielo sobre un jugador al azar, con estela de chispas y cascabeles, **soltando regalos** que caen
 al suelo. Con el paquete de recursos es un **modelo 3D** (trineo con patines enroscados, Papá Noel
 con barba y gorro, el saco lleno de regalos y renos galopando); sin el paquete se ve la versión
-hecha con bloques.
+hecha con bloques. Los renos **galopan**: alternan patas estiradas y recogidas mientras suben y bajan.
+El trineo llega alto, **baja a unos 11 bloques y frena** al pasar por encima del jugador, y vuelve a
+subir al irse. Los que están cerca ven en la barra de acción **hacia dónde mirar** ("delante, a tu
+izquierda ←", "¡justo encima de ti!") y a cuántos bloques está.
 
 ![El trineo en 3D](docs/trineo3d.jpg)
 
@@ -445,7 +461,11 @@ Mientras dura el evento:
 - Su tiempo se guarda en el propio personaje, así que se respeta aunque el servidor se reinicie.
 
 Con el paquete de recursos, Papá Noel lleva a la espalda un **saco 3D lleno de regalos** (con un
-bastón de caramelo asomando).
+bastón de caramelo asomando), **barba blanca con bigote, gorro rojo con pompón** (que giran con su
+cabeza) y **panza con cinturón negro y hebilla dorada**.
+
+Al cargar el paquete, el servidor le vuelve a enviar al jugador todo lo que tiene alrededor, así ve los
+modelos 3D al instante (antes veía la versión de bloques hasta alejarse y volver).
 
 ### El paquete de recursos (traje, gorros y Krampus)
 

@@ -21,7 +21,12 @@ public abstract class ServerCommonPacketListenerImplMixin {
         }
         PaqueteRecursos.respuesta(juego.player, paquete.action());
         switch (paquete.action()) {
-            case SUCCESSFULLY_LOADED -> GorrosNavidad.paqueteCargado(juego.player);
+            case SUCCESSFULLY_LOADED -> {
+                GorrosNavidad.paqueteCargado(juego.player);
+                // Lo que ya tenía alrededor se le había enviado en su versión "sin paquete": se le reenvía.
+                var j = juego.player;
+                j.level().getServer().execute(() -> net.pastaland.eventos.funciones.Piezas.reenviar(j));
+            }
             case DECLINED, FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD, DISCARDED -> GorrosNavidad.paqueteQuitado(juego.player.getUUID());
             default -> {
             }

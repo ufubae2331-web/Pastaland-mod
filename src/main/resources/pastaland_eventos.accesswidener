@@ -18,3 +18,8 @@ accessible method net/minecraft/world/entity/decoration/Mannequin setProfile (Ln
 accessible method net/minecraft/world/entity/decoration/Mannequin setHideDescription (Z)V
 accessible method net/minecraft/world/entity/decoration/Mannequin setImmovable (Z)V
 accessible method net/minecraft/world/entity/decoration/ArmorStand setSmall (Z)V
+
+# Al cargar el paquete se le reenvían al jugador las piezas que dependen de él (modelos 3D / bloques).
+accessible class net/minecraft/server/level/ChunkMap$TrackedEntity
+accessible field net/minecraft/server/level/ChunkMap entityMap Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;
+accessible field net/minecraft/server/level/ChunkMap$TrackedEntity entity Lnet/minecraft/world/entity/Entity;

@@ -114,6 +114,16 @@ public final class Modelo {
         return m;
     }
 
+    /**
+     * Ojos con contorno brillante (se ven hasta a través de las paredes) o normales. Solo cambia la pieza "ojos".
+     */
+    public void ojosBrillantes(boolean si, int color) {
+        int i = hueso("ojos");
+        if (i < 0) return;
+        partes[i].setGlowingTag(si);
+        partes[i].setGlowColorOverride(si ? color : -1);
+    }
+
     public boolean vivo() {
         for (Display.ItemDisplay d : partes) if (d.isRemoved()) return false;
         return true;

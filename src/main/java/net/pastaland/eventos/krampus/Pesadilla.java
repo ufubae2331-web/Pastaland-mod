@@ -76,6 +76,7 @@ public final class Pesadilla {
 
     private static final DustParticleOptions ROJO = new DustParticleOptions(0xB00000, 1.4F);
     private static final DustParticleOptions HIELO = new DustParticleOptions(0x9FE8FF, 1.2F);
+    private static final DustParticleOptions NIEVE_NEGRA = new DustParticleOptions(0x0A0A0A, 1.6F);
     /** Tonos de las 4 campanas (do, mi, sol, do agudo... en versión siniestra). */
     private static final float[] TONOS = {0.5F, 0.63F, 0.75F, 1.0F};
     /** Color de cada campana (para jugar sin sonido): roja, verde, azul y dorada. */
@@ -226,7 +227,7 @@ public final class Pesadilla {
         fase = Fase.CASA;
         t = 0;
         proximoSusto = 20 * 40;
-        portalEntrada = new Portal(destinoPortal, portalPos, portalYaw, Blocks.PACKED_ICE.defaultBlockState(), HIELO, true);
+        portalEntrada = new Portal(destinoPortal, portalPos, portalYaw, Blocks.PACKED_ICE.defaultBlockState(), ROJO, true);
         destinoPortal.playSound(null, BlockPos.containing(portalPos), SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1.5F, 0.6F);
         for (ServerPlayer j : server.getPlayerList().getPlayers()) {
             GestorEvento.titulo(j, Component.literal("La Pesadilla del Krampus").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
@@ -854,6 +855,7 @@ public final class Pesadilla {
     private static void tickPelea() {
         ServerLevel l = server.getLevel(GUARIDA);
         if (l == null) return;
+        brasas(l);
         if (jefe == null) {
             // Unos segundos de tensión antes de que caiga del cielo.
             int espera = t - arenaDesde;
@@ -880,10 +882,32 @@ public final class Pesadilla {
         }
     }
 
+    /** Brasas y chispas que suben por toda la arena: dan luz y movimiento a la guarida. */
+    private static void brasas(ServerLevel l) {
+        if (t % 3 != 0 || l.players().isEmpty()) return;
+        var r = l.getRandom();
+        for (int i = 0; i < 5; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 6 + r.nextDouble() * (Escenarios.RADIO_ARENA - 6);
+            double x = Escenarios.CENTRO_GUARIDA.x + Math.cos(a) * d, z = Escenarios.CENTRO_GUARIDA.z + Math.sin(a) * d;
+            l.sendParticles(ParticleTypes.SMALL_FLAME, x, Escenarios.SUELO + 1.1, z, 1, 0.1, 0.4, 0.1, 0.01);
+            if (r.nextFloat() < 0.3F) l.sendParticles(ParticleTypes.LAVA, x, Escenarios.SUELO + 1.1, z, 1, 0, 0, 0, 0);
+        }
+    }
+
     public static void alDanar(Entity e, net.minecraft.world.damagesource.DamageSource fuente, float dano) {
         if (jefe == null || !jefe.es(e)) return;
         Entity a = fuente.getEntity();
         if (a instanceof ServerPlayer j) jefe.alDanar(j, dano);
+    }
+
+    /** Lo llama el mixin de LivingEntity.hurtServer antes de nada: false = se ignora el golpe. */
+    public static boolean permitirGolpeJefe(Entity e, net.minecraft.world.damagesource.DamageSource fuente) {
+        return jefe == null || !jefe.es(e) || jefe.permitirGolpe(fuente);
+    }
+
+    /** Lo llama el mixin de LivingEntity.hurtServer: al jefe le entra menos daño cuantos más jugadores hay. */
+    public static float escalarDanoJefe(Entity e, float dano) {
+        return jefe != null && jefe.es(e) ? jefe.escalarDano(dano) : dano;
     }
 
     public static boolean esJefe(Entity e) {
@@ -1152,7 +1176,8 @@ public final class Pesadilla {
                         partes.add(Piezas.bloque(level, base, marco, new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, y, 0), new Vector3f(1F), q, false));
                     }
                 }
-                for (int s : new int[]{-1, 1}) {
+                if (grande && marco.is(Blocks.PACKED_ICE)) decorarKrampus(base, der, q, ancho, alto); // solo el de entrada
+                else for (int s : new int[]{-1, 1}) {
                     partes.add(Piezas.bloque(level, base, Blocks.SOUL_LANTERN.defaultBlockState(),
                             new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, alto + 1.3F, 0), new Vector3f(0.8F), q, true));
                 }
@@ -1167,7 +1192,60 @@ public final class Pesadilla {
             caja = new AABB(Math.min(a.x, b.x), centro.y, Math.min(a.z, b.z), Math.max(a.x, b.x), centro.y + alto, Math.max(a.z, b.z)).inflate(0.45, 0, 0.45);
         }
 
+        /** Velas encendidas del portal de entrada (para la llamita, que un bloque de exhibición no tiene). */
+        private final List<Vec3> llamas = new ArrayList<>();
+
+        /**
+         * El portal de entrada con la marca del Krampus: marco de hielo y piedra negra, cuernos enormes encima,
+         * cadenas colgando, velas rojas en el suelo y nieve negra (ceniza) cayendo alrededor.
+         */
+        private void decorarKrampus(Vec3 base, Vector3f der, Quaternionf q, float ancho, float alto) {
+            Vector3f frente = new Vector3f(der).cross(0, 1, 0).normalize(); // perpendicular al portal
+            // Piedra negra agrietada entre el hielo del marco (por encima del hielo ya colocado).
+            BlockState negra = Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+            for (int s : new int[]{-1, 1}) {
+                for (float y = 0.5F; y < alto; y += 2F) {
+                    partes.add(Piezas.bloque(level, base, negra, new Vector3f(der).mul(s * (ancho / 2 + 0.5F)).add(0, y, 0), new Vector3f(1.02F), q, false));
+                }
+                // Cadenas que cuelgan delante y detrás del marco, a los lados de la lámina.
+                for (int c : new int[]{-1, 1}) {
+                    for (float y = alto - 0.3F; y > alto - 2.6F; y -= 1F) {
+                        partes.add(Piezas.bloque(level, base, Blocks.IRON_CHAIN.defaultBlockState(),
+                                new Vector3f(der).mul(s * (ancho / 2 - 0.35F)).add(new Vector3f(frente).mul(c * 0.62F)).add(0, y, 0),
+                                new Vector3f(0.8F, 1F, 0.8F), q, false));
+                    }
+                }
+                // Velas rojas en el suelo, delante y detrás.
+                for (int c : new int[]{-1, 1}) {
+                    for (int k = 0; k < 2; k++) {
+                        Vector3f v = new Vector3f(der).mul(s * (ancho / 2 + 0.2F - k * 0.9F)).add(new Vector3f(frente).mul(c * (1.4F + k * 0.4F)));
+                        partes.add(Piezas.bloque(level, base, Obra.velas(Blocks.RED_CANDLE, 2 + k), v.add(0, -0.05F, 0), new Vector3f(1F), q, true));
+                        llamas.add(base.add(v.x, 0.55, v.z));
+                    }
+                }
+            }
+            // Cuernos del Krampus encima (modelo 3D de la corona, a lo grande)...
+            Quaternionf giro = new Quaternionf().rotationY((float) Math.PI - yaw * Mth.DEG_TO_RAD);
+            partes.add(Piezas.modelo(level, base, "corona_krampus", new Vector3f(0, alto - 0.2F, 0), giro, 4.5F, true));
+            // ...y para quien no tiene el paquete, cuernos de hueso hechos con bloques.
+            for (int s : new int[]{-1, 1}) {
+                float[][] curva = {{0.9F, 0.9F}, {1.5F, 1.6F}, {2.3F, 2.1F}, {3.2F, 2.2F}, {3.9F, 1.7F}};
+                for (int k = 0; k < curva.length; k++) {
+                    float tam = 0.75F - k * 0.1F;
+                    Display.BlockDisplay h = Piezas.bloque(level, base, Blocks.BONE_BLOCK.defaultBlockState(),
+                            new Vector3f(der).mul(s * curva[k][0]).add(0, alto + 0.5F + curva[k][1], 0), new Vector3f(tam), q, false);
+                    partes.add(Piezas.sinPaquete(h));
+                }
+            }
+        }
+
         void tick(int t) {
+            if (!llamas.isEmpty() && t % 4 == 0) {
+                for (Vec3 l : llamas) level.sendParticles(ParticleTypes.SMALL_FLAME, l.x, l.y, l.z, 1, 0.05, 0.02, 0.05, 0.002);
+                // Nieve negra: ceniza que cae alrededor del portal.
+                level.sendParticles(ParticleTypes.ASH, centro.x, centro.y + 4, centro.z, 40, 5, 2.5, 5, 0);
+                level.sendParticles(NIEVE_NEGRA, centro.x, centro.y + 3, centro.z, 10, 4.5, 2.5, 4.5, 0);
+            }
             if (t % 2 == 0) {
                 level.sendParticles(particula, centro.x, centro.y + 1.5, centro.z, 6, 0.8, 1.2, 0.8, 0);
                 level.sendParticles(ParticleTypes.PORTAL, centro.x, centro.y + 1.5, centro.z, 6, 0.6, 1, 0.6, 0.4);

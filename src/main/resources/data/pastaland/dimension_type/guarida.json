@@ -1,5 +1,5 @@
 {
-  "ambient_light": 0.14,
+  "ambient_light": 0.3,
   "attributes": {
     "minecraft:audio/music_volume": 0.0,
     "minecraft:gameplay/bed_rule": {
@@ -15,11 +15,11 @@
     "minecraft:visual/sun_angle": 180.0,
     "minecraft:visual/moon_angle": 0.0,
     "minecraft:visual/star_brightness": 0.0,
-    "minecraft:visual/sky_color": "#050000",
-    "minecraft:visual/fog_color": "#1a0303",
-    "minecraft:visual/fog_start_distance": 8.0,
-    "minecraft:visual/fog_end_distance": 60.0,
-    "minecraft:visual/sky_fog_end_distance": 60.0,
+    "minecraft:visual/sky_color": "#1e0604",
+    "minecraft:visual/fog_color": "#5a1a0c",
+    "minecraft:visual/fog_start_distance": 16.0,
+    "minecraft:visual/fog_end_distance": 90.0,
+    "minecraft:visual/sky_fog_end_distance": 90.0,
     "minecraft:visual/cloud_color": "#00000000"
   },
   "coordinate_scale": 1.0,

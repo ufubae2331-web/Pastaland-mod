@@ -158,4 +158,26 @@ public final class Piezas {
             despues(entidad::discard);
         }
     }
+
+    /**
+     * Vuelve a decidir qué piezas ve este jugador (las que van solo con paquete o solo sin él): se le quitan y se le
+     * vuelven a enviar. Se usa justo al cargar el paquete; si no, seguiría viendo los bloques hasta alejarse y volver.
+     */
+    public static void reenviar(net.minecraft.server.level.ServerPlayer j) {
+        if (j.hasDisconnected()) return;
+        net.minecraft.server.level.ChunkMap mapa = j.level().getChunkSource().chunkMap;
+        for (net.minecraft.server.level.ChunkMap.TrackedEntity t : new java.util.ArrayList<>(mapa.entityMap.values())) {
+            Entity e = t.entity;
+            if (e == j) continue;
+            var tags = e.getTags();
+            boolean depende = tags.contains(SIN_PAQUETE) || tags.contains(Duendes.SOLO_PAQUETE);
+            if (!depende && e.getVehicle() != null) {
+                var v = e.getVehicle().getTags();
+                depende = v.contains(SIN_PAQUETE) || v.contains(Duendes.SOLO_PAQUETE);
+            }
+            if (!depende) continue;
+            t.removePlayer(j);
+            t.updatePlayer(j);
+        }
+    }
 }

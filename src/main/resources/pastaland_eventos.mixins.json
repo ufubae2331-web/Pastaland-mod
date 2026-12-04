@@ -10,6 +10,7 @@
     "CarvedPumpkinBlockMixin",
     "CreeperMixin",
     "EntityMixin",
+    "LivingEntityMixin",
     "ServerCommonPacketListenerImplMixin",
     "SnowballMixin",
     "SnowLayerBlockMixin",

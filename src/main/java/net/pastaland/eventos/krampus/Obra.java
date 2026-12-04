@@ -46,6 +46,12 @@ public final class Obra {
         return bloques.get(new BlockPos(x, y, z));
     }
 
+    /** True si en la obra no hay nada (o aire) en esa posición. */
+    public boolean esAire(int x, int y, int z) {
+        BlockState b = get(x, y, z);
+        return b == null || b.isAir();
+    }
+
     public Obra caja(int x1, int y1, int z1, int x2, int y2, int z2, BlockState b) {
         for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
             for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++)

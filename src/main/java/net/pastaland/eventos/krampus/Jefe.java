@@ -65,6 +65,11 @@ public final class Jefe {
     private static final DustParticleOptions BRASA = new DustParticleOptions(0xFF4A10, 1.5F);
     private static final DustParticleOptions SANGRE = new DustParticleOptions(0x8A0000, 2.2F);
     private static final int ALTURA_CAIDA = 42;
+    /** Vida fija: lo que cambia con el número de jugadores es cuánto le entra cada golpe (ver {@link #escalarDano}). */
+    private static final float VIDA = 1000F;
+    /** Vida "real" que tiene para un jugador solo; cada jugador más le suma un 75 %.
+     * (Probado con bots: con 480 un jugador con espada de diamante lo mataba en menos de un minuto.) */
+    private static final float VIDA_SOLO = 750F;
 
     enum Estado { CAYENDO, ATERRIZADO, RUGIENDO, LUCHANDO, ATACANDO, MURIENDO, FIN }
 
@@ -95,6 +100,8 @@ public final class Jefe {
     private int proximaMusica = 0;      // vida en la que se vuelve a lanzar la música
     private int proximoResoplido = 80;
     private final java.util.Set<UUID> conMusica = new java.util.HashSet<>();
+    private int luchadores = 1;
+    private float multiplicador = VIDA / VIDA_SOLO;
     private static final DustParticleOptions AVISO = new DustParticleOptions(0xFF1E00, 1.2F);
 
     private record Caida(Vec3 pos, Display.BlockDisplay bloque, int[] quedan) {
@@ -122,7 +129,7 @@ public final class Jefe {
         h.setInvulnerable(true);
         h.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, -1, 0, false, false));
         fijar(h, Attributes.SCALE, 2.2);
-        fijar(h, Attributes.MAX_HEALTH, Math.min(1024, 300 + 160 * Math.max(1, jugadores)));
+        fijar(h, Attributes.MAX_HEALTH, VIDA);
         fijar(h, Attributes.ARMOR, 10);
         fijar(h, Attributes.KNOCKBACK_RESISTANCE, 1.0);
         fijar(h, Attributes.MOVEMENT_SPEED, 0.27);
@@ -137,8 +144,8 @@ public final class Jefe {
         m.aplicar(Animaciones.cayendo(0, ALTURA_CAIDA), 0);
         ServerBossEvent barra = new ServerBossEvent(Component.literal("😈 KRAMPUS").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
                 BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
-        barra.setDarkenScreen(true);
-        barra.setCreateWorldFog(true);
+        barra.setDarkenScreen(false); // oscurecía tanto la arena que no se veía nada
+        barra.setCreateWorldFog(false); // la niebla extra del jefe dejaba la arena casi negra
         barra.setPlayBossMusic(false); // tiene su propia música
         Jefe j = new Jefe(level, h, m, barra);
         for (ServerPlayer p : level.players()) barra.addPlayer(p);
@@ -179,6 +186,7 @@ public final class Jefe {
         for (ServerPlayer p : level.players()) if (!barra.getPlayers().contains(p)) barra.addPlayer(p);
         musica();
         vapor();
+        if (vida % 20 == 1) contarLuchadores();
         barra.setProgress(Mth.clamp(cuerpo.getHealth() / cuerpo.getMaxHealth(), 0F, 1F));
         tickCaidas();
         switch (estado) {
@@ -266,7 +274,7 @@ public final class Jefe {
                 GestorEvento.titulo(p, Component.literal("K R A M P U S").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
                         Component.literal("Ha venido a por los que se portaron mal").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             }
-            p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, presentacion ? 80 : 120, 0, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, presentacion ? 60 : 50, 0, false, false));
         }
         for (ServerPlayer j : objetivos(7)) {
             Vec3 d = j.position().subtract(cuerpo.position()).normalize();
@@ -314,7 +322,7 @@ public final class Jefe {
             proximaLluvia = fase == 3 ? 140 : 220;
         }
         if (fase == 3 && vida % 240 == 0) {
-            for (ServerPlayer j : level.players()) j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, false, false));
+            for (ServerPlayer j : level.players()) j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
             for (ServerPlayer j : level.players()) Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 1.5F, 0.9F);
         }
         if (--enfriamiento > 0) return;
@@ -328,6 +336,12 @@ public final class Jefe {
     private ServerPlayer elegirObjetivo() {
         List<ServerPlayer> l = objetivos(60);
         if (l.isEmpty()) return null;
+        // Si su víctima se aleja y otro le está pegando de cerca, se da la vuelta hacia ese.
+        if (objetivo != null && l.contains(objetivo) && cuerpo.distanceTo(objetivo) > 10) {
+            ServerPlayer cerca = null;
+            for (ServerPlayer j : l) if (cuerpo.distanceTo(j) < 5 && (cerca == null || cuerpo.distanceTo(j) < cuerpo.distanceTo(cerca))) cerca = j;
+            if (cerca != null && level.getRandom().nextFloat() < 0.05F) return cerca;
+        }
         if (objetivo != null && l.contains(objetivo) && level.getRandom().nextFloat() < 0.985F) return objetivo;
         // A veces cambia de víctima: prefiere a quien más le pegó.
         ServerPlayer mejor = l.get(level.getRandom().nextInt(l.size()));
@@ -372,7 +386,7 @@ public final class Jefe {
             case RUGIDO -> {
                 cuerpo.setInvulnerable(true);
                 rugidoEfectos(false);
-                diablillos(fase == 3 ? 4 : 2);
+                diablillos((fase == 3 ? 4 : 2) + Math.min(3, luchadores - 1));
             }
         }
     }
@@ -388,7 +402,7 @@ public final class Jefe {
                     golpeHecho = true;
                     sonido(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.5F);
                     sonido(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 1.2F, 0.6F);
-                    golpearCono(6F, 0.25, 8F + 2 * fase, 1.5, 0.45, false);
+                    golpearCono(6F, 0.25, 13F + 3 * fase, 1.5, 0.45, false);
                     Vec3 d = adelante().scale(3.5).add(cuerpo.position());
                     level.sendParticles(ParticleTypes.SWEEP_ATTACK, d.x, d.y + 1, d.z, 3, 1, 0.3, 1, 0);
                 }
@@ -400,7 +414,7 @@ public final class Jefe {
                     golpeHecho = true;
                     sonido(Sonidos.CADENAS, 3F, 1.1F);
                     sonido(SoundEvents.CHAIN_BREAK, 1.5F, 0.5F);
-                    golpearCono(10F, 0.45, 6F + fase, -1.1, 0.25, true);
+                    golpearCono(10F, 0.45, 9F + 2 * fase, -0.85, 0.25, true);
                     for (int i = 2; i <= 9; i++) {
                         Vec3 d = adelante().scale(i).add(cuerpo.position());
                         level.sendParticles(ParticleTypes.CRIT, d.x, d.y + 1.2, d.z, 3, 0.4, 0.2, 0.4, 0.05);
@@ -445,7 +459,7 @@ public final class Jefe {
                 double d = j.position().distanceTo(c);
                 if (d > 9) continue;
                 Vec3 dir = j.position().subtract(c).normalize();
-                j.hurtServer(level, f, d < 4.5 ? 11F + 2 * fase : 4F);
+                j.hurtServer(level, f, d < 4.5 ? 15F + 3 * fase : 6F);
                 j.push(dir.x * 1.2, d < 4.5 ? 0.9 : 0.5, dir.z * 1.2);
                 j.hurtMarked = true;
             }
@@ -484,7 +498,7 @@ public final class Jefe {
         DamageSource f = level.damageSources().mobAttack(cuerpo);
         for (ServerPlayer j : objetivos(2.8)) {
             if (j.hurtTime > 0) continue;
-            j.hurtServer(level, f, 10F);
+            j.hurtServer(level, f, 16F);
             Vec3 d = j.position().subtract(cuerpo.position()).normalize();
             j.push(d.x * 2, 0.7, d.z * 2);
             j.hurtMarked = true;
@@ -501,9 +515,11 @@ public final class Jefe {
             if (h.length() > 1.5 && h.normalize().dot(fwd) < minDot) continue;
             j.hurtServer(level, f, dano);
             Vec3 n = h.normalize();
-            j.push(n.x * empuje, arriba, n.z * empuje);
+            // La cadena tira hacia él, pero al que ya está pegado no lo arrastra (si no, se lo come el próximo zarpazo).
+            double fuerza = empuje < 0 && h.length() < 3.5 ? 0 : empuje;
+            j.push(n.x * fuerza, arriba, n.z * fuerza);
             j.hurtMarked = true;
-            if (frenar) j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 1));
+            if (frenar) j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 35, 1));
         }
     }
 
@@ -567,6 +583,42 @@ public final class Jefe {
     }
 
     // ---- Daño y muerte ------------------------------------------------------------------------------
+
+    /**
+     * Cuántos pelean de verdad (en la arena, en supervivencia). Con más gente cada golpe le hace menos daño, así
+     * la pelea dura parecido: 1 jugador = 750 de vida, 2 = 1310, 3 = 1875, 4 = 2440... (cada uno un 75 % más).
+     * Se recalcula cada segundo, así que si alguien se va o se une a mitad de pelea también se ajusta.
+     */
+    private void contarLuchadores() {
+        luchadores = Math.max(1, objetivos(45).size());
+        multiplicador = VIDA / (VIDA_SOLO * (1 + 0.75F * (luchadores - 1)));
+    }
+
+    private final java.util.Map<UUID, Integer> ultimoGolpe = new java.util.HashMap<>();
+
+    /**
+     * En vanilla, tras un golpe el mob es invulnerable medio segundo para TODOS: con 4 jugadores pegando a la vez,
+     * casi todos los golpes se perdían (probado con bots: 800 golpes para quitarle un 40 %). Aquí ese medio segundo
+     * es por jugador: cada uno puede pegarle a su ritmo, pero nadie puede spamear.
+     */
+    public boolean permitirGolpe(net.minecraft.world.damagesource.DamageSource fuente) {
+        if (!(fuente.getEntity() instanceof ServerPlayer j) || cuerpo.isInvulnerable()) return true;
+        Integer antes = ultimoGolpe.get(j.getUUID());
+        if (antes != null && vida - antes < 10) return false;
+        ultimoGolpe.put(j.getUUID(), vida);
+        cuerpo.invulnerableTime = 0;
+        return true;
+    }
+
+    /** Daño que le entra de verdad (lo llama el mixin de LivingEntity.hurtServer). */
+    public float escalarDano(float dano) {
+        if (muerto() || dano <= 0 || dano >= Float.MAX_VALUE / 4) return dano;
+        return dano * multiplicador;
+    }
+
+    public int luchadores() {
+        return luchadores;
+    }
 
     public void alDanar(ServerPlayer j, float cantidad) {
         dano.merge(j.getUUID(), cantidad, Float::sum);

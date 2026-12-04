@@ -24,7 +24,7 @@ import java.util.List;
 public final class Escenarios {
 
     /** Se sube al cambiar algo de los escenarios: obliga a reconstruirlos. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4; // 4: guarida con más luz, lava y brasas
 
     // ---- Esfera de nieve --------------------------------------------------------------------------
     public static final int SUELO = 64;
@@ -403,6 +403,8 @@ public final class Escenarios {
                     int h = (int) ((d - R) * 1.6) + o.r.nextInt(4);
                     if (o.r.nextFloat() < 0.12F) h += 6 + o.r.nextInt(10);
                     o.caja(x, SUELO + 1, z, x, SUELO + h, z, o.r.nextFloat() < 0.6F ? Blocks.BASALT : Blocks.BLACKSTONE);
+                    // Vetas de magma en las rocas: brasas que se ven brillar alrededor de toda la arena.
+                    for (int y = SUELO + 1; y <= SUELO + h; y++) if (o.r.nextFloat() < 0.07F) o.set(x, y, z, Blocks.MAGMA_BLOCK);
                 }
                 // Barrera invisible en el borde (para que nadie escape de la pelea).
                 if (Math.abs(d - (R + 0.5)) < 0.75) o.caja(x, SUELO + 1, z, x, SUELO + 30, z, Blocks.BARRIER);
@@ -413,7 +415,7 @@ public final class Escenarios {
             double a = i * Math.PI / 3 + 0.3;
             for (int k = 11; k < 22; k++) {
                 int x = (int) Math.round(Math.cos(a) * k), z = (int) Math.round(Math.sin(a) * k);
-                o.set(x, SUELO, z, k % 4 == 0 ? Blocks.MAGMA_BLOCK : Blocks.SOUL_SOIL);
+                o.set(x, SUELO, z, k % 2 == 0 ? Blocks.MAGMA_BLOCK : Blocks.SOUL_SOIL);
                 if (k % 5 == 0) o.set(x, SUELO + 1, z, Blocks.SOUL_FIRE);
             }
         }
@@ -429,10 +431,31 @@ public final class Escenarios {
             o.set(cx, SUELO + 1, cz, Blocks.BONE_BLOCK);
             o.set(cx, SUELO + 2, cz, Blocks.SKELETON_SKULL.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, o.r.nextInt(16)));
         }
-        // Hogueras de almas alrededor del círculo interior.
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3;
-            o.set((int) Math.round(Math.cos(a) * 13), SUELO + 1, (int) Math.round(Math.sin(a) * 13), Obra.encendido(Blocks.SOUL_CAMPFIRE));
+        // Hogueras alrededor del círculo interior: de almas (azul) y normales (brasas naranjas), alternadas.
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6;
+            o.set((int) Math.round(Math.cos(a) * 13), SUELO + 1, (int) Math.round(Math.sin(a) * 13),
+                    Obra.encendido(i % 2 == 0 ? Blocks.SOUL_CAMPFIRE : Blocks.CAMPFIRE));
+        }
+        // Calderos de lava y braseros sobre las rocas, por fuera de la barrera: iluminan la arena de rojo
+        // sin que nadie pueda caerse dentro.
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8 + 0.2;
+            int x = (int) Math.round(Math.cos(a) * (R + 2)), z = (int) Math.round(Math.sin(a) * (R + 2));
+            int y = SUELO + 1;
+            while (y < SUELO + 20 && !o.esAire(x, y, z)) y++;
+            o.set(x, y, z, i % 2 == 0 ? Blocks.LAVA_CAULDRON.defaultBlockState() : Obra.encendido(Blocks.CAMPFIRE));
+            o.set(x, y - 1, z, Blocks.MAGMA_BLOCK);
+        }
+        // Grietas con lava de verdad, entre las rocas (detrás de la barrera), y piedra brillante escondida.
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4 + 0.55;
+            for (int k = R + 2; k <= R + 6; k++) { // R+1 es la barrera
+                int x = (int) Math.round(Math.cos(a) * k), z = (int) Math.round(Math.sin(a) * k);
+                o.caja(x, SUELO + 1, z, x, SUELO + 12, z, Blocks.AIR);
+                o.set(x, SUELO, z, Blocks.LAVA);
+                o.set(x, SUELO - 1, z, Blocks.BLACKSTONE);
+            }
         }
         // El trono del Krampus, al norte: piedra negra, cuernos de hueso y su saco.
         int tz = -R + 1;
@@ -447,10 +470,10 @@ public final class Escenarios {
         o.set(0, SUELO + 8, tz - 1, Blocks.WITHER_SKELETON_SKULL);
         o.set(4, SUELO + 2, tz, Blocks.BROWN_WOOL).set(4, SUELO + 3, tz, Blocks.BROWN_WOOL).set(5, SUELO + 2, tz, Blocks.BROWN_WOOL);
         o.set(-4, SUELO + 2, tz, b(Blocks.SOUL_LANTERN));
-        // Luz débil y rojiza por toda la arena.
-        for (int x = -R + 3; x <= R - 3; x += 5) {
-            for (int z = -R + 3; z <= R - 3; z += 5) {
-                if (x * x + z * z < (R - 3) * (R - 3)) o.set(x, SUELO + 3, z, Obra.luz(9));
+        // Luz invisible por toda la arena: se juega viendo bien, la amenaza la ponen la niebla roja y el Krampus.
+        for (int x = -R + 2; x <= R - 2; x += 4) {
+            for (int z = -R + 2; z <= R - 2; z += 4) {
+                if (x * x + z * z < (R - 2) * (R - 2)) o.set(x, SUELO + 3, z, Obra.luz(14));
             }
         }
         return o;

@@ -46,7 +46,9 @@ public final class GorrosNavidad {
         CUERNOS_KRAMPUS("cuernos_krampus"),
         ASTAS_RENO("astas_reno"),
         ASTAS_DORADAS("astas_doradas"),
-        SACO("saco_papanoel");
+        SACO("saco_papanoel"),
+        BARBA("barba_papanoel"),
+        PANZA("panza_papanoel");
 
         final ItemStack item;
 
@@ -143,6 +145,12 @@ public final class GorrosNavidad {
     private static final Map<Mob, Display.ItemDisplay> GORROS = new IdentityHashMap<>();
     /** Las entidades gorro que existen ahora (para distinguirlas de gorros viejos guardados en disco). */
     private static final Set<Entity> VIVOS = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Barba (con gorro) y panza de Papá Noel: siguen a la cabeza y al cuerpo del comerciante. */
+    private static final Map<Mob, Display.ItemDisplay[]> EXTRAS = new IdentityHashMap<>();
+    /** Altura del cuello del comerciante (el aldeano se dibuja a escala 0,9375: 24 px de cuerpo). */
+    private static final float CUELLO_ALDEANO = 24F / 16F * 0.9375F;
+    /** Escala de un modelo de 16 px = 1 bloque para que encaje en la cabeza del aldeano. */
+    private static final float ESCALA_ALDEANO = 0.9375F;
     /** Escala con la que se calculó cada gorro, para rehacerlo si la cría crece. */
     private static final Map<Mob, Float> ESCALAS = new IdentityHashMap<>();
 
@@ -265,12 +273,64 @@ public final class GorrosNavidad {
         if (level.addFreshEntity(gorro)) {
             GORROS.put(mob, gorro);
             ESCALAS.put(mob, tam);
+            if (PapaNoel.es(mob)) crearExtras(mob, level);
         } else {
             VIVOS.remove(gorro);
         }
     }
 
+    private static void crearExtras(Mob mob, ServerLevel level) {
+        quitarExtras(mob);
+        Display.ItemDisplay[] e = new Display.ItemDisplay[2];
+        Adorno[] cuales = {Adorno.BARBA, Adorno.PANZA};
+        for (int i = 0; i < 2; i++) {
+            Display.ItemDisplay d = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
+            d.addTag(ETIQUETA);
+            d.setItemStack(cuales[i].item);
+            d.setItemTransform(ItemDisplayContext.NONE);
+            float k = ESCALA_ALDEANO * tamano(mob);
+            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(k, k, k), new Quaternionf()));
+            d.setPosRotInterpolationDuration(INTERPOLACION);
+            d.setViewRange(0.75F);
+            VIVOS.add(d);
+            e[i] = d;
+        }
+        colocarExtras(mob, e);
+        for (Display.ItemDisplay d : e) level.addFreshEntity(d);
+        EXTRAS.put(mob, e);
+    }
+
+    private static void colocarExtras(Mob mob, Display.ItemDisplay[] e) {
+        double y = mob.getY() + CUELLO_ALDEANO * tamano(mob);
+        boolean oculto = mob.isInvisible() || mob.isSleeping();
+        // La barba (con el gorro) gira con la cabeza, también al mirar arriba o abajo; la panza, con el cuerpo.
+        e[0].snapTo(mob.getX(), y, mob.getZ(), mob.getYHeadRot(), mob.getXRot());
+        e[1].snapTo(mob.getX(), y, mob.getZ(), mob.yBodyRot, 0F);
+        for (Display.ItemDisplay d : e) d.setInvisible(oculto);
+    }
+
+    private static void quitarExtras(Mob mob) {
+        Display.ItemDisplay[] e = EXTRAS.remove(mob);
+        if (e == null) return;
+        for (Display.ItemDisplay d : e) {
+            VIVOS.remove(d);
+            d.discard();
+        }
+    }
+
     private static void actualizar() {
+        for (Iterator<Map.Entry<Mob, Display.ItemDisplay[]>> it = EXTRAS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Mob, Display.ItemDisplay[]> e = it.next();
+            if (!GORROS.containsKey(e.getKey()) || e.getValue()[0].isRemoved()) {
+                for (Display.ItemDisplay d : e.getValue()) {
+                    VIVOS.remove(d);
+                    d.discard();
+                }
+                it.remove();
+            } else {
+                colocarExtras(e.getKey(), e.getValue());
+            }
+        }
         java.util.List<Mob> rehacer = new java.util.ArrayList<>();
         for (Iterator<Map.Entry<Mob, Display.ItemDisplay>> it = GORROS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Mob, Display.ItemDisplay> e = it.next();
@@ -370,6 +430,8 @@ public final class GorrosNavidad {
     }
 
     public static void quitarTodos() {
+        for (Display.ItemDisplay[] e : EXTRAS.values()) for (Display.ItemDisplay d : e) d.discard();
+        EXTRAS.clear();
         GORROS.values().forEach(Entity::discard);
         GORROS.clear();
         VIVOS.clear();
