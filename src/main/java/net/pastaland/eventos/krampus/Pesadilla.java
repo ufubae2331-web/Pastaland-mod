@@ -151,11 +151,18 @@ public final class Pesadilla {
         return fase != Fase.NADA;
     }
 
+    /** Para el OP: el acertijo final de la próxima partida (null = al azar). */
+    public static String forzarAcertijo(String modo) {
+        Acertijos.forzado = modo == null ? null : Acertijos.Modo.valueOf(modo);
+        return modo == null ? "El acertijo de la próxima partida será al azar." : "La próxima partida tendrá el acertijo " + modo.toLowerCase() + ".";
+    }
+
     public static String estado() {
         return switch (fase) {
             case NADA -> "sin empezar";
             case CONSTRUYENDO -> "preparando los escenarios (" + Math.round((obra == null ? 0 : obra.progreso()) * 100) + "%)";
-            case CASA -> ronda < 0 ? "buscando campanas (" + campanasHalladas() + "/4)" : ronda < 3 ? "cajita de música, ronda " + (ronda + 1) : "chimenea abierta";
+            case CASA -> (ronda < 0 ? "buscando campanas (" + campanasHalladas() + "/4)" : ronda < 3 ? "acertijo, ronda " + (ronda + 1) : "chimenea abierta")
+                    + " · " + Acertijos.describir();
             case PELEA -> jefe == null ? "esperando al Krampus" : "¡pelea con el Krampus! (fase " + jefe.fase() + ")";
             case VICTORIA -> "Krampus derrotado";
         };
@@ -231,8 +238,14 @@ public final class Pesadilla {
         botinDado = false;
         enPaz = false;
         inicioPartida = -1;
+        TOCADOS.clear();
         quitarFinal();
         restaurarChimenea();
+        // Por si quedó algo robado de una pesadilla anterior (servidor caído a mitad), se devuelve ya.
+        Ladrones.devolverTodo(srv, false);
+        Ladrones.reiniciar();
+        Rescate.quitarTodo(srv);
+        Rescate.reiniciar();
         cargarChunks(true);
         if (DatosEvento.get().pesadillaVersion != Escenarios.VERSION) {
             fase = Fase.CONSTRUYENDO;
@@ -281,6 +294,12 @@ public final class Pesadilla {
         server = srv;
         if (jefe != null) jefe.quitar();
         jefe = null;
+        Ladrones.devolverTodo(srv, false);
+        Rescate.quitarTodo(srv);
+        Linterna.quitarTodo(srv);
+        Muneco.quitar();
+        Jaulas.quitar();
+        Acertijos.quitar();
         Embrujo.quitar(srv);
         quitarFinal();
         restaurarChimenea();
@@ -292,6 +311,8 @@ public final class Pesadilla {
     private static void terminar(Component mensaje) {
         if (jefe != null) jefe.quitar();
         jefe = null;
+        Ladrones.devolverTodo(server, false);
+        Rescate.quitarTodo(server);
         if (portalEntrada != null) portalEntrada.quitar();
         if (portalChimenea != null) portalChimenea.quitar();
         if (portalSalida != null) portalSalida.quitar();
@@ -438,11 +459,13 @@ public final class Pesadilla {
             crearCasa();
         }
         Llegada.empezar(j, l);
+        Linterna.dar(j);
     }
 
     private static void entrarGuarida(ServerPlayer j) {
         ServerLevel l = server.getLevel(GUARIDA);
         guardarRegreso(j);
+        Linterna.quitar(j);
         llevar(j, l, Escenarios.LLEGADA_GUARIDA, 180F);
         j.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
         Premios.sonar(j, SoundEvents.PORTAL_TRAVEL, 0.4F, 0.4F);
@@ -454,6 +477,10 @@ public final class Pesadilla {
             vacioDesde = -1;
             quitarSusto();
             SustosCasa.quitar();
+            Muneco.quitar();
+            Jaulas.quitar();
+            Acertijos.quitar();
+            Linterna.quitarTodo(server);
             Embrujo.quitar(server);
             AdornosCasa.guarida(l);
         }
@@ -479,6 +506,8 @@ public final class Pesadilla {
 
     /** Devuelve al jugador a donde estaba antes de entrar (o al spawn) con su modo de juego. */
     public static void devolver(ServerPlayer j) {
+        Rescate.soltar(j);
+        Linterna.quitar(j);
         DatosEvento.Regreso r = DatosEvento.get().pesadillaRegresos.remove(j.getUUID().toString());
         DatosEvento.marcar();
         ServerLevel l = null;
@@ -528,6 +557,19 @@ public final class Pesadilla {
             return false;
         }
         if (!(e instanceof ServerPlayer j) || !esDimension(j.level())) return true;
+        boolean guarida = j.level().dimension() == GUARIDA;
+        if (guarida) TOCADOS.add(j.getUUID());
+        // En la pelea con compañeros: queda congelado hasta que alguien lo saque.
+        if (guarida && fase == Fase.PELEA && jefe != null && !jefe.muerto()) {
+            j.setHealth(j.getMaxHealth());
+            if (Rescate.congelar(j, t)) return false;
+        }
+        arrastrar(j);
+        return false;
+    }
+
+    /** Lo de siempre al "morir" dentro: vuelve al punto seguro con su inventario. */
+    private static void arrastrar(ServerPlayer j) {
         j.setHealth(j.getMaxHealth());
         j.clearFire();
         j.removeAllEffects();
@@ -540,7 +582,17 @@ public final class Pesadilla {
         GestorEvento.titulo(j, Component.literal("El Krampus te arrastró").withStyle(ChatFormatting.DARK_RED),
                 Component.literal("…pero todavía no ha terminado contigo").withStyle(ChatFormatting.GRAY));
         Premios.sonar(j, SoundEvents.WITCH_CELEBRATE, 1F, 0.4F);
-        return false;
+    }
+
+    /** Quien se cayó o se congeló en la guarida (para el logro «Intocable»). */
+    private static final Set<UUID> TOCADOS = new java.util.HashSet<>();
+
+    static boolean congelado(ServerPlayer j) {
+        return Rescate.congelado(j);
+    }
+
+    static void enGuaridaPublico(Component c) {
+        if (server != null) enGuarida(server.getLevel(GUARIDA), c);
     }
 
     // =================================================================================================
@@ -579,7 +631,15 @@ public final class Pesadilla {
         inicioPartida = t;
         // Cada partida, las campanas en otro sitio (uno de los escondites posibles de cada una).
         net.minecraft.util.RandomSource r = l.getRandom();
-        for (int i = 0; i < 4; i++) ESCONDIDA[i] = Escenarios.ESCONDITES[i][r.nextInt(Escenarios.ESCONDITES[i].length)];
+        // Y cada noche cambia también qué color va con qué grupo de escondites, y el acertijo final.
+        List<Integer> orden = new ArrayList<>(List.of(0, 1, 2, 3));
+        java.util.Collections.shuffle(orden, new java.util.Random(r.nextLong()));
+        for (int i = 0; i < 4; i++) {
+            Escenarios.Escondite[] g = Escenarios.ESCONDITES[orden.get(i)];
+            ESCONDIDA[i] = g[r.nextInt(g.length)];
+        }
+        Acertijos.elegir(r);
+        fallos = 0;
         for (int i = 0; i < 4; i++) {
             if (CAMPANA_HALLADA[i]) continue;
             Vec3 p = campana(i);
@@ -596,7 +656,7 @@ public final class Pesadilla {
         texto(l, new Vec3(-6.95, 72.9, 6.5), 90, "🔔🔔🔔🔔");
         // Notas de los niños: una pista por campana, pegadas por la casa.
         String[] firmas = {"— Tomi", "— Lucía", "— Tomi", "— Lucía"};
-        for (int i = 0; i < 4; i++) nota(l, Escenarios.NOTAS[i], Escenarios.NOTAS_YAW[i], ESCONDIDA[i].pista() + "\n" + firmas[i], COLORES[i]);
+        for (int i = 0; i < 4; i++) nota(l, Escenarios.NOTAS[i], Escenarios.NOTAS_YAW[i], ESCONDIDA[i].pista() + Acertijos.pista(i) + "\n" + firmas[i], COLORES[i]);
         // La lista de niños malos del Krampus, en el sótano, con los nombres de quienes están jugando.
         StringBuilder lista = new StringBuilder("LISTA DE NIÑOS MALOS\n");
         int n = 0;
@@ -617,6 +677,9 @@ public final class Pesadilla {
         Piezas.anadir(l, cajita);
         DECORADO.add(cajita);
         AdornosCasa.crear(l);
+        List<Vec3> sinHallar = new ArrayList<>();
+        for (int i = 0; i < 4; i++) if (!CAMPANA_HALLADA[i]) sinHallar.add(campana(i));
+        Jaulas.crear(l, sinHallar);
         actualizarArbol();
     }
 
@@ -668,6 +731,10 @@ public final class Pesadilla {
         }
         AdornosCasa.quitar();
         SustosCasa.quitar();
+        Acertijos.quitar();
+        Jaulas.quitar();
+        Linterna.quitarTodo(server);
+        Muneco.quitar();
         DECORADO.forEach(Piezas::quitar);
         DECORADO.clear();
         quitarSusto();
@@ -677,8 +744,13 @@ public final class Pesadilla {
     public static boolean alInteractuar(ServerPlayer j, Entity e) {
         if (fase == Fase.PELEA && jefe != null) return jefe.alInteractuar(j, e);
         if (fase != Fase.CASA) return false;
+        if (Acertijos.alInteractuar(j, e)) return true;
         for (int i = 0; i < 4; i++) {
             if (e == CAMPANA_INT[i]) {
+                if (Jaulas.cerrada(ESCONDIDA[i].pos())) {
+                    j.displayClientMessage(Component.literal("🔒 La campana está enjaulada: alguien tiene que pisar la placa").withStyle(ChatFormatting.GRAY), true);
+                    return true;
+                }
                 encontrar(j, i);
                 return true;
             }
@@ -693,6 +765,7 @@ public final class Pesadilla {
     private static void encontrar(ServerPlayer j, int i) {
         if (CAMPANA_HALLADA[i]) return;
         CAMPANA_HALLADA[i] = true;
+        Jaulas.liberar(ESCONDIDA[i].pos());
         Piezas.quitar(CAMPANA_VISTA[i]);
         Piezas.quitar(CAMPANA_INT[i]);
         CAMPANA_VISTA[i] = null;
@@ -727,19 +800,21 @@ public final class Pesadilla {
     private static void tocarCampana(ServerPlayer j, int i) {
         ServerLevel l = (ServerLevel) j.level();
         sonarNota(l, i, false);
+        if (Acertijos.modo != Acertijos.Modo.MELODIA) return;
         if (ronda < 0 || ronda >= 3 || tocando >= 0 || esperaRonda >= 0) return;
         if (SECUENCIA.get(entrada) == i) {
             entrada++;
             if (entrada >= SECUENCIA.size()) {
                 l.playSound(null, BlockPos.containing(Escenarios.CAJITA), SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 0.8F, 0.6F);
                 ronda++;
-                if (ronda >= 3) resolverCasa(l);
+                if (ronda >= 3) acertijoResuelto(l);
                 else {
                     enCasa(Component.literal("✔ ¡Bien! La cajita gira más rápido…").withStyle(ChatFormatting.GREEN));
                     esperaRonda = t + 50;
                 }
             }
         } else {
+            fallos++;
             enCasa(Component.literal("✘ " + j.getGameProfile().name() + " tocó la campana equivocada…").withStyle(ChatFormatting.DARK_RED));
             apagon(l);
             susto(l, j, true);
@@ -769,6 +844,17 @@ public final class Pesadilla {
     }
 
     private static final List<int[]> APAGAR = new ArrayList<>();
+    private static int fallos;
+
+    /** El acertijo de la casa (el que sea) quedó resuelto. */
+    static void acertijoResuelto(ServerLevel l) {
+        ronda = 3;
+        tocando = -1;
+        if (fallos == 0 && Acertijos.modo == Acertijos.Modo.MELODIA) {
+            for (ServerPlayer j : l.players()) if (!j.isSpectator()) Logros.dar(server, j, Logros.OIDO);
+        }
+        resolverCasa(l);
+    }
 
     private static void resolverCasa(ServerLevel l) {
         enCasa(Component.literal("La melodía termina. Se oye una risa dentro de la chimenea… El fuego se vuelve rojo.")
@@ -825,6 +911,9 @@ public final class Pesadilla {
         Embrujo.tick(l, t);
         AdornosCasa.tick(t);
         SustosCasa.tick(l, t);
+        Jaulas.tick(l, t);
+        Linterna.tick(l, t);
+        Muneco.tick(l, t);
         SustosCasa.ambienteZonas(l, t);
         // Mientras se buscan las campanas, la cajita de la chimenea suena sola de vez en cuando, llamando.
         if (ronda < 0 && !SustosCasa.persiguiendo() && t % 900 == 450) {
@@ -835,8 +924,7 @@ public final class Pesadilla {
             int a = SustosCasa.atrapados();
             enCasa(Component.literal(a == 0 ? "El Krampus se desvanece entre las sombras… ¡nadie cayó en sus garras!"
                     : "El Krampus se desvanece con una risa… (" + a + " atrapado" + (a == 1 ? "" : "s") + ")").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
-            enCasa(Component.literal("Las 4 campanas cuelgan del árbol… y la cajita de música de la chimenea empieza a girar sola.")
-                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+            enCasa(Acertijos.anuncio().copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
             esperaRonda = t + 60;
         }
         if (sustoPendiente >= 0 && t >= sustoPendiente) {
@@ -856,8 +944,13 @@ public final class Pesadilla {
         // Cajita de música.
         if (esperaRonda >= 0 && t >= esperaRonda) {
             esperaRonda = -1;
-            if (ronda < 0) ronda = 0;
-            if (ronda < 3) nuevaRonda();
+            if (ronda < 0 && Acertijos.modo != Acertijos.Modo.MELODIA) {
+                ronda = 0;
+                Acertijos.empezar(l);
+            } else if (Acertijos.modo == Acertijos.Modo.MELODIA) {
+                if (ronda < 0) ronda = 0;
+                if (ronda < 3) nuevaRonda();
+            }
             restaurarLuces(l);
         }
         if (tocando >= 0 && t % 16 == 0) {
@@ -1007,6 +1100,10 @@ public final class Pesadilla {
             entronado = null;
         }
         jefe.tick();
+        if (!jefe.muerto()) {
+            Ladrones.tick(l, t);
+            Rescate.tick(l, t, Pesadilla::arrastrar);
+        }
         if (jefe.terminado()) {
             // Alguien borró el cuerpo o el modelo (comando, limpiador de entidades...): no dejar a nadie encerrado.
             terminar(Component.literal("El Krampus se desvaneció entre la niebla…").withStyle(ChatFormatting.DARK_RED));
@@ -1045,6 +1142,7 @@ public final class Pesadilla {
 
     /** Lo llama el mixin de LivingEntity.hurtServer antes de nada: false = se ignora el golpe. */
     public static boolean permitirGolpeJefe(Entity e, net.minecraft.world.damagesource.DamageSource fuente) {
+        if (e instanceof ServerPlayer j && Rescate.congelado(j)) return false;
         return jefe == null || !jefe.es(e) || jefe.permitirGolpe(fuente);
     }
 
@@ -1066,6 +1164,14 @@ public final class Pesadilla {
             recompensar();
         }
         AdornosCasa.victoria(l);
+        Rescate.quitarTodo(server);
+        Ladrones.devolverTodo(server, true);
+        int segundos = inicioPartida >= 0 ? (t - inicioPartida) / 20 : Integer.MAX_VALUE;
+        for (ServerPlayer j : l.players()) {
+            if (j.isSpectator() || !PARTICIPANTES.contains(j.getUUID())) continue;
+            if (!TOCADOS.contains(j.getUUID())) Logros.dar(server, j, Logros.INTOCABLE);
+            if (segundos < 240) Logros.dar(server, j, Logros.RELAMPAGO);
+        }
         for (ServerPlayer j : l.players()) {
             GestorEvento.titulo(j, Component.literal("¡Victoria!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
                     Component.literal("Los regalos vuelven a casa…").withStyle(ChatFormatting.WHITE));
@@ -1085,6 +1191,8 @@ public final class Pesadilla {
         java.util.Set<UUID> todos = new java.util.LinkedHashSet<>(dano.keySet());
         todos.addAll(jefe.campanario.aciertos.keySet());
         todos.addAll(jefe.rescates.keySet());
+        todos.addAll(Rescate.RESCATES.keySet());
+        todos.addAll(Ladrones.RECUPERADOS.keySet());
         List<UUID> orden = todos.stream().sorted(Comparator.comparing((UUID u) -> dano.getOrDefault(u, 0F)).reversed()).toList();
         UUID companero = null;
         int maxAyuda = 0;
@@ -1165,7 +1273,8 @@ public final class Pesadilla {
     }
 
     private static int ayudas(UUID u) {
-        return jefe.campanario.aciertos.getOrDefault(u, 0) + 2 * jefe.rescates.getOrDefault(u, 0);
+        return jefe.campanario.aciertos.getOrDefault(u, 0) + 2 * jefe.rescates.getOrDefault(u, 0)
+                + 2 * Rescate.RESCATES.getOrDefault(u, 0) + Ladrones.RECUPERADOS.getOrDefault(u, 0);
     }
 
     private static ItemStack cuerno(int ano) {
@@ -1338,6 +1447,32 @@ public final class Pesadilla {
     }
 
     /** Sitio libre en el salón, delante del árbol, para el jugador número {@code n}. */
+    /** Sitios de la foto: fila de delante (z 5.5) y fila de atrás (z 6.75), del centro hacia los lados. */
+    private static List<Vec3> sitiosFoto(ServerLevel l, int n) {
+        List<Vec3> libres = new ArrayList<>();
+        double[][] filas = {{5.5, -3.5, -2.5, -4.5, -1.5, -5.5, -0.5, -6.5}, {6.75, -3.0, -4.0, -2.0, -5.0, -1.0, -6.0}, {7.75, -3.5, -2.5, -4.5, -1.5, -5.5}};
+        for (double[] f : filas) {
+            for (int i = 1; i < f.length; i++) {
+                BlockPos b = BlockPos.containing(f[i], 66, f[0]);
+                if (l.getBlockState(b).getCollisionShape(l, b).isEmpty() && l.getBlockState(b.above()).getCollisionShape(l, b.above()).isEmpty()) {
+                    libres.add(new Vec3(f[i], 66, f[0]));
+                }
+            }
+        }
+        List<Vec3> r = new ArrayList<>();
+        for (int i = 0; i < n; i++) r.add(libres.isEmpty() ? sitioSalon(l, i) : libres.get(i % libres.size()));
+        return r;
+    }
+
+    /** La cámara, enfrente de las filas: lo más lejos posible sin meterse en una pared. */
+    private static Vec3 camaraFoto(ServerLevel l) {
+        for (double z : new double[]{1.5, 2.5, 3.5}) {
+            BlockPos b = BlockPos.containing(-3.5, 67.6, z);
+            if (l.getBlockState(b).getCollisionShape(l, b).isEmpty()) return new Vec3(-3.5, 67.6, z);
+        }
+        return new Vec3(-3.5, 67.6, 3.5);
+    }
+
     private static Vec3 sitioSalon(ServerLevel l, int n) {
         List<Vec3> libres = new ArrayList<>();
         for (double z : new double[]{7.5, 6.5, 5.5}) {
@@ -1415,12 +1550,18 @@ public final class Pesadilla {
         // Foto de grupo delante del árbol.
         if (desde == 200) {
             int n = 0;
-            for (ServerPlayer j : e.players()) {
-                Vec3 p = sitioSalon(e, n++);
+            List<ServerPlayer> todos = new ArrayList<>(e.players());
+            todos.removeIf(ServerPlayer::isSpectator);
+            // Dos filas delante del árbol, todos mirando a la misma cámara.
+            List<Vec3> sitios = sitiosFoto(e, todos.size());
+            for (ServerPlayer j : todos) {
+                Vec3 p = sitios.get(n++);
                 llevar(j, e, p, 180F);
+                j.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 10, false, false));
                 j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal(
                         "📸 ¡Foto de grupo delante del árbol! Pulsá F1 para quitar la interfaz y F2 para sacarla.").withStyle(ChatFormatting.AQUA)));
             }
+            Llegada.foto(e, camaraFoto(e), 0F, 9F, todos, 105);
         }
         if (desde >= 220 && desde <= 280 && (desde - 220) % 20 == 0) {
             int cuenta = 3 - (desde - 220) / 20;
@@ -1445,6 +1586,7 @@ public final class Pesadilla {
     }
 
     private static void quitarFinal() {
+        Furia.restaurar(server);
         if (entronado != null) entronado.quitar();
         entronado = null;
         ESCOMBROS.forEach(o -> Piezas.quitar((Entity) o[0]));
@@ -1514,6 +1656,7 @@ public final class Pesadilla {
                 }
                 if (portalChimenea == null) {
                     SustosCasa.quitarPersecucion();
+                    Acertijos.quitar();
                     ronda = 3;
                     tocando = -1;
                     esperaRonda = -1;

@@ -2,6 +2,8 @@ package net.pastaland.eventos.krampus;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -141,8 +143,11 @@ final class SustosCasa {
 
     private static final int DURACION = 20 * 20;
     private static Modelo perseguidor;
+    /** Cuerpo invisible que camina de verdad por la casa (escaleras, puertas, pasillos); el modelo va montado en él. */
+    private static net.minecraft.world.entity.monster.zombie.Husk cuerpo;
     private static int desde, t;
-    private static Vec3 pos;
+    private static Vec3 pos, ultimaPos;
+    private static final List<BlockPos> PUERTAS = new ArrayList<>();
     private static final Set<UUID> SALVADOS = new HashSet<>();
     private static final Set<UUID> ATRAPADOS = new HashSet<>();
 
@@ -156,8 +161,22 @@ final class SustosCasa {
         SALVADOS.clear();
         ATRAPADOS.clear();
         t = desde = tick;
-        pos = new Vec3(0.5, 65, -3.5);
-        perseguidor = Modelo.crearMovil(l, pos, 0F, 0.55F);
+        pos = ultimaPos = new Vec3(0.5, 65, -3.5);
+        cuerpo = new net.minecraft.world.entity.monster.zombie.Husk(net.minecraft.world.entity.EntityType.HUSK, l);
+        cuerpo.snapTo(pos.x, pos.y, pos.z, 0F, 0F);
+        cuerpo.setInvisible(true);
+        cuerpo.setSilent(true);
+        cuerpo.setInvulnerable(true);
+        cuerpo.setPersistenceRequired();
+        cuerpo.setCanPickUpLoot(false);
+        cuerpo.goalSelector.removeAllGoals(g -> true);
+        var dano = cuerpo.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (dano != null) dano.setBaseValue(0);
+        cuerpo.addTag(Jefe.ETIQUETA + "_persecucion");
+        net.pastaland.eventos.funciones.Piezas.registrar(cuerpo);
+        l.addFreshEntity(cuerpo);
+        perseguidor = Modelo.crear(l, pos, 0F, 0.55F, cuerpo);
+        abrirPuertas(l, true);
         perseguidor.ojosBrillantes(true, 0xFF2020);
         Sonidos.en(l, pos, Sonidos.PORTAZO, 3F, 0.7F);
         Sonidos.en(l, pos, Sonidos.RUGIDO, 3F, 1F);
@@ -205,24 +224,43 @@ final class SustosCasa {
             return false;
         }
         Vec3 meta = objetivo.position();
+        pos = cuerpo.position();
         Vec3 d = meta.subtract(pos);
         double dist = Math.sqrt(d.x * d.x + d.z * d.z);
-        double vel = dificil ? 0.24 : 0.2;
-        if (dist > 0.01) pos = new Vec3(pos.x + d.x / dist * Math.min(vel, dist), meta.y, pos.z + d.z / dist * Math.min(vel, dist));
-        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90F;
-        if (t % 2 == 0) {
-            perseguidor.mover(pos, yaw, 2);
-            perseguidor.aplicar(Animaciones.caminar(t, 1.5F), 2);
+        var vel = cuerpo.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (vel != null) vel.setBaseValue(dificil ? 0.36 : 0.32);
+        cuerpo.setTarget(null);
+        // Sigue caminos de verdad: rodea muebles, sube escaleras y cruza puertas.
+        if (t % 8 == 0 || cuerpo.getNavigation().isDone()) cuerpo.getNavigation().moveTo(objetivo, 1.0);
+        // Si se traba 3 segundos, avanza como un fantasma entre humo.
+        if ((t - desde) % 60 == 0) {
+            if (pos.distanceToSqr(ultimaPos) < 0.8 * 0.8 && dist > 2) {
+                Vec3 salto = pos.add(d.x / dist * Math.min(3, dist - 1), 0, d.z / dist * Math.min(3, dist - 1));
+                l.sendParticles(ParticleTypes.SOUL, pos.x, pos.y + 1, pos.z, 20, 0.4, 0.8, 0.4, 0.02);
+                cuerpo.teleportTo(salto.x, Math.abs(meta.y - pos.y) < 3 ? meta.y : pos.y, salto.z);
+                cuerpo.getNavigation().stop();
+                Sonidos.en(l, salto, Sonidos.SUSURRO, 2F, 0.6F);
+                pos = cuerpo.position();
+            }
+            ultimaPos = pos;
         }
-        if (t % 8 == 0) Sonidos.en(l, pos, Sonidos.PASO, 1.6F, 0.8F);
-        if (t % 4 == 0) l.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.3, pos.z, 2, 0.3, 0.1, 0.3, 0.01);
+        if (t % 2 == 0) perseguidor.aplicar(Animaciones.caminar(t, 1.5F), 2);
+        // Pasos que retumban y una sombra de humo detrás.
+        if (t % 6 == 0) {
+            Sonidos.en(l, pos, Sonidos.PASO, 2.4F, 0.75F);
+            l.playSound(null, cuerpo.blockPosition(), SoundEvents.WOOD_STEP, SoundSource.HOSTILE, 1.5F, 0.6F);
+        }
+        if (t % 2 == 0) {
+            l.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.1, pos.z, 3, 0.4, 0.05, 0.4, 0.005);
+            l.sendParticles(ParticleTypes.SQUID_INK, pos.x, pos.y + 0.05, pos.z, 2, 0.5, 0, 0.5, 0);
+        }
         int quedanSeg = (DURACION - (t - desde)) / 20;
         if ((t - desde) % 20 == 0 && quedanSeg <= 5 && quedanSeg > 0) {
             for (ServerPlayer j : l.players()) {
                 j.displayClientMessage(Component.literal("⏳ " + quedanSeg).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
             }
         }
-        if (dist < 1.2 && Math.abs(objetivo.getY() - pos.y) < 2) atrapar(l, objetivo);
+        if (dist < 1.4 && Math.abs(objetivo.getY() - pos.y) < 2) atrapar(l, objetivo);
         return false;
     }
 
@@ -246,6 +284,25 @@ final class SustosCasa {
         quitarPersecucion();
     }
 
+    /** Abre todas las puertas de la casa para la persecución (y las vuelve a cerrar al terminar). */
+    private static void abrirPuertas(ServerLevel l, boolean abrir) {
+        if (abrir) {
+            PUERTAS.clear();
+            for (BlockPos p : BlockPos.betweenClosed(-20, 60, -20, 20, 90, 20)) {
+                var s = l.getBlockState(p);
+                if (s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock && s.getValue(net.minecraft.world.level.block.DoorBlock.HALF)
+                        == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER && !s.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) {
+                    PUERTAS.add(p.immutable());
+                }
+            }
+        }
+        for (BlockPos p : PUERTAS) {
+            var s = l.getBlockState(p);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock d) d.setOpen(null, l, s, p, abrir);
+        }
+        if (!abrir) PUERTAS.clear();
+    }
+
     static int salvados() {
         return SALVADOS.size();
     }
@@ -257,6 +314,12 @@ final class SustosCasa {
     static void quitarPersecucion() {
         if (perseguidor != null) perseguidor.quitar();
         perseguidor = null;
+        if (cuerpo != null) {
+            ServerLevel l = (ServerLevel) cuerpo.level();
+            net.pastaland.eventos.funciones.Piezas.quitar(cuerpo);
+            abrirPuertas(l, false);
+        }
+        cuerpo = null;
     }
 
     static void quitar() {

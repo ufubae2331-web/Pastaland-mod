@@ -67,6 +67,7 @@ final class Llegada {
     }
 
     static void tick() {
+        tickFoto();
         VIAJES.removeIf(v -> {
             int k = ++v.tick()[0];
             ServerPlayer j = v.jugador();
@@ -103,5 +104,77 @@ final class Llegada {
         VIAJES.forEach(Llegada::terminar);
         VIAJES.clear();
         VISTOS.clear();
+        terminarFoto();
+    }
+
+    // ---- Cámara fija de la foto de grupo -------------------------------------------------------------
+
+    private static Display.ItemDisplay camaraFoto;
+    private static final List<ServerPlayer> EN_FOTO = new ArrayList<>();
+    /** El cliente no dibuja al propio jugador mientras mira por otra entidad: cada uno sale como un maniquí con su skin. */
+    private static final List<net.minecraft.world.entity.decoration.Mannequin> MANIQUIES = new ArrayList<>();
+    private static int fotoTick, fotoDuracion;
+    private static float fotoYaw;
+
+    /** Todos ven por la misma cámara quieta (la "cámara de fotos") durante {@code ticks}. */
+    static void foto(ServerLevel l, Vec3 pos, float yaw, float pitch, List<ServerPlayer> jugadores, int ticks) {
+        terminarFoto();
+        camaraFoto = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, l);
+        camaraFoto.snapTo(pos.x, pos.y, pos.z, yaw, pitch);
+        camaraFoto.setYHeadRot(yaw);
+        camaraFoto.setViewRange(4F);
+        Piezas.registrar(camaraFoto);
+        Piezas.anadir(l, camaraFoto);
+        EN_FOTO.addAll(jugadores);
+        fotoTick = 0;
+        fotoYaw = yaw + 180F;
+        fotoDuracion = ticks;
+    }
+
+    static void tickFoto() {
+        if (camaraFoto == null) return;
+        fotoTick++;
+        if (fotoTick == 2) {
+            // Los jugadores ya están en su sitio (se los llevó Pesadilla en el mismo tick que se creó la cámara).
+            for (ServerPlayer j : EN_FOTO) {
+                if (j.isRemoved() || j.level() != camaraFoto.level()) continue;
+                var m = new net.minecraft.world.entity.decoration.Mannequin(EntityType.MANNEQUIN, j.level());
+                m.setProfile(net.minecraft.world.item.component.ResolvableProfile.createResolved(j.getGameProfile()));
+                m.setImmovable(true);
+                m.setHideDescription(true);
+                m.setInvulnerable(true);
+                m.snapTo(j.getX(), j.getY(), j.getZ(), fotoYaw, 0F);
+                m.setYHeadRot(fotoYaw);
+                m.setYBodyRot(fotoYaw);
+                for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,
+                        net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                        net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.MAINHAND}) {
+                    m.setItemSlot(slot, j.getItemBySlot(slot).copy());
+                }
+                Piezas.registrar(m);
+                Piezas.anadir((ServerLevel) j.level(), m);
+                MANIQUIES.add(m);
+                j.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, fotoDuracion, 0, false, false));
+            }
+        }
+        if (fotoTick == 3 || fotoTick == 10) {
+            for (ServerPlayer j : EN_FOTO) {
+                if (!j.isRemoved() && j.level() == camaraFoto.level()) j.connection.send(new ClientboundSetCameraPacket(camaraFoto));
+            }
+        }
+        if (fotoTick >= fotoDuracion) terminarFoto();
+    }
+
+    private static void terminarFoto() {
+        for (ServerPlayer j : EN_FOTO) {
+            if (j.isRemoved()) continue;
+            j.connection.send(new ClientboundSetCameraPacket(j));
+            j.removeEffect(MobEffects.INVISIBILITY);
+        }
+        MANIQUIES.forEach(Piezas::quitar);
+        MANIQUIES.clear();
+        EN_FOTO.clear();
+        if (camaraFoto != null) Piezas.quitar(camaraFoto);
+        camaraFoto = null;
     }
 }

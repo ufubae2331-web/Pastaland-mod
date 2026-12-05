@@ -218,6 +218,11 @@ public final class ComandosFunciones {
                         }))
                         .then(Commands.literal("saltar").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.saltar(ctx.getSource().getServer()))))
                         .then(Commands.literal("estado").executes(ctx -> ok(ctx, "Pesadilla: " + net.pastaland.eventos.krampus.Pesadilla.estado())))
+                        .then(Commands.literal("acertijo")
+                                .then(Commands.literal("melodia").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.forzarAcertijo("MELODIA"))))
+                                .then(Commands.literal("codigo").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.forzarAcertijo("CODIGO"))))
+                                .then(Commands.literal("cuadros").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.forzarAcertijo("CUADROS"))))
+                                .then(Commands.literal("azar").executes(ctx -> ok(ctx, net.pastaland.eventos.krampus.Pesadilla.forzarAcertijo(null)))))
                         .then(Commands.literal("modelo").executes(ctx -> {
                             net.pastaland.eventos.krampus.Pesadilla.verModelo(ctx.getSource().getPlayerOrException());
                             return ok(ctx, "El Krampus hace todas sus animaciones delante de ti.");

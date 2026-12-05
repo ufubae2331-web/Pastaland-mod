@@ -160,7 +160,13 @@ public final class DatosEvento {
     /** Mejores tiempos de la Pesadilla del Krampus (de la primera campana al Krampus vencido). */
     public List<Marca> pesadillaRecords = new ArrayList<>();
 
-    public record Marca(String grupo, int segundos, boolean dificil, int ano) {
+    /** Objetos que robaron los diablillos y siguen en el saco del Krampus (uuid del dueño → objetos en JSON). */
+    public Map<String, List<String>> pesadillaRobados = new HashMap<>();
+    /** Logros de la Pesadilla conseguidos por cada jugador (uuid → ids de logro). */
+    public Map<String, List<String>> pesadillaLogros = new HashMap<>();
+
+    /** {@code jugadores} y {@code fecha} (aaaa-mm-dd) pueden faltar en marcas viejas (0 / null). */
+    public record Marca(String grupo, int segundos, boolean dificil, int ano, int jugadores, String fecha) {
     }
 
     public record Regreso(String dimension, double x, double y, double z, float yaw, String modo) {
@@ -240,6 +246,8 @@ public final class DatosEvento {
         if (coleccion == null) coleccion = new HashMap<>();
         if (pesadillaRegresos == null) pesadillaRegresos = new HashMap<>();
         if (pesadillaRecords == null) pesadillaRecords = new ArrayList<>();
+        if (pesadillaRobados == null) pesadillaRobados = new HashMap<>();
+        if (pesadillaLogros == null) pesadillaLogros = new HashMap<>();
     }
 
     /** Marca los datos para guardarlos en el próximo guardado periódico. */

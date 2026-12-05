@@ -49,7 +49,7 @@ public final class Escenarios {
             {new Escondite(new Vec3(6.5, 67.1, 9.5), "la cocina", "Mamá siempre guarda lo que brilla\njunto a los fogones."),
                     new Escondite(new Vec3(-4.5, 61.05, 1.5), "el sótano", "Debajo de la cocina hay una trampilla.\nAhí abajo algo tintinea."),
                     new Escondite(new Vec3(5.5, 67.05, 5.5), "la mesa del comedor", "La pusieron en la mesa,\nentre la torta y las velas.")},
-            {new Escondite(new Vec3(-6.4, 71.15, 2.3), "el cuarto de los niños", "Se la llevó a la cama mi hermanito.\nLa roja, la de la ventana."),
+            {new Escondite(new Vec3(-6.4, 71.15, 2.3), "el cuarto de los niños", "Se la llevó a la cama mi hermanito.\nLa dejó junto a la ventana."),
                     new Escondite(new Vec3(5.5, 72.05, 11.5), "el dormitorio", "Papá la escondió en su cuarto,\nal lado de la cama."),
                     new Escondite(new Vec3(10.5, 71.05, -0.5), "la torre", "Sube a la torre, al primer piso.\nNo mires por la ventana.")},
             {new Escondite(new Vec3(5.5, 78.05, 6.5), "el desván", "Arriba, en el desván, sobre los barriles.\nNo toques la cuna."),

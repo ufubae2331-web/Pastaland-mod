@@ -849,9 +849,11 @@ public final class Jefe {
         tonoMusica = 1.12F;
         proximaMusica = vida + 10;
         empezar(Ataque.RUGIDO, null);
+        Furia.empezar(level, vida);
     }
 
     private void tickFuria() {
+        Furia.tick(level, vida);
         float k = Math.min(1F, (vida - furiaDesde) / (float) ANILLO_TICKS);
         anillo = ANILLO_MAX - (ANILLO_MAX - ANILLO_MIN) * k;
         Vec3 c = Escenarios.CENTRO_GUARIDA;
@@ -1028,6 +1030,7 @@ public final class Jefe {
     }
 
     public void quitar() {
+        Furia.quitarTrineo();
         soltarSaco(false);
         campanario.quitar();
         pararMusica();
@@ -1107,7 +1110,7 @@ public final class Jefe {
     // ---- Utilidades ---------------------------------------------------------------------------------
 
     private List<ServerPlayer> objetivos(double radio) {
-        return level.players().stream().filter(p -> p != sacado && !p.isSpectator() && !p.isCreative() && p.isAlive()
+        return level.players().stream().filter(p -> p != sacado && !p.isSpectator() && !p.isCreative() && p.isAlive() && !Pesadilla.congelado(p)
                 && p.distanceToSqr(cuerpo) <= radio * radio && distCentro(p.position()) <= Escenarios.RADIO_ARENA + 1).toList();
     }
 

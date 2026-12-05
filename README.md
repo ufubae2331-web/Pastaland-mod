@@ -308,8 +308,20 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
    - **Las campanas del trineo:** las 4 campanas de la casa cuelgan en el borde de la arena, brillando
      en su color. Cada ~40 s suenan una melodía de 3 notas; si alguien la repite en orden (15 s de
      plazo) las cadenas **atrapan al Krampus 5 s** con daño extra. Si alguien desafina, se callan.
-   - **Furia final (<15 %):** un **anillo de fuego** cierra la arena de 24 a 11 bloques en 30 s y quema
-     a quien se quede fuera; ataca sin pausa y la música se acelera.
+   - **Furia final (<15 %):** el Krampus **revienta su propio altar** (el ventanal rojo y las calaveras
+     saltan en pedazos), un **anillo de fuego** cierra la arena de 24 a 11 bloques en 30 s y quema a quien
+     se quede fuera, y a los 3 s **su trineo cae ardiendo del cielo** y se estrella cerca del centro: los
+     restos arden y queman a quien se pare encima. Ataca sin pausa y la música se acelera. El altar se
+     repone solo al terminar.
+   - **Diablillos ladrones:** si un diablillo te alcanza, te **roba un objeto** del inventario (nunca lo
+     que tienes en la mano, la armadura ni la linterna) y sale corriendo hacia el saco del Krampus con
+     el objeto brillando encima de la cabeza. **Mátalo antes de que llegue** y lo recuperas en el acto.
+     Si llega, queda en el saco: **al vencer al Krampus se os devuelve todo**. Lo robado se guarda en el
+     disco en cuanto se roba, así que si la pesadilla se cancela o el servidor se apaga también vuelve.
+   - **Congelados (con compañeros):** si caes en plena pelea y hay alguien más en pie, quedas **congelado
+     en un bloque de hielo** (no te mueves ni recibes daño, el Krampus te ignora). Un compañero que se
+     quede **3 s a tu lado** te saca (barra de progreso para los dos). Si nadie llega en 15 s, o ya no
+     queda nadie en pie, vuelves a la entrada como siempre.
    - Si por lo que sea sale de la arena o se cae, **vuelve al centro** entre humo.
 5. **El botín y el resumen.** Al morir (con su animación) sale en el chat una **tabla de la pelea**:
    daño (%), golpes recibidos, caídas, campanas acertadas y rescates del saco. Cada uno recibe el
@@ -325,8 +337,36 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
    bajo el árbol**, fuegos artificiales y la cajita tocando un villancico. Luego hay una **foto de grupo**
    delante del árbol con cuenta atrás (F1 + F2), y un **portal dorado** en el camino devuelve a todos a
    donde estaban, con su modo de juego.
-7. **Récords.** Se cronometra a cada grupo desde que entra en la casa hasta vencer al Krampus; los cinco
-   mejores tiempos quedan en un **cartel en el spawn** (☠ = modo pesadilla).
+7. **Récords.** Se cronometra a cada grupo desde que entra en la casa hasta vencer al Krampus. El
+   **cartel del spawn** muestra los cinco mejores, el **mejor por tamaño de grupo** (solo, 2, 3, 4+) y el
+   **mejor de hoy** (☠ = modo pesadilla). Al terminar se avisa si es récord general, de su categoría o del día.
+8. **Logros.** Cada uno se consigue una vez, se anuncia a todo el servidor y da una **insignia** brillante:
+   🛡 *Intocable* (vencerlo sin caer ni congelarte), 🎵 *Oído de oro* (la melodía sin un fallo),
+   ⚡ *Pesadilla relámpago* (de la casa al Krampus vencido en menos de 4 min), 👼 *Ángel de la guarda*
+   (descongelar a un compañero) y 😈 *Ladrón de ladrones* (atrapar a un diablillo con botín).
+
+**Cada noche es distinta.** Además de los escondites al azar, cambia qué color va con qué grupo de
+escondites y el **acertijo final**:
+- **Melodía:** la cajita de música toca y hay que repetirla con las campanas del árbol (3 rondas).
+- **Código:** sobre la repisa de la chimenea aparecen **cuatro ruedas de colores**; cada nota de los
+  niños lleva escrito el número de su color. Se gira cada rueda con clic hasta poner los cuatro.
+- **Cuadros:** cuatro cuadritos con una **flecha** que gira al tocarla; cada nota dice hacia dónde
+  mira la flecha de su color.
+
+**En la casa también:**
+- **Linterna de Tomi:** cada uno recibe una al entrar. En la mano **da luz de verdad**, pero dura
+  minuto y medio encendida (barra de carga en el objeto, parpadea al final); se **recarga junto a la
+  chimenea o cualquier fogata**. Se quita al salir.
+- **Campanas enjauladas:** las del sótano y lo alto de la torre están en una jaula. Hay una **placa**
+  en otro piso (la cocina para el sótano, la planta baja de la torre para la torre): mientras alguien
+  la pisa, la jaula se levanta. Jugando solo, aguantar 5 s en la placa la deja abierta 25 s.
+- **El muñeco de nieve del jardín** solo se mueve cuando nadie lo mira. Cada vez que le das la espalda
+  está más cerca; si te alcanza, susto, y vuelve a su sitio. Nunca entra en la casa.
+- **La persecución** usa caminos de verdad: el Krampus sube escaleras, rodea muebles y cruza las
+  puertas (se abren solas de golpe), con pasos que retumban y una sombra de humo. Si se traba, avanza
+  como un fantasma entre almas.
+- **La foto final** pone a todos en dos filas delante del árbol y la saca una **cámara fija** que ven
+  todos a la vez durante la cuenta atrás.
 
 **Modo pesadilla** (`/pastaland pesadilla abrir pesadilla`): las campanas tintinean la mitad, los sustos
 llegan más seguido, las melodías de la cajita son más largas, el Krampus aguanta un 35 % más y pega un
@@ -363,6 +403,8 @@ dimensiones nuevas.
 | El altar | La persecución | El trono |
 |---|---|---|
 | ![El altar del Krampus](docs/pesadilla-altar.jpg) | ![¡Corred al árbol!](docs/pesadilla-persecucion.jpg) | ![El Krampus en su trono](docs/pesadilla-trono.jpg) |
+| ![Acertijo de los cuadros](docs/pesadilla-cuadros.jpg) | ![El muñeco que se mueve](docs/pesadilla-muneco.jpg) | ![El trineo en llamas](docs/pesadilla-trineo.jpg) |
+| ![Foto de grupo con cámara fija](docs/pesadilla-foto.jpg) | | |
 
 ### 📜 Lista de buenos y malos
 - Matar aldeanos, gólems, comerciantes o mascotas te apunta en la lista de **malos**. Comerciar con
@@ -505,7 +547,8 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland trineo` | Hace pasar el trineo ahora. |
 | `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
 | `/pastaland pesadilla abrir [normal\|pesadilla]` / `cancelar` | Abre la Pesadilla del Krampus delante de ti (en modo normal o ☠ pesadilla) / la cierra y devuelve a todos a casa. |
-| `/pastaland pesadilla estado` / `saltar` | En qué parte va / pasa a la siguiente parte (para probar o si un grupo se atasca). |
+| `/pastaland pesadilla estado` / `saltar` | En qué parte va (y el acertijo con su solución) / pasa a la siguiente parte (para probar o si un grupo se atasca). |
+| `/pastaland pesadilla acertijo <melodia\|codigo\|cuadros\|azar>` | Elige el acertijo final de la próxima partida. |
 | `/pastaland pesadilla modelo` | El Krampus 3D hace todas sus animaciones delante de ti. |
 | `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |
 | `/pastaland carrera salida` / `meta` / `empezar` | Carreras de renos. |
