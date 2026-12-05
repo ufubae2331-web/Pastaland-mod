@@ -86,7 +86,10 @@ final class Records {
         }
         boolean cerca = Lugares.jugadorCerca(level, s.getX(), s.getZ(), 48) != null;
         if (cerca && cartel == null && level.isLoaded(s)) {
-            Vec3 pos = new Vec3(s.getX() + 0.5, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, s).getY() + 3.2, s.getZ() - 3.5);
+            // La altura se mide donde va el cartel (y en el spawn), para que no quede metido en una ladera.
+            int suelo = Math.max(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, s).getY(),
+                    level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, s.offset(0, 0, -4)).getY());
+            Vec3 pos = new Vec3(s.getX() + 0.5, suelo + 3.2, s.getZ() - 3.5);
             MutableComponent texto = Component.literal("😈 Récords de la Pesadilla del Krampus\n").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
             for (int i = 0; i < Math.min(5, marcas.size()); i++) {
                 DatosEvento.Marca m = marcas.get(i);

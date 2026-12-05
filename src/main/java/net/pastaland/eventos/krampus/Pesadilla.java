@@ -81,6 +81,7 @@ public final class Pesadilla {
     static final float[] TONOS = {0.5F, 0.63F, 0.75F, 1.0F};
     /** Color de cada campana (para jugar sin sonido): roja, verde, azul y dorada. */
     static final int[] COLORES = {0xFF2A2A, 0x2AFF4A, 0x3A7CFF, 0xFFD21E};
+    private static final String[] NOMBRES_COLOR = {"roja", "verde", "azul", "amarilla"};
     static final String[] NOMBRE_COLOR = {"🔴 roja", "🟢 verde", "🔵 azul", "🟡 dorada"};
     static final DustParticleOptions[] POLVO = {
             new DustParticleOptions(COLORES[0], 1.6F), new DustParticleOptions(COLORES[1], 1.6F),
@@ -162,10 +163,20 @@ public final class Pesadilla {
             case NADA -> "sin empezar";
             case CONSTRUYENDO -> "preparando los escenarios (" + Math.round((obra == null ? 0 : obra.progreso()) * 100) + "%)";
             case CASA -> (ronda < 0 ? "buscando campanas (" + campanasHalladas() + "/4)" : ronda < 3 ? "acertijo, ronda " + (ronda + 1) : "chimenea abierta")
-                    + " · " + Acertijos.describir();
+                    + " · " + Acertijos.describir() + " · campanas en: " + donde();
             case PELEA -> jefe == null ? "esperando al Krampus" : "¡pelea con el Krampus! (fase " + jefe.fase() + ")";
             case VICTORIA -> "Krampus derrotado";
         };
+    }
+
+    /** Dónde quedó cada campana sin encontrar (para el OP que ayuda a alguien trabado). */
+    private static String donde() {
+        List<String> s = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            if (ESCONDIDA[i] == null) continue;
+            s.add(NOMBRES_COLOR[i] + ": " + ESCONDIDA[i].donde() + (CAMPANA_HALLADA[i] ? " ✔" : Jaulas.cerrada(ESCONDIDA[i].pos()) ? " (enjaulada)" : ""));
+        }
+        return String.join(", ", s);
     }
 
     /** Hay sitio para el portal (cuatro bloques de alto sin nada sólido). */
