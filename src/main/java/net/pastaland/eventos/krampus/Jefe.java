@@ -916,6 +916,7 @@ public final class Jefe {
 
     /** Todo el daño que hace a jugadores pasa por aquí (para el resumen final). */
     private void pegar(ServerPlayer j, DamageSource f, float d) {
+        if (Pesadilla.dificil) d *= 1.4F;
         if (j.hurtServer(level, f, d)) golpesRecibidos.merge(j.getUUID(), 1, Integer::sum);
     }
 
@@ -932,7 +933,7 @@ public final class Jefe {
      */
     private void contarLuchadores() {
         luchadores = Math.max(1, objetivos(45).size() + (sacado != null ? 1 : 0));
-        multiplicador = VIDA / (VIDA_SOLO * (1 + 0.75F * (luchadores - 1)));
+        multiplicador = VIDA / (VIDA_SOLO * (1 + 0.75F * (luchadores - 1)) * (Pesadilla.dificil ? 1.35F : 1F));
     }
 
     private final java.util.Map<UUID, Integer> ultimoGolpe = new java.util.HashMap<>();

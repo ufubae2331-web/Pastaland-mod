@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.pastaland.eventos.funciones.Piezas;
 import org.joml.Matrix4f;
@@ -50,6 +51,9 @@ final class AdornosCasa {
     private static final List<Display> LUCES = new ArrayList<>();
     private static final List<Display.BlockDisplay> VENTANAS = new ArrayList<>();
     private static final List<Display.BlockDisplay> CUNA = new ArrayList<>();
+    /** Bloque de luz invisible detrás de cada ventana (o null si no había aire), mismo orden que VENTANAS. */
+    private static final List<BlockPos> LUZ_VENTANA = new ArrayList<>();
+    private static ServerLevel nivel;
     private static final List<Entity> GUARIDA = new ArrayList<>();
     private static final int[] APAGADA_HASTA = new int[512];
     private static boolean encendidas = true;
@@ -89,6 +93,7 @@ final class AdornosCasa {
 
     static void crear(ServerLevel l) {
         quitar();
+        nivel = l;
         RandomSource r = RandomSource.create(1225);
         encendidas = true;
 
@@ -114,6 +119,9 @@ final class AdornosCasa {
             Display.BlockDisplay v = poner(l, Piezas.bloque(l, c, Blocks.ORANGE_STAINED_GLASS.defaultBlockState(), new Vector3f(), tam, new Quaternionf(), false));
             v.setBrightnessOverride(new Brightness(0, 0));
             VENTANAS.add(v);
+            // Luz de verdad dentro del cuarto, delante de la ventana (solo si hay aire): ilumina el suelo y las paredes.
+            BlockPos dentro = new BlockPos((h[0] + h[3]) / 2 + h[6], h[1], (h[2] + h[5]) / 2 + h[7]);
+            LUZ_VENTANA.add(l.getBlockState(dentro).isAir() ? dentro : null);
         }
         ventanasEncendidas = 0;
         encenderHasta = -1;
@@ -252,10 +260,17 @@ final class AdornosCasa {
     }
 
     private static final List<Vector3f[]> CUNA_DATOS = new ArrayList<>();
+    private static int sacudirHasta = -1;
+
+    /** La cuna se mece con fuerza durante {@code ticks}. */
+    static void sacudirCuna(int ticks) {
+        sacudirHasta = t + ticks;
+    }
 
     private static void tickCuna() {
         if (CUNA.isEmpty() || t % 4 != 0) return;
-        float a = Mth.sin(t * 0.09F) * 0.22F;
+        boolean fuerte = t < sacudirHasta;
+        float a = Mth.sin(t * (fuerte ? 0.22F : 0.09F)) * (fuerte ? 0.5F : 0.22F);
         Quaternionf q = new Quaternionf().rotateX(a);
         for (int i = 0; i < CUNA.size(); i++) {
             Vector3f off = new Vector3f(CUNA_DATOS.get(i)[0]).rotate(q);
@@ -309,8 +324,10 @@ final class AdornosCasa {
             int hasta = Math.round(f * VENTANAS.size());
             while (ventanasEncendidas < hasta) {
                 // Orden "aleatorio" pero fijo, para que no se enciendan en fila.
-                int i = (ventanasEncendidas * 7) % VENTANAS.size();
+                // (el paso tiene que ser coprimo con el total: con 7 y 35 ventanas solo se encendían 5)
+                int i = orden(ventanasEncendidas);
                 VENTANAS.get(i).setBrightnessOverride(new Brightness(15, 15));
+                luzVentana(i, true);
                 ventanasEncendidas++;
             }
         }
@@ -342,6 +359,24 @@ final class AdornosCasa {
 
     private static final List<Object[]> PARPADEO = new ArrayList<>();
 
+    private static int orden(int n) {
+        int total = VENTANAS.size(), paso = 7;
+        while (gcd(paso, total) != 1) paso++;
+        return (n * paso) % total;
+    }
+
+    private static int gcd(int a, int b) {
+        return b == 0 ? a : gcd(b, a % b);
+    }
+
+    private static void luzVentana(int i, boolean on) {
+        if (nivel == null || i >= LUZ_VENTANA.size() || LUZ_VENTANA.get(i) == null) return;
+        BlockPos p = LUZ_VENTANA.get(i);
+        BlockState s = nivel.getBlockState(p);
+        if (on && s.isAir()) nivel.setBlock(p, Obra.luz(10), 2);
+        else if (!on && s.is(Blocks.LIGHT)) nivel.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+    }
+
     /** Apagón (todas las luces fuera) o vuelta de la luz. */
     static void luces(boolean on) {
         encendidas = on;
@@ -349,14 +384,19 @@ final class AdornosCasa {
             LUCES.get(i).setBrightnessOverride(on ? new Brightness(15, 15) : new Brightness(1, 1));
             if (i < APAGADA_HASTA.length) APAGADA_HASTA[i] = 0;
         }
+        java.util.Set<Integer> yaEncendidas = new java.util.HashSet<>();
+        for (int n = 0; n < ventanasEncendidas; n++) yaEncendidas.add(orden(n));
         for (int i = 0; i < VENTANAS.size(); i++) {
-            boolean encendida = on && (ventanasEncendidas >= VENTANAS.size() || i < ventanasEncendidas);
+            boolean encendida = on && yaEncendidas.contains(i);
             VENTANAS.get(i).setBrightnessOverride(encendida ? new Brightness(15, 15) : new Brightness(0, 0));
+            luzVentana(i, encendida);
         }
         PARPADEO.clear();
     }
 
     static void quitar() {
+        for (int i = 0; i < LUZ_VENTANA.size(); i++) luzVentana(i, false);
+        LUZ_VENTANA.clear();
         TODO.forEach(Piezas::quitar);
         TODO.clear();
         LUCES.clear();
@@ -396,6 +436,15 @@ final class AdornosCasa {
                 MONTONES.add(p);
             }
         }
+        // La última página del diario de Tomi y Lucía, clavada al pie de la escalinata.
+        Display.TextDisplay pagina = Piezas.texto(l, new Vec3(0.5, 66.55, -27.35),
+                net.minecraft.network.chat.Component.literal(SustosCasa.ULTIMA_PAGINA).withStyle(net.minecraft.ChatFormatting.DARK_GRAY, net.minecraft.ChatFormatting.ITALIC));
+        pagina.setBillboardConstraints(Display.BillboardConstraints.FIXED);
+        pagina.setBackgroundColor(0xF0EFE4C8);
+        pagina.setTransformation(new Transformation(new Matrix4f().scale(0.45F)));
+        pagina.setViewRange(0.5F);
+        Piezas.anadir(l, pagina);
+        GUARIDA.add(pagina);
     }
 
     /** Destellos del oro del botín, de vez en cuando. */
@@ -424,6 +473,25 @@ final class AdornosCasa {
             if (regalo) Piezas.quitar(e);
             return regalo;
         });
+    }
+
+    /**
+     * La casa en paz tras vencer al Krampus: todas las luces y ventanas encendidas, la cuna quieta y los regalos
+     * robados devueltos, amontonados alrededor del árbol del salón.
+     */
+    static void paz(ServerLevel l) {
+        luces(true);
+        sacudirHasta = -1;
+        if (ventanasEncendidas < VENTANAS.size()) encenderVentanas(30);
+        RandomSource r = RandomSource.create(2512);
+        Vec3 a = Escenarios.ARBOL;
+        double[][] sitios = {{-2.6, -1.9}, {-1.6, -2.1}, {-0.4, -2.2}, {0.7, -2.0}, {1.7, -1.8}, {2.4, -1.0}, {-2.4, -0.8},
+                {-1.1, -2.9}, {0.2, -3.0}, {1.3, -2.8}};
+        for (int i = 0; i < sitios.length; i++) {
+            Vec3 p = a.add(sitios[i][0], 0, sitios[i][1]);
+            regalo(l, p, i % 5, 0.45F + r.nextFloat() * 0.3F, new Quaternionf().rotateY(r.nextFloat() * Mth.TWO_PI), TODO);
+            l.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, p.x, p.y + 0.5, p.z, 6, 0.2, 0.3, 0.2, 0.2);
+        }
     }
 
     static void quitarGuarida() {

@@ -88,6 +88,7 @@ public final class Pesadilla {
     private static int sustoPendiente = -1;
     private static UUID sustoVictima;
     private static final int[] RONDAS = {4, 5, 7};
+    private static final int[] RONDAS_DIFICIL = {5, 6, 8};
     private static final int LIMITE_TICKS = 20 * 60 * 45;
     private static final int LIMITE_PELEA = 20 * 60 * 20;
 
@@ -134,6 +135,14 @@ public final class Pesadilla {
     private static int vacioDesde = -1;
     private static int victoriaDesde = -1;
     private static boolean botinDado;
+    /** Modo «pesadilla»: Krampus más duro, sustos más seguidos, melodías más largas y mejor botín. */
+    static boolean dificil;
+    private static boolean siguienteDificil;
+    // Entrada desde el trono, final en paz y récords.
+    private static Modelo entronado;
+    private static boolean enPaz;
+    private static int inicioPartida = -1;
+    private static final List<Object[]> ESCOMBROS = new ArrayList<>();
 
     private Pesadilla() {
     }
@@ -168,12 +177,20 @@ public final class Pesadilla {
     //  Empezar / terminar
     // =================================================================================================
 
+    /** La próxima vez que se abra, en modo «pesadilla» (más difícil y con mejor botín). */
+    public static void proximaDificil(boolean si) {
+        siguienteDificil = si;
+    }
+
     /**
      * Empieza la pesadilla. Si {@code op} no es null, el portal sale delante de él; si no, en el spawn.
      * Devuelve un error o null.
      */
     public static String abrir(MinecraftServer srv, ServerPlayer op) {
-        if (fase != Fase.NADA) return "La pesadilla ya está en marcha (" + estado() + ").";
+        if (fase != Fase.NADA) {
+            siguienteDificil = false;
+            return "La pesadilla ya está en marcha (" + estado() + ").";
+        }
         server = srv;
         ServerLevel esfera = srv.getLevel(ESFERA), guarida = srv.getLevel(GUARIDA);
         if (esfera == null || guarida == null) {
@@ -203,6 +220,8 @@ public final class Pesadilla {
             portalYaw = 180F;
         }
         t = 0;
+        dificil = siguienteDificil;
+        siguienteDificil = false;
         PARTICIPANTES.clear();
         VUELTO.clear();
         reiniciarCasa();
@@ -210,6 +229,9 @@ public final class Pesadilla {
         arenaDesde = -1;
         victoriaDesde = -1;
         botinDado = false;
+        enPaz = false;
+        inicioPartida = -1;
+        quitarFinal();
         restaurarChimenea();
         cargarChunks(true);
         if (DatosEvento.get().pesadillaVersion != Escenarios.VERSION) {
@@ -232,12 +254,14 @@ public final class Pesadilla {
         destinoPortal.playSound(null, BlockPos.containing(portalPos), SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1.5F, 0.6F);
         for (ServerPlayer j : server.getPlayerList().getPlayers()) {
             GestorEvento.titulo(j, Component.literal("La Pesadilla del Krampus").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
-                    Component.literal("Se abrió un portal… ¿te atreves a cruzarlo?").withStyle(ChatFormatting.GRAY));
+                    Component.literal(dificil ? "☠ MODO PESADILLA ☠ · ¿te atreves a cruzarlo?" : "Se abrió un portal… ¿te atreves a cruzarlo?")
+                            .withStyle(dificil ? ChatFormatting.RED : ChatFormatting.GRAY));
             Premios.sonar(j, SoundEvents.AMBIENT_CAVE.value(), 1F, 0.5F);
         }
         BlockPos b = BlockPos.containing(portalPos);
         avisarTodos(Component.literal("😈 Se abrió el portal de la Pesadilla del Krampus en " + b.getX() + ", " + b.getY() + ", " + b.getZ()
-                + ". Entrad juntos: dentro no se pierde nada al morir.").withStyle(ChatFormatting.RED));
+                + ". Entrad juntos: dentro no se pierde nada al morir." + (dificil ? " ☠ Modo pesadilla: más difícil, mejor botín." : ""))
+                .withStyle(ChatFormatting.RED));
     }
 
     /** Lo quita todo y devuelve a cada uno a donde estaba. */
@@ -258,6 +282,7 @@ public final class Pesadilla {
         if (jefe != null) jefe.quitar();
         jefe = null;
         Embrujo.quitar(srv);
+        quitarFinal();
         restaurarChimenea();
         cargarChunks(false);
         fase = Fase.NADA;
@@ -275,6 +300,7 @@ public final class Pesadilla {
         Embrujo.quitar(server);
         AdornosCasa.quitarGuarida();
         Llegada.quitarTodo();
+        quitarFinal();
         restaurarChimenea();
         for (ServerPlayer j : new ArrayList<>(server.getPlayerList().getPlayers())) {
             if (esDimension(j.level())) devolver(j);
@@ -313,10 +339,11 @@ public final class Pesadilla {
                 return true;
             });
         }
+        if (srv.getTickCount() % 20 == 0) Records.mantenerCartel(srv);
         if (fase == Fase.NADA) return;
         server = srv;
         t++;
-        if (fase != Fase.CONSTRUYENDO) Embrujo.ambiente(srv, srv.getLevel(ESFERA), t);
+        if (fase != Fase.CONSTRUYENDO && !enPaz) Embrujo.ambiente(srv, srv.getLevel(ESFERA), t);
         Llegada.tick();
         AdornosCasa.tickGuarida(t);
         switch (fase) {
@@ -335,7 +362,8 @@ public final class Pesadilla {
                     jefe.tick();
                     if (jefe.terminado()) jefe = null;
                 }
-                if (t - victoriaDesde > 20 * 90) {
+                tickFinal();
+                if (t - victoriaDesde > 20 * 150) {
                     terminar(Component.literal("La pesadilla terminó. PastaLand está a salvo… por este año.").withStyle(ChatFormatting.GOLD));
                 }
             }
@@ -371,7 +399,8 @@ public final class Pesadilla {
                 // Recién vuelto a casa: el portal no lo vuelve a tragar enseguida.
                 Integer vuelta = VUELTO.get(j.getUUID());
                 if (vuelta != null && t - vuelta < 100) continue;
-                if (fase == Fase.PELEA || fase == Fase.VICTORIA) entrarGuarida(j);
+                if (enPaz) entrarPaz(j, 0);
+                else if (fase == Fase.PELEA || fase == Fase.VICTORIA) entrarGuarida(j);
                 else entrarEsfera(j);
             }
         }
@@ -424,6 +453,7 @@ public final class Pesadilla {
             arenaDesde = t;
             vacioDesde = -1;
             quitarSusto();
+            SustosCasa.quitar();
             Embrujo.quitar(server);
             AdornosCasa.guarida(l);
         }
@@ -546,6 +576,7 @@ public final class Pesadilla {
 
     private static void crearCasa() {
         ServerLevel l = server.getLevel(ESFERA);
+        inicioPartida = t;
         // Cada partida, las campanas en otro sitio (uno de los escondites posibles de cada una).
         net.minecraft.util.RandomSource r = l.getRandom();
         for (int i = 0; i < 4; i++) ESCONDIDA[i] = Escenarios.ESCONDITES[i][r.nextInt(Escenarios.ESCONDITES[i].length)];
@@ -636,6 +667,7 @@ public final class Pesadilla {
             CAMPANA_INT[i] = ARBOL_INT[i] = null;
         }
         AdornosCasa.quitar();
+        SustosCasa.quitar();
         DECORADO.forEach(Piezas::quitar);
         DECORADO.clear();
         quitarSusto();
@@ -671,19 +703,21 @@ public final class Pesadilla {
         enCasa(Component.literal("🔔 " + j.getGameProfile().name() + " encontró la campana " + NOMBRE_COLOR[i] + " en " + ESCONDIDA[i].donde() + " (" + n + "/4)")
                 .withStyle(ChatFormatting.GOLD));
         actualizarArbol();
-        // Encontrar una campana siempre trae algo.
-        susto(l, j, false);
+        // Una página del diario de los niños por cada campana encontrada.
+        enCasa(SustosCasa.pagina(n - 1));
+        // Encontrar una campana siempre trae algo: un susto propio del sitio, o el Krampus asomándose.
+        if (n < 4 && SustosCasa.alCoger(l, j, ESCONDIDA[i].pos())) susto(l, j, false);
         if (n == 4) {
-            esperaRonda = t + 80;
-            enCasa(Component.literal("Las 4 campanas cuelgan del árbol… y la cajita de música de la chimenea empieza a girar sola.")
-                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+            // El Krampus oyó la última campana: entra en la casa y hay que llegar al árbol.
+            quitarSusto();
+            SustosCasa.empezarPersecucion(l, t);
         }
     }
 
     private static void nuevaRonda() {
         SECUENCIA.clear();
         java.util.Random r = new java.util.Random();
-        for (int k = 0; k < RONDAS[ronda]; k++) SECUENCIA.add(r.nextInt(4));
+        for (int k = 0; k < (dificil ? RONDAS_DIFICIL : RONDAS)[ronda]; k++) SECUENCIA.add(r.nextInt(4));
         tocando = 0;
         entrada = 0;
         enCasa(Component.literal("🎵 Ronda " + (ronda + 1) + "/3: escuchad la cajita… y repetid la melodía tocando las campanas del árbol.")
@@ -721,7 +755,8 @@ public final class Pesadilla {
         l.sendParticles(POLVO[i], p.x, p.y + 0.1, p.z, 16, 0.25, 0.3, 0.25, 0);
         if (cajita) {
             Vec3 c = Escenarios.CAJITA;
-            Sonidos.en(l, c, Sonidos.CAJITA, 1.0F, TONOS[i] * 1.6F);
+            // Fuerte: se oye desde toda la casa (y guía hasta la chimenea).
+            Sonidos.en(l, c, Sonidos.CAJITA, 2.6F, TONOS[i] * 1.6F);
             l.sendParticles(POLVO[i], c.x, c.y + 0.4, c.z, 14, 0.15, 0.25, 0.15, 0);
         }
         if (ARBOL_VISTA[i] != null) {
@@ -770,7 +805,7 @@ public final class Pesadilla {
         ServerLevel l = server.getLevel(ESFERA);
         if (l == null) return;
         // Las campanas escondidas tintinean de vez en cuando (para orientarse).
-        if (t % 70 == 0) {
+        if (t % (dificil ? 140 : 70) == 0) {
             for (int i = 0; i < 4; i++) {
                 if (CAMPANA_VISTA[i] == null) continue;
                 Vec3 p = campana(i);
@@ -789,6 +824,21 @@ public final class Pesadilla {
         }
         Embrujo.tick(l, t);
         AdornosCasa.tick(t);
+        SustosCasa.tick(l, t);
+        SustosCasa.ambienteZonas(l, t);
+        // Mientras se buscan las campanas, la cajita de la chimenea suena sola de vez en cuando, llamando.
+        if (ronda < 0 && !SustosCasa.persiguiendo() && t % 900 == 450) {
+            Sonidos.en(l, Escenarios.CAJITA, Sonidos.CAJITA, 2.2F, 0.75F);
+            l.sendParticles(ParticleTypes.NOTE, Escenarios.CAJITA.x, Escenarios.CAJITA.y + 0.5, Escenarios.CAJITA.z, 3, 0.2, 0.1, 0.2, 0.5);
+        }
+        if (SustosCasa.persiguiendo() && SustosCasa.tickPersecucion(l, t, dificil)) {
+            int a = SustosCasa.atrapados();
+            enCasa(Component.literal(a == 0 ? "El Krampus se desvanece entre las sombras… ¡nadie cayó en sus garras!"
+                    : "El Krampus se desvanece con una risa… (" + a + " atrapado" + (a == 1 ? "" : "s") + ")").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
+            enCasa(Component.literal("Las 4 campanas cuelgan del árbol… y la cajita de música de la chimenea empieza a girar sola.")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC));
+            esperaRonda = t + 60;
+        }
         if (sustoPendiente >= 0 && t >= sustoPendiente) {
             sustoPendiente = -1;
             ServerPlayer v = server.getPlayerList().getPlayer(sustoVictima);
@@ -842,8 +892,8 @@ public final class Pesadilla {
             if (t % 2 == 0) susto.aplicar(p, 2);
             if (t >= sustoFin) quitarSusto();
         }
-        if (--proximoSusto <= 0 && !l.players().isEmpty()) {
-            proximoSusto = 20 * (25 + l.getRandom().nextInt(40));
+        if (--proximoSusto <= 0 && !l.players().isEmpty() && !SustosCasa.persiguiendo()) {
+            proximoSusto = 20 * ((dificil ? 15 : 25) + l.getRandom().nextInt(dificil ? 30 : 40));
             sustoAlAzar(l);
         }
     }
@@ -941,6 +991,7 @@ public final class Pesadilla {
         if (jefe == null) {
             // Unos segundos de tensión antes de que caiga del cielo.
             int espera = t - arenaDesde;
+            entradaTrono(l, espera);
             if (espera == 60) enGuarida(l, Component.literal("El suelo tiembla…").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
             if (espera > 40 && espera % 20 == 0) {
                 for (ServerPlayer j : l.players()) Sonidos.para(j, Sonidos.LATIDO, SoundSource.HOSTILE, 1.3F, 0.8F + espera / 500F);
@@ -950,6 +1001,10 @@ public final class Pesadilla {
                 arenaDesde = t;
             }
             return;
+        }
+        if (entronado != null) {
+            entronado.quitar();
+            entronado = null;
         }
         jefe.tick();
         if (jefe.terminado()) {
@@ -1011,11 +1066,14 @@ public final class Pesadilla {
             recompensar();
         }
         AdornosCasa.victoria(l);
-        if (portalSalida != null) portalSalida.quitar();
-        portalSalida = new Portal(l, Escenarios.CENTRO_GUARIDA.add(0, 0, 6), 180F, Blocks.GOLD_BLOCK.defaultBlockState(), HIELO, true);
         for (ServerPlayer j : l.players()) {
             GestorEvento.titulo(j, Component.literal("¡Victoria!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                    Component.literal("Cruzad el portal dorado para volver a casa").withStyle(ChatFormatting.WHITE));
+                    Component.literal("Los regalos vuelven a casa…").withStyle(ChatFormatting.WHITE));
+        }
+        if (inicioPartida >= 0) {
+            List<String> nombres = new ArrayList<>();
+            for (UUID u : PARTICIPANTES) nombres.add(Lugares.nombre(u.toString()));
+            Records.registrar(server, nombres, (t - inicioPartida) / 20, dificil);
         }
     }
 
@@ -1042,7 +1100,7 @@ public final class Pesadilla {
         d.krampusGiganteAno = PastaLandEventos.config().ahora().getYear();
         int ano = d.krampusGiganteAno;
         List<Component> tabla = new ArrayList<>();
-        tabla.add(Component.literal("━━━━━━ 😈 Resumen de la pelea ━━━━━━").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        tabla.add(Component.literal("━━━━━━ 😈 Resumen de la pelea" + (dificil ? " ☠ MODO PESADILLA" : "") + " ━━━━━━").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
         for (int i = 0; i < orden.size(); i++) {
             UUID u = orden.get(i);
             String id = u.toString();
@@ -1065,6 +1123,11 @@ public final class Pesadilla {
             if (i == 0) {
                 premio.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
                 premio.add(cuerno(ano));
+            }
+            if (dificil && participo) {
+                premio.add(new ItemStack(Items.DIAMOND, 4));
+                premio.add(new ItemStack(Items.NETHERITE_SCRAP, 2));
+                premio.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE));
             }
             if (u.equals(companero)) {
                 premio.add(new ItemStack(Items.TOTEM_OF_UNDYING));
@@ -1162,6 +1225,234 @@ public final class Pesadilla {
     }
 
     // =================================================================================================
+    //  Entrada desde el trono y final en paz
+    // =================================================================================================
+
+    /**
+     * Mientras los jugadores llegan a la arena, el Krampus está sentado en su trono: abre los ojos, ruge, y salta
+     * tan alto que se pierde en el cielo… del que cae unos segundos después (la caída de {@link Jefe}).
+     */
+    private static void entradaTrono(ServerLevel l, int e) {
+        Vec3 tr = Escenarios.TRONO;
+        if (e == 10) {
+            if (entronado != null) entronado.quitar();
+            entronado = Modelo.crearMovil(l, tr, 0F, 1F);
+            entronado.aplicar(Animaciones.quieto(t), 0);
+        }
+        if (entronado == null) return;
+        if (e < 100) {
+            if (e % 2 == 0) entronado.aplicar(Animaciones.quieto(t), 2);
+            if (e == 40) Sonidos.en(l, tr, Sonidos.RESPIRACION, 3F, 0.7F);
+            if (e == 75) {
+                entronado.ojosBrillantes(true, 0xFF2020);
+                enGuarida(l, Component.literal("En el trono, algo abre los ojos…").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
+                Sonidos.en(l, tr, Sonidos.GRUNIDO, 4F, 0.8F);
+            }
+        } else if (e < 150) {
+            if (e % 2 == 0) entronado.aplicar(Animaciones.rugir(t, (e - 100) / 50F), 2);
+            if (e == 104) {
+                Sonidos.en(l, tr, Sonidos.RUGIDO, 6F, 0.85F);
+                Sonidos.en(l, tr, Sonidos.CADENAS, 3F, 0.7F);
+                for (ServerPlayer j : l.players()) j.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
+            }
+            if (e % 4 == 0) l.sendParticles(ParticleTypes.LARGE_SMOKE, tr.x, tr.y + 4.5, tr.z + 0.5, 6, 0.4, 0.3, 0.4, 0.02);
+        } else if (e < 176) {
+            float k = (e - 150) / 26F;
+            Vec3 c = Escenarios.CENTRO_GUARIDA;
+            Vec3 p = new Vec3(Mth.lerp(k, tr.x, c.x), tr.y + 34 * k * k + 3 * k, Mth.lerp(k, tr.z, c.z));
+            if (e == 150) {
+                Sonidos.en(l, tr, Sonidos.PISOTON, 5F, 0.7F);
+                l.sendParticles(ParticleTypes.EXPLOSION, tr.x, tr.y + 0.5, tr.z, 3, 0.8, 0.2, 0.8, 0);
+                l.sendParticles(ParticleTypes.LARGE_SMOKE, tr.x, tr.y + 0.5, tr.z, 40, 1.2, 0.3, 1.2, 0.05);
+            }
+            if (e % 2 == 0) {
+                entronado.mover(p, 0F, 2);
+                entronado.aplicar(Animaciones.salto(t, 0.3F + 0.45F * k, 0F), 2);
+            }
+        } else {
+            entronado.quitar();
+            entronado = null;
+        }
+    }
+
+    private static void tickFinal() {
+        int k = t - victoriaDesde;
+        ServerLevel g = server.getLevel(GUARIDA);
+        if (!enPaz && g != null && k >= 110 && k < 210) derrumbe(g, k - 110);
+        if (!enPaz && k >= 210) irAPaz();
+        tickEscombros();
+        if (enPaz) tickPaz(k);
+    }
+
+    /** La guarida se viene abajo: temblores, polvo y rocas que caen (solo visuales: la arena no se rompe). */
+    private static void derrumbe(ServerLevel l, int k) {
+        Vec3 c = Escenarios.CENTRO_GUARIDA;
+        if (k == 0) {
+            for (ServerPlayer j : l.players()) {
+                GestorEvento.titulo(j, Component.literal("¡La guarida se derrumba!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
+                        Component.literal("Sin su dueño, la pesadilla se deshace…").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                j.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120, 0, false, false));
+            }
+        }
+        if (k % 12 == 0) {
+            for (ServerPlayer j : l.players()) Sonidos.para(j, Sonidos.PISOTON, SoundSource.HOSTILE, 1.2F, 0.5F + k / 200F);
+            l.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6F, 0.4F);
+        }
+        var r = l.getRandom();
+        if (k % 3 == 0) {
+            for (int i = 0; i < 3; i++) {
+                double a = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * (Escenarios.RADIO_ARENA - 2);
+                Vec3 p = new Vec3(c.x + Math.cos(a) * d, Escenarios.SUELO + 16, c.z + Math.sin(a) * d);
+                BlockState b = (r.nextBoolean() ? Blocks.BLACKSTONE : Blocks.BASALT).defaultBlockState();
+                float tam = 0.5F + r.nextFloat() * 0.9F;
+                Display.BlockDisplay e = Piezas.bloque(l, p, b, new Vector3f(), tam, false);
+                Piezas.anadir(l, e);
+                ESCOMBROS.add(new Object[]{e, t, tam});
+                l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.FALLING_DUST, b), p.x, p.y, p.z, 8, 0.6, 0.2, 0.6, 0);
+            }
+        }
+    }
+
+    /** Las rocas del derrumbe: aparecen arriba, caen en 12 ticks y se deshacen en polvo al llegar al suelo. */
+    private static void tickEscombros() {
+        ESCOMBROS.removeIf(o -> {
+            Display.BlockDisplay e = (Display.BlockDisplay) o[0];
+            int edad = t - (int) o[1];
+            float tam = (float) o[2];
+            if (edad == 2) {
+                e.setTransformationInterpolationDelay(0);
+                e.setTransformationInterpolationDuration(12);
+                e.setTransformation(new Transformation(new Matrix4f().translate(0, -15.5F, 0).rotateXYZ(0.6F, 0.3F, 0.5F)
+                        .scale(tam).translate(-0.5F, -0.5F, -0.5F)));
+            }
+            if (edad >= 15) {
+                if (e.level() instanceof ServerLevel l) {
+                    Vec3 p = e.position();
+                    l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, e.getBlockState()), p.x, Escenarios.SUELO + 1, p.z, 20, 0.4, 0.1, 0.4, 0.1);
+                }
+                Piezas.quitar(e);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Sitio libre en el salón, delante del árbol, para el jugador número {@code n}. */
+    private static Vec3 sitioSalon(ServerLevel l, int n) {
+        List<Vec3> libres = new ArrayList<>();
+        for (double z : new double[]{7.5, 6.5, 5.5}) {
+            for (double x : new double[]{-3.5, -4.5, -2.5, -5.5, -1.5, -6.5, -0.5}) {
+                BlockPos b = BlockPos.containing(x, 66, z);
+                if (l.getBlockState(b).getCollisionShape(l, b).isEmpty() && l.getBlockState(b.above()).getCollisionShape(l, b.above()).isEmpty()) {
+                    libres.add(new Vec3(x, 66, z));
+                }
+            }
+        }
+        return libres.isEmpty() ? Escenarios.LLEGADA_ESFERA : libres.get(n % libres.size());
+    }
+
+    /** Todos a la casa, que ya está en paz: luces, chimenea normal, regalos devueltos y una salida dorada. */
+    private static void irAPaz() {
+        enPaz = true;
+        ServerLevel e = server.getLevel(ESFERA), g = server.getLevel(GUARIDA);
+        if (e == null || g == null) return;
+        if (portalChimenea != null) portalChimenea.quitar();
+        portalChimenea = null;
+        quitarSusto();
+        SustosCasa.quitar();
+        Embrujo.quitar(server);
+        restaurarChimenea();
+        restaurarLuces(e);
+        AdornosCasa.paz(e);
+        if (portalSalida != null) portalSalida.quitar();
+        portalSalida = new Portal(e, new Vec3(0.5, 65, -14.5), 180F, Blocks.GOLD_BLOCK.defaultBlockState(), HIELO, true);
+        int n = 0;
+        for (ServerPlayer j : new ArrayList<>(g.players())) entrarPaz(j, n++);
+        for (ServerPlayer j : e.players()) Sonidos.parar(j, Sonidos.AMBIENTE);
+    }
+
+    private static void entrarPaz(ServerPlayer j, int n) {
+        ServerLevel e = server.getLevel(ESFERA);
+        guardarRegreso(j);
+        Sonidos.parar(j, Sonidos.MUSICA);
+        Sonidos.parar(j, Sonidos.AMBIENTE);
+        Vec3 p = sitioSalon(e, n);
+        llevar(j, e, p, 0F);
+        j.removeAllEffects();
+        j.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0, false, false));
+        GestorEvento.titulo(j, Component.literal("La nieve vuelve a ser blanca").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                Component.literal("Los regalos volvieron a casa · ¡Feliz Año Nuevo!").withStyle(ChatFormatting.WHITE));
+    }
+
+    /** Notas de «Jingle Bells» para la cajita en paz (tonos de bloque musical, 0..24). */
+    private static final int[] VILLANCICO = {10, 10, 10, -1, 10, 10, 10, -1, 10, 13, 6, 8, 10, -1, -1, 11, 11, 11, 11, 11, 10, 10, 10, 10, 8, 8, 10, 8, -1, 13};
+
+    private static void tickPaz(int k) {
+        ServerLevel e = server.getLevel(ESFERA);
+        if (e == null) return;
+        AdornosCasa.tick(t);
+        int desde = k - 220;
+        // La cajita toca un villancico alegre.
+        if (desde >= 0 && desde % 5 == 0 && desde / 5 < VILLANCICO.length) {
+            int nota = VILLANCICO[desde / 5];
+            if (nota >= 0) {
+                float tono = (float) Math.pow(2, (nota - 12) / 12.0);
+                Vec3 c = Escenarios.CAJITA;
+                e.playSound(null, BlockPos.containing(c), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.RECORDS, 1.6F, tono);
+                e.playSound(null, BlockPos.containing(c), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.RECORDS, 0.6F, tono);
+                e.sendParticles(ParticleTypes.NOTE, c.x, c.y + 0.5, c.z, 1, 0.2, 0.1, 0.2, nota / 24.0);
+            }
+        }
+        // Fuegos artificiales sobre la casa (por la ventana se ven).
+        if (desde >= 0 && desde < 20 * 40 && desde % 14 == 0) {
+            var r = e.getRandom();
+            double x = -12 + r.nextDouble() * 24, z = -14 + r.nextDouble() * 28, y = 80 + r.nextDouble() * 6;
+            e.sendParticles(ParticleTypes.FIREWORK, x, y, z, 40, 0.2, 0.2, 0.2, 0.25);
+            e.sendParticles(POLVO[r.nextInt(4)], x, y, z, 30, 1.2, 1.2, 1.2, 0);
+            e.playSound(null, BlockPos.containing(x, y, z), r.nextBoolean() ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
+                    SoundSource.AMBIENT, 3F, 0.9F + r.nextFloat() * 0.2F);
+        }
+        // Foto de grupo delante del árbol.
+        if (desde == 200) {
+            int n = 0;
+            for (ServerPlayer j : e.players()) {
+                Vec3 p = sitioSalon(e, n++);
+                llevar(j, e, p, 180F);
+                j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal(
+                        "📸 ¡Foto de grupo delante del árbol! Pulsá F1 para quitar la interfaz y F2 para sacarla.").withStyle(ChatFormatting.AQUA)));
+            }
+        }
+        if (desde >= 220 && desde <= 280 && (desde - 220) % 20 == 0) {
+            int cuenta = 3 - (desde - 220) / 20;
+            for (ServerPlayer j : e.players()) {
+                if (cuenta > 0) {
+                    GestorEvento.titulo(j, Component.literal(String.valueOf(cuenta)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), Component.empty());
+                    Premios.sonar(j, SoundEvents.NOTE_BLOCK_HAT.value(), 1F, 1F);
+                } else {
+                    GestorEvento.titulo(j, Component.literal("📸 ¡Clic!").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD),
+                            Component.literal("Gracias por salvar la Navidad").withStyle(ChatFormatting.GRAY));
+                    Premios.sonar(j, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1F, 1.2F);
+                    e.sendParticles(ParticleTypes.END_ROD, j.getX(), j.getY() + 1.2, j.getZ(), 15, 0.6, 0.6, 0.6, 0.05);
+                }
+            }
+        }
+        if (desde == 320) {
+            for (ServerPlayer j : e.players()) {
+                j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal(
+                        "Cuando queráis, salid por la puerta: el portal dorado del camino os lleva a casa.").withStyle(ChatFormatting.GOLD)));
+            }
+        }
+    }
+
+    private static void quitarFinal() {
+        if (entronado != null) entronado.quitar();
+        entronado = null;
+        ESCOMBROS.forEach(o -> Piezas.quitar((Entity) o[0]));
+        ESCOMBROS.clear();
+        enPaz = false;
+    }
+
+    // =================================================================================================
     //  Utilidades
     // =================================================================================================
 
@@ -1194,6 +1485,20 @@ public final class Pesadilla {
                     casaPresentada = true;
                     crearCasa();
                 }
+                if (ronda < 0 && campanasHalladas() < 4 && !l.players().isEmpty()) {
+                    // De una en una, como si la cogiera alguien (con su susto, su página del diario y, con la
+                    // cuarta, la persecución).
+                    for (int i = 0; i < 4; i++) {
+                        if (CAMPANA_HALLADA[i]) continue;
+                        encontrar(l.players().get(0), i);
+                        return "Campana " + (i + 1) + " encontrada (" + campanasHalladas() + "/4).";
+                    }
+                }
+                if (ronda < 0 && SustosCasa.persiguiendo()) {
+                    SustosCasa.quitarPersecucion();
+                    esperaRonda = t + 20;
+                    return "Persecución terminada: empieza la cajita de música.";
+                }
                 if (ronda < 0 && campanasHalladas() < 4) {
                     for (int i = 0; i < 4; i++) {
                         if (CAMPANA_HALLADA[i]) continue;
@@ -1208,6 +1513,7 @@ public final class Pesadilla {
                     return "Campanas encontradas: empieza la cajita de música.";
                 }
                 if (portalChimenea == null) {
+                    SustosCasa.quitarPersecucion();
                     ronda = 3;
                     tocando = -1;
                     esperaRonda = -1;

@@ -157,6 +157,12 @@ public final class DatosEvento {
     /** Dónde estaba cada jugador (y en qué modo de juego) antes de entrar: para devolverlo aunque se reinicie el servidor. */
     public Map<String, Regreso> pesadillaRegresos = new HashMap<>();
 
+    /** Mejores tiempos de la Pesadilla del Krampus (de la primera campana al Krampus vencido). */
+    public List<Marca> pesadillaRecords = new ArrayList<>();
+
+    public record Marca(String grupo, int segundos, boolean dificil, int ano) {
+    }
+
     public record Regreso(String dimension, double x, double y, double z, float yaw, String modo) {
     }
 
@@ -233,6 +239,7 @@ public final class DatosEvento {
         if (casasGanador == null) casasGanador = "";
         if (coleccion == null) coleccion = new HashMap<>();
         if (pesadillaRegresos == null) pesadillaRegresos = new HashMap<>();
+        if (pesadillaRecords == null) pesadillaRecords = new ArrayList<>();
     }
 
     /** Marca los datos para guardarlos en el próximo guardado periódico. */

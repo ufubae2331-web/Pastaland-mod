@@ -253,9 +253,9 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
 |---|---|
 | ![El Krampus en 3D](docs/pesadilla-krampus.jpg) | ![El portal de la pesadilla](docs/pesadilla-portal.jpg) |
 
-1. **La esfera de nieve.** La primera vez que entras, la **cámara vuela como en una película** por el
-   camino nevado hasta la puerta mientras las **ventanas se van encendiendo una a una** (funciona con el
-   cliente vanilla). Dentro de la bola hay una casa embrujada de dos pisos y desván, con una **torre
+1. **La esfera de nieve.** La primera vez que entras, la **cámara vuela como en una película** desde lo
+   alto de la bola hasta la puerta, **un rayo cae en el pararrayos de la torre** y las **ventanas se van
+   encendiendo una a una**, con luz de verdad dentro de cada cuarto (funciona con el cliente vanilla). Dentro de la bola hay una casa embrujada de dos pisos y desván, con una **torre
    octogonal de 5 pisos** (escalera de mano, mirador acristalado con catalejo y aguja con pararrayos) y un
    **sótano** al que se baja por una trampilla (barriles, jaulas, cadenas, el nido del Krampus de paja y
    huesos y la **lista de niños malos** con los nombres de los jugadores conectados). La escalera es
@@ -276,7 +276,14 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
    de arriba**, risas y susurros detrás de las paredes, y las **luces parpadean** antes de que se asome.
 2. **El puzzle.** El Krampus escondió **4 campanas** (tintinean cuando estás cerca) y **cada partida
    en un sitio distinto** (cocina, sótano, comedor, cuarto de los niños, dormitorio, torre, desván,
-   cobertizo, trineo…). Por la casa hay **notas de los niños** (Tomi y Lucía) con pistas de dónde mirar. Al colgarlas en
+   cobertizo, trineo…). Por la casa hay **notas de los niños** (Tomi y Lucía) con pistas de dónde mirar, y
+   cada campana encontrada desvela **una página de su diario** (la última está clavada en el altar de la
+   guarida). Cada escondite tiene **su propio susto**: en el sótano la trampilla se cierra de golpe y brillan
+   dos ojos en el nido, en la torre cae un rayo, en el desván la cuna se mece sola y suena la cajita.
+   Cada zona tiene su ambiente (goteo y cadenas abajo, viento en la torre, crujidos en el desván), y la
+   cajita de música suena de vez en cuando desde la chimenea, llamando.
+   **Con la cuarta campana, el Krampus entra en la casa:** hay **20 segundos para llegar al árbol** del salón
+   mientras te persigue atravesando paredes; si te alcanza, te lanza a la nieve. Al colgarlas en
    el árbol, la **cajita de música** de la chimenea toca una melodía que hay que **repetir tocando las
    campanas del árbol** (3 rondas cada vez más largas). Cada campana tiene **su color** (🔴 roja,
    🟢 verde, 🔵 azul, 🟡 dorada): al sonar suelta chispas de ese color y brilla, así que se puede jugar
@@ -288,7 +295,8 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
    estallan en fuegos artificiales cuando gana el grupo), fogatas azules y
    naranjas, calderos y grietas de lava entre las rocas, vetas de magma y brasas que suben por el aire.
    Está iluminada para que se vea bien la pelea; la oscuridad del rugido dura poco.
-4. **La pelea.** El Krampus **cae del cielo con un pisotón**, ruge y ataca: zarpazos con la vara,
+4. **La pelea.** Al llegar, el Krampus está **sentado en su trono**: abre los ojos, ruge y salta tan alto
+   que se pierde en el cielo… del que **cae con un pisotón**, ruge y ataca: zarpazos con la vara,
    latigazos con la cadena que te arrastran, saltos que aplastan, embestidas, lluvia de carbón y
    diablillos. Antes de cada golpe hay un **aviso**: un cascabel y una marca roja en el suelo donde va
    a pegar. Echa vapor por la boca y le brillan los ojos. Tiene 3 fases y se adapta a cuántos
@@ -311,8 +319,19 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
    Krampus AÑO** delante del nombre (chat, lista de jugadores y encima de la cabeza; no se pone si el
    jugador ya está en otro equipo del marcador); el que solo miró se lleva un premio pequeño. El
    **★ Mejor compañero** (más campanas y rescates) gana además un tótem y 3 diamantes. Si tienes el
-   inventario lleno, el botín va a tu cofre de ender (o te espera hasta que vuelvas a entrar). Un
-   **portal dorado** devuelve a todos a donde estaban, con su modo de juego.
+   inventario lleno, el botín va a tu cofre de ender (o te espera hasta que vuelvas a entrar).
+6. **El final.** La guarida **se derrumba** (temblores, polvo y rocas que caen) y todos aparecen en el
+   salón de la casa, **ya en paz**: luces encendidas, la chimenea normal, **los regalos robados devueltos
+   bajo el árbol**, fuegos artificiales y la cajita tocando un villancico. Luego hay una **foto de grupo**
+   delante del árbol con cuenta atrás (F1 + F2), y un **portal dorado** en el camino devuelve a todos a
+   donde estaban, con su modo de juego.
+7. **Récords.** Se cronometra a cada grupo desde que entra en la casa hasta vencer al Krampus; los cinco
+   mejores tiempos quedan en un **cartel en el spawn** (☠ = modo pesadilla).
+
+**Modo pesadilla** (`/pastaland pesadilla abrir pesadilla`): las campanas tintinean la mitad, los sustos
+llegan más seguido, las melodías de la cajita son más largas, el Krampus aguanta un 35 % más y pega un
+40 % más fuerte, y en la persecución corre más. A cambio, quien participa se lleva además 4 diamantes,
+2 fragmentos de netherita y una manzana de oro encantada.
 
 **Equilibrio para grupos** (probado con bots: 1 y 4 jugadores con espada de diamante tardan lo mismo):
 - Vale como si tuviera **750 de vida con un jugador** y un **75 % más por cada jugador extra**
@@ -341,7 +360,9 @@ dimensiones nuevas.
 |---|---|---|
 | ![La casa del Krampus](docs/pesadilla-casa.jpg) | ![El portal de la chimenea](docs/pesadilla-chimenea.jpg) | ![La guarida](docs/pesadilla-guarida.jpg) |
 
-![El altar del Krampus](docs/pesadilla-altar.jpg)
+| El altar | La persecución | El trono |
+|---|---|---|
+| ![El altar del Krampus](docs/pesadilla-altar.jpg) | ![¡Corred al árbol!](docs/pesadilla-persecucion.jpg) | ![El Krampus en su trono](docs/pesadilla-trono.jpg) |
 
 ### 📜 Lista de buenos y malos
 - Matar aldeanos, gólems, comerciantes o mascotas te apunta en la lista de **malos**. Comerciar con
@@ -483,7 +504,7 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland regalo` | Suelta un regalo delante de ti (para dar sorpresas). |
 | `/pastaland trineo` | Hace pasar el trineo ahora. |
 | `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
-| `/pastaland pesadilla abrir` / `cancelar` | Abre la Pesadilla del Krampus delante de ti / la cierra y devuelve a todos a casa. |
+| `/pastaland pesadilla abrir [normal\|pesadilla]` / `cancelar` | Abre la Pesadilla del Krampus delante de ti (en modo normal o ☠ pesadilla) / la cierra y devuelve a todos a casa. |
 | `/pastaland pesadilla estado` / `saltar` | En qué parte va / pasa a la siguiente parte (para probar o si un grupo se atasca). |
 | `/pastaland pesadilla modelo` | El Krampus 3D hace todas sus animaciones delante de ti. |
 | `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |

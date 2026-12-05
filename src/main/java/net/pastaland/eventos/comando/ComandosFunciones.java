@@ -200,7 +200,18 @@ public final class ComandosFunciones {
                             return ok(ctx, "Krampus Gigante cancelado.");
                         })))
                 .then(Commands.literal("pesadilla")
-                        .then(Commands.literal("abrir").executes(ctx -> resultado(ctx, KrampusGigante.empezar(ctx.getSource().getPlayerOrException()), "Portal abierto.")))
+                        .then(Commands.literal("abrir").executes(ctx -> {
+                                    net.pastaland.eventos.krampus.Pesadilla.proximaDificil(false);
+                                    return resultado(ctx, KrampusGigante.empezar(ctx.getSource().getPlayerOrException()), "Portal abierto.");
+                                })
+                                .then(Commands.literal("normal").executes(ctx -> {
+                                    net.pastaland.eventos.krampus.Pesadilla.proximaDificil(false);
+                                    return resultado(ctx, KrampusGigante.empezar(ctx.getSource().getPlayerOrException()), "Portal abierto (modo normal).");
+                                }))
+                                .then(Commands.literal("pesadilla").executes(ctx -> {
+                                    net.pastaland.eventos.krampus.Pesadilla.proximaDificil(true);
+                                    return resultado(ctx, KrampusGigante.empezar(ctx.getSource().getPlayerOrException()), "Portal abierto en ☠ modo pesadilla.");
+                                })))
                         .then(Commands.literal("cancelar").executes(ctx -> {
                             KrampusGigante.cancelar(ctx.getSource().getServer());
                             return ok(ctx, "Pesadilla cancelada: todos vuelven a casa.");

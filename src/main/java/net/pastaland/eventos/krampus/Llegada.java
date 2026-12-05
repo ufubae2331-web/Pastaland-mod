@@ -1,6 +1,12 @@
 package net.pastaland.eventos.krampus;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -29,10 +35,13 @@ final class Llegada {
     private Llegada() {
     }
 
-    private static final int DURACION = 120;
+    private static final int DURACION = 170;
+    /** Desde lo alto de la bola (por dentro del cristal, radio 32), bajando sobre el bosque hasta la puerta. */
     private static final Vec3[] RECORRIDO = {
-            new Vec3(-9.5, 75, -29.5), new Vec3(-3.5, 71.5, -22.5), new Vec3(0.5, 69.2, -15.5), new Vec3(0.5, 67.6, -9.5)};
-    private static final float[][] MIRADA = {{-18F, 16F}, {-8F, 10F}, {0F, 6F}, {0F, 3F}};
+            new Vec3(-12, 79, -14), new Vec3(-6, 74, -21), new Vec3(-1.5, 70, -18), new Vec3(0.5, 68.6, -13.5), new Vec3(0.5, 67.6, -8.5)};
+    private static final float[][] MIRADA = {{-31F, 24F}, {-13F, 12F}, {-5F, 7F}, {0F, 4F}, {0F, 2F}};
+    /** Momento del rayo sobre el pararrayos de la torre. */
+    private static final int RAYO = 55;
 
     private record Viaje(ServerPlayer jugador, Display.ItemDisplay camara, int[] tick) {
     }
@@ -66,6 +75,7 @@ final class Llegada {
                 return true;
             }
             if (k == 3 || k == 10) j.connection.send(new ClientboundSetCameraPacket(v.camara()));
+            if (k == RAYO) SustosCasa.rayoTorre((ServerLevel) v.camara().level());
             // Curva suave por los puntos del recorrido.
             float f = (float) k / DURACION;
             float e = f * f * (3 - 2 * f);

@@ -24,7 +24,7 @@ import java.util.List;
 public final class Escenarios {
 
     /** Se sube al cambiar algo de los escenarios: obliga a reconstruirlos. */
-    public static final int VERSION = 9; // 9: sin el trono viejo delante del altar. 8: torre, sótano, escalera abierta, desván, altar. 7: casa nueva (entramado, porche, buhardillas, muebles) y uniones de vallas y vidrios
+    public static final int VERSION = 10; // 10: velas y luz en el desván. 9: sin el trono viejo delante del altar. 8: torre, sótano, escalera abierta, desván, altar. 7: casa nueva (entramado, porche, buhardillas, muebles) y uniones de vallas y vidrios
 
     // ---- Esfera de nieve --------------------------------------------------------------------------
     public static final int SUELO = 64;
@@ -574,6 +574,11 @@ public final class Escenarios {
         for (int z = 0; z <= 12; z += 4) luzSiLibre(o, 9, 73, z, 5);
         for (int x = -3; x <= 3; x += 3) luzSiLibre(o, x, 68, -3, 8);
         luzSiLibre(o, 0, 77, -2, 5);
+        // Luz tenue junto a la cuna y los muñecos del desván, con un par de velas: que se vean (y den miedo).
+        luzSiLibre(o, -4, 77, 3, 8);
+        luzSiLibre(o, -5, 77, 9, 7);
+        if (o.esAire(-3, 76, 1)) o.set(-3, 76, 1, Obra.velas(Blocks.WHITE_CANDLE, 2));
+        if (o.esAire(-5, 76, 7)) o.set(-5, 76, 7, Obra.velas(Blocks.RED_CANDLE, 1));
         torre(o);
         sotano(o);
     }
