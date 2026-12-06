@@ -833,6 +833,7 @@ public final class Jefe {
 
     private void empezarFuria() {
         furia = true;
+        modelo.furia(true);
         furiaDesde = vida;
         fase = 3;
         AttributeInstance vel = cuerpo.getAttribute(Attributes.MOVEMENT_SPEED);

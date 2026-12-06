@@ -23,6 +23,10 @@ from PIL import Image
 RAIZ = Path(__file__).resolve().parent.parent
 PACK = RAIZ / "src/main/resourcepack/assets/pastaland"
 ESQUELETO = RAIZ / "src/main/resources/assets/pastaland_eventos/krampus/esqueleto.json"
+# Para el mod del cliente: el modelo entero (huesos + cajas) y una sola textura con todas las de arriba.
+MODELO_CLIENTE = RAIZ / "src/client/resources/assets/pastaland_eventos/krampus/modelo.json"
+ATLAS = RAIZ / "src/client/resources/assets/pastaland_eventos/textures/entity/krampus.png"
+TILE, COLUMNAS = 64, 8
 ESCALA = 2.5          # 1 unidad de modelo = ESCALA/16 bloques (el mod vuelve a escalar por ESCALA)
 U = 16.0 / ESCALA      # unidades de modelo por bloque
 rnd = random.Random(1205)
@@ -266,6 +270,7 @@ def segmentos(h, inicio, giro0, pasos, tex, largo, grosor0, grosor1, signo=1):
                rot=tuple(euler_zyx(m)), origen=tuple(p))
         d = aplicar(m, [0, l, 0])
         p = [p[0] + d[0], p[1] + d[1], p[2] + d[2]]
+    return p, m
 
 
 def construir():
@@ -278,8 +283,14 @@ def construir():
     pelvis.caja([-0.52, -0.8, 0.12], [0.52, -0.1, 0.44], "pelo", rot=(-12, 0, 0), origen=(0, -0.1, 0.3))
     pelvis.caja([-0.55, -0.85, -0.46], [0.55, -0.1, -0.18], "pelo", rot=(14, 0, 0), origen=(0, -0.1, -0.3))
     pelvis.espejo([0.4, -0.75, -0.35], [0.62, -0.1, 0.32], "pelo2", rot=(0, 0, 10), origen=(0.55, -0.1, 0))
-    segmentos(pelvis, (0, 0.05, -0.42), rot_x(math.radians(-120)), [(0, 0, 0), (12, 0, 0), (14, 0, 0)], "pelo", 0.22, 0.16, 0.08)
     H.append(pelvis)
+
+    # Cola larga de chivo con mechón en la punta (hueso aparte: el mod del cliente la balancea).
+    cola = Hueso("cola", "pelvis", (0, 0.05, -0.42), giro=(-145, 0, 0))
+    punta, m = segmentos(cola, (0, 0, 0), rot_x(0), [(0, 0, 0), (16, 0, 0), (20, 0, 0), (20, 0, 0), (16, 0, 0)], "pelo2", 0.26, 0.16, 0.07)
+    cola.caja([punta[0] - 0.13, punta[1] - 0.1, punta[2] - 0.13], [punta[0] + 0.13, punta[1] + 0.38, punta[2] + 0.13], "pelo",
+              rot=tuple(euler_zyx(m)), origen=tuple(punta))
+    H.append(cola)
 
     torso = Hueso("torso", "pelvis", (0, 0.25, 0), giro=(38, 0, 0))
     torso.caja([-0.6, 0, -0.4], [0.6, 0.85, 0.36], "piel")
@@ -331,7 +342,12 @@ def construir():
     # Cuernos enormes y retorcidos: suben, se abren hacia atrás y la punta vuelve hacia delante.
     pasos = [(-8, 0, -16), (-16, 0, -8), (-18, 0, -6), (-16, 0, -4), (-12, 6, 0), (-8, 12, 6), (2, 12, 10), (12, 10, 12), (18, 8, 10)]
     segmentos(cabeza, (0.24, 0.56, 0.02), rot_z(math.radians(-30)), pasos, "cuerno", 0.3, 0.32, 0.06, signo=1)
-    segmentos(cabeza, (-0.24, 0.56, 0.02), rot_z(math.radians(30)), pasos, "cuerno", 0.3, 0.32, 0.06, signo=-1)
+    # El derecho está partido (de alguna pelea vieja): menos vueltas y una punta astillada.
+    punta, m = segmentos(cabeza, (-0.24, 0.56, 0.02), rot_z(math.radians(30)), pasos[:6], "cuerno", 0.3, 0.32, 0.17, signo=-1)
+    r = tuple(euler_zyx(m))
+    for dx, dz, alto in ((-0.05, -0.04, 0.16), (0.04, 0.03, 0.1), (0.0, 0.05, 0.06)):  # astillas de la rotura
+        cabeza.caja([punta[0] + dx - 0.035, punta[1], punta[2] + dz - 0.035], [punta[0] + dx + 0.035, punta[1] + alto, punta[2] + dz + 0.035],
+                    "costilla", rot=r, origen=tuple(punta))
     # Melena larga cayendo por la nuca y barba de chivo.
     cabeza.caja([-0.36, -0.55, -0.55], [0.36, 0.55, -0.3], "pelo", rot=(18, 0, 0), origen=(0, 0.5, -0.4))
     cabeza.espejo([0.15, -0.6, -0.5], [0.4, 0.4, -0.2], "pelo2", rot=(14, 0, -10), origen=(0.3, 0.4, -0.35))
@@ -382,7 +398,15 @@ def construir():
         if s == 1:
             # Grillete con cadena colgando.
             ante.caja([-0.2, -1.32, -0.2], [0.2, -1.18, 0.2], "hierro")
-            ante.caja([0.15, -2.75, -0.03], [0.21, -1.25, 0.03], "cadena", rot=(0, 0, 6), origen=(0.18, -1.25, 0))
+            H.append(ante)
+            cadena = Hueso("cadena", "antebrazo_i", (0.18, -1.25, 0))
+            for k in range(7):  # eslabones alternados
+                y = -0.2 * k
+                if k % 2 == 0: cadena.caja([-0.06, y - 0.24, -0.015], [0.06, y + 0.02, 0.015], "hierro")
+                else: cadena.caja([-0.015, y - 0.24, -0.06], [0.015, y + 0.02, 0.06], "hierro")
+            cadena.caja([-0.1, -1.62, -0.1], [0.1, -1.4, 0.1], "hierro")  # argolla rota al final
+            H.append(cadena)
+            ante = None
         else:
             # Vara de abedul (la "Rute") atada con cinta roja.
             for k, (dx, dz, rx, rz) in enumerate(((0, 0, -6, 0), (0.05, 0.04, -9, 5), (-0.05, 0.03, -4, -6),
@@ -390,19 +414,29 @@ def construir():
                 ante.caja([dx - 0.025, -3.6, dz + 0.1], [dx + 0.025, -1.55, dz + 0.15], "abedul",
                           rot=(rx - 18, 0, rz), origen=(0, -1.7, 0.1))
             ante.caja([-0.11, -2.0, 0.0], [0.11, -1.84, 0.24], "cinta", rot=(-18, 0, 0), origen=(0, -1.7, 0.1))
-        H.append(ante)
+        if ante is not None:
+            H.append(ante)
 
         muslo = Hueso("muslo_" + lado, "pelvis", (0.36 * s, -0.2, 0), giro=(-25, 0, 0))
         muslo.caja([-0.36, -1.4, -0.38], [0.36, 0.1, 0.36], "pelo")
         muslo.caja([-0.26, -1.2, -0.42], [0.26, -0.3, -0.25], "pelo2", rot=(10, 0, 0), origen=(0, -0.3, -0.3))
         H.append(muslo)
 
+        # Pata de cabra (digitígrada): la canilla va hacia atrás y la caña larga baja hasta la pezuña partida.
         pierna = Hueso("pierna_" + lado, "muslo_" + lado, (0, -1.36, 0), giro=(55, 0, 0))
-        pierna.caja([-0.2, -1.46, -0.2], [0.2, 0.05, 0.2], "pelo2")
-        pierna.caja([-0.2, -0.6, -0.22], [0.2, 0.1, 0.18], "pelo")
-        pierna.caja([-0.2, -1.76, -0.2], [0.2, -1.46, 0.34], "pezuna", rot=(-30, 0, 0), origen=(0, -1.46, 0))
-        pierna.caja([-0.02, -1.77, 0.12], [0.02, -1.47, 0.35], "boca", rot=(-30, 0, 0), origen=(0, -1.46, 0))
+        pierna.caja([-0.24, -0.78, -0.24], [0.24, 0.08, 0.22], "pelo")
+        pierna.caja([-0.2, -0.5, -0.32], [0.2, 0.0, -0.12], "pelo2", rot=(14, 0, 0), origen=(0, 0, -0.2))  # mechón de atrás
         H.append(pierna)
+
+        pie = Hueso("pie_" + lado, "pierna_" + lado, (0, -0.72, 0), giro=(-65, 0, 0))
+        pie.caja([-0.13, -0.68, -0.12], [0.13, 0.04, 0.12], "piel")
+        pie.caja([-0.16, -0.3, -0.16], [0.16, 0.06, 0.15], "pelo2")                       # tobillo peludo
+        pie.caja([-0.17, -0.12, -0.2], [0.17, 0.02, 0.17], "pelo")
+        pie.caja([-0.05, -0.36, -0.24], [0.05, -0.2, -0.12], "pezuna", rot=(30, 0, 0), origen=(0, -0.28, -0.14))  # espolón
+        # Pezuña partida en dos, apenas inclinada hacia delante.
+        pie.espejo([0.015, -0.9, -0.15], [0.19, -0.64, 0.2], "pezuna", rot=(-10, 0, 0), origen=(0, -0.66, 0))
+        pie.espejo([0.03, -0.92, 0.12], [0.17, -0.8, 0.27], "pezuna", rot=(-10, 0, 0), origen=(0, -0.66, 0))
+        H.append(pie)
     return H
 
 
@@ -456,7 +490,45 @@ def main():
                      {"model": {"type": "minecraft:model", "model": f"pastaland:item/krampus/{h.nombre}"}})
         esqueleto.append({"nombre": h.nombre, "padre": h.padre, "pivote": list(h.pivote), "giro": list(h.giro), "brilla": h.brilla})
     guardar_json(ESQUELETO, {"escala": ESCALA, "huesos": esqueleto})
+    exportar_cliente(huesos)
     print(f"Krampus 3D: {len(huesos)} huesos, {sum(len(h.cajas) for h in huesos)} piezas, {len(TEXTURAS)} texturas")
+
+
+def exportar_cliente(huesos):
+    """modelo.json + krampus.png para el cliente: cada caja con su trozo de textura por cara (en 0..1 del atlas)."""
+    nombres = list(TEXTURAS)
+    filas = (len(nombres) + COLUMNAS - 1) // COLUMNAS
+    atlas = Image.new("RGBA", (COLUMNAS * TILE, filas * TILE), (0, 0, 0, 0))
+    for i, n in enumerate(nombres):
+        t = Image.open(PACK / f"textures/item/krampus/{n}.png").convert("RGBA").resize((TILE, TILE))
+        atlas.paste(t, ((i % COLUMNAS) * TILE, (i // COLUMNAS) * TILE))
+    ATLAS.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(ATLAS)
+    W, Hh = atlas.size
+    px = TILE / 16 * U  # píxeles del atlas por bloque de modelo
+    salida = []
+    for h in huesos:
+        cajas = []
+        for desde, hasta, tex, rot, origen, luz in h.cajas:
+            i = nombres.index(tex)
+            tx, ty = (i % COLUMNAS) * TILE, (i // COLUMNAS) * TILE
+            dx, dy, dz = [abs(hasta[k] - desde[k]) * px for k in range(3)]
+            uvs = []
+            for w, hh in ((dx, dy), (dx, dy), (dz, dy), (dz, dy), (dx, dz), (dx, dz)):  # norte sur este oeste arriba abajo
+                w, hh = min(TILE - 0.5, max(1, w)), min(TILE - 0.5, max(1, hh))
+                ox, oy = rnd.uniform(0, TILE - w), rnd.uniform(0, TILE - hh)
+                uvs.append([round((tx + ox) / W, 5), round((ty + oy) / Hh, 5), round((tx + ox + w) / W, 5), round((ty + oy + hh) / Hh, 5)])
+            c = {"a": [round(v, 4) for v in desde], "b": [round(v, 4) for v in hasta], "uv": uvs}
+            if rot is not None:
+                c["r"] = [round(v, 3) for v in rot]
+                c["o"] = [round(v, 4) for v in origen]
+            if luz:
+                c["luz"] = 1
+            if tex in ("pelo", "pelo2"):
+                c["pelo"] = 1  # se tiñe en la furia
+            cajas.append(c)
+        salida.append({"nombre": h.nombre, "padre": h.padre, "pivote": list(h.pivote), "giro": list(h.giro), "cajas": cajas})
+    guardar_json(MODELO_CLIENTE, {"huesos": salida})
 
 
 if __name__ == "__main__":

@@ -5,24 +5,27 @@ import net.pastaland.eventos.red.Paquetes;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Lo que el cliente sabe de la partida: qué entidad es el Krampus y qué efectos de pantalla están activos. */
+/** Lo que el cliente sabe de la partida: qué efectos de pantalla y de ambiente están activos. */
 public final class EstadoCliente {
 
     private EstadoCliente() {
     }
-
-    /** El Krampus que hay que dibujar (null si no hay). */
-    public static volatile Paquetes.Krampus krampus;
 
     /** Efecto activo → (intensidad, tick del cliente en que termina; -1 = sin fin). */
     public record Activo(float valor, long hasta, long desde) {
     }
 
     public static final Map<String, Activo> EFECTOS = new HashMap<>();
+    /** Ticks del cliente desde que arrancó (sube aunque no haya mundo). */
     public static long tick;
 
-    static void krampus(Paquetes.Krampus p) {
-        krampus = p.entidad() < 0 ? null : p;
+    static void tick() {
+        tick++;
+        EFECTOS.values().removeIf(a -> a.hasta() >= 0 && a.hasta() < tick);
+    }
+
+    static void limpiar() {
+        EFECTOS.clear();
     }
 
     static void efecto(Paquetes.Efecto p) {

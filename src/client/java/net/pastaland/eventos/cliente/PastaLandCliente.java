@@ -21,6 +21,16 @@ public final class PastaLandCliente implements ClientModInitializer {
         net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking.registerGlobalReceiver(Red.Hola.TYPE, (p, ctx) -> {
         });
         Receptores.registrar();
+        KrampusCliente.cargar();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            EstadoCliente.tick();
+            KrampusCliente.tick();
+        });
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_ENTITIES.register(KrampusCliente::dibujar);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> {
+            KrampusCliente.limpiar();
+            EstadoCliente.limpiar();
+        });
         PastaLandEventos.LOGGER.info("PastaLand Eventos (cliente) cargado, versión {}", Red.version());
     }
 }

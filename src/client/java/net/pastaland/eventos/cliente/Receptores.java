@@ -10,7 +10,8 @@ final class Receptores {
     }
 
     static void registrar() {
-        ClientPlayNetworking.registerGlobalReceiver(Paquetes.Krampus.TYPE, (p, ctx) -> EstadoCliente.krampus(p));
+        ClientPlayNetworking.registerGlobalReceiver(Paquetes.KrampusPose.TYPE, (p, ctx) -> KrampusCliente.recibir(p));
+        ClientPlayNetworking.registerGlobalReceiver(Paquetes.KrampusFin.TYPE, (p, ctx) -> KrampusCliente.fin(p));
         ClientPlayNetworking.registerGlobalReceiver(Paquetes.Efecto.TYPE, (p, ctx) -> EstadoCliente.efecto(p));
     }
 }

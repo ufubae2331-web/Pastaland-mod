@@ -4,16 +4,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.math.Transformation;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Brightness;
+import net.minecraft.server.level.ServerPlayer;
+import net.pastaland.eventos.red.Paquetes;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.pastaland.eventos.PastaLandEventos;
 import net.pastaland.eventos.funciones.Piezas;
@@ -29,9 +25,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * El Krampus en 3D: una entidad "item_display" por hueso (cabeza, mandíbula, lengua, brazos, piernas...),
- * cada una con su modelo del paquete de recursos. El servidor calcula la pose de cada hueso y el cliente
- * interpola entre poses, así que se mueve suave aunque solo se actualice cada pocos ticks.
+ * El Krampus en 3D. El servidor calcula la pose de cada hueso (cabeza, mandíbula, lengua, brazos, patas, cola,
+ * cadena...) y se la manda al mod del cliente ({@link Paquetes.KrampusPose}), que dibuja el modelo con su textura
+ * propia y pasa suave de una pose a la siguiente a los cuadros por segundo del jugador. Encima le suma lo que no
+ * hace falta sincronizar: el balanceo de la cola y la cadena, la respiración y el destello al recibir un golpe.
+ * Las cuentas de dónde golpea ({@link #punto}) siguen siendo del servidor.
  * <p>
  * Puede ir montado en una entidad (el jefe: así se mueve con ella) o quieto en un sitio (los sustos de la casa).
  * El esqueleto (huesos, pivotes y giros base) lo genera tools/generar_krampus3d.py.
@@ -75,25 +73,42 @@ public final class Modelo {
 
     // ---------------------------------------------------------------------------------------------
 
-    private final Display.ItemDisplay[] partes;
+    /** Modelos vivos, para mandárselos a quien entra o cambia de mundo. */
+    private static final Map<Integer, Modelo> VIVOS = new HashMap<>();
+    private static int siguienteId = 1;
+    /** Hasta dónde se manda la pose (bloques). */
+    private static final double ALCANCE = 192;
+
+    private final int id = siguienteId++;
+    private final ServerLevel level;
     private final float escala;
     private final Entity anfitrion;
     private Vec3 pos;
     private float yaw;
+    private boolean anfitrionPropio, quitado, furia;
+    private int ojos;
+    private Paquetes.KrampusPose ultimoPaquete;
 
-    private Modelo(Display.ItemDisplay[] partes, float escala, Entity anfitrion, Vec3 pos, float yaw) {
-        this.partes = partes;
+    private Modelo(ServerLevel level, float escala, Entity anfitrion, Vec3 pos, float yaw) {
+        this.level = level;
         this.escala = escala;
         this.anfitrion = anfitrion;
         this.pos = pos;
         this.yaw = yaw;
     }
 
-    private boolean anfitrionPropio;
+    static {
+        Paquetes.alEntrar(Modelo::mandarTodos);
+    }
+
+    /** Le manda a {@code j} todos los modelos de su mundo (al entrar o al cambiar de dimensión). */
+    public static void mandarTodos(ServerPlayer j) {
+        for (Modelo m : VIVOS.values()) if (m.level == j.level() && m.ultimoPaquete != null) Paquetes.enviar(j, m.ultimoPaquete);
+    }
 
     /**
-     * Modelo que se mueve solo (sin mob): las piezas van montadas en un item_display vacío e invisible. Así al
-     * moverlo se envía la posición de una sola entidad en vez de las 14 piezas.
+     * Modelo que se mueve solo (sin mob): va "pegado" a un item_display vacío e invisible, que es lo único que se
+     * mueve (el cliente lo interpola y dibuja el Krampus encima).
      */
     public static Modelo crearMovil(ServerLevel level, Vec3 pos, float yaw, float escala) {
         Display.ItemDisplay h = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
@@ -106,45 +121,47 @@ public final class Modelo {
         return m;
     }
 
-    /** Crea el modelo. Si {@code anfitrion} no es null, las piezas van montadas en él y lo siguen. */
+    /**
+     * Crea el modelo. Si {@code anfitrion} no es null, el cliente lo dibuja donde esté esa entidad (y con su giro si es
+     * un mob); si no, quieto en {@code pos}. El dibujo lo hace el mod del cliente con el modelo y la textura propios.
+     */
     public static Modelo crear(ServerLevel level, Vec3 pos, float yaw, float escala, Entity anfitrion) {
-        Display.ItemDisplay[] partes = new Display.ItemDisplay[HUESOS.size()];
-        for (int i = 0; i < HUESOS.size(); i++) {
-            Hueso h = HUESOS.get(i);
-            Display.ItemDisplay d = new Display.ItemDisplay(EntityType.ITEM_DISPLAY, level);
-            ItemStack s = new ItemStack(Items.PAPER);
-            s.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("pastaland", "krampus_" + h.nombre()));
-            d.setItemStack(s);
-            d.setViewRange(3F);
-            // Sin tamaño, el cliente deja de dibujar la pieza cuando su origen sale de pantalla.
-            d.setWidth(7F * escala);
-            d.setHeight(8F * escala);
-            d.setBrightnessOverride(h.brilla() ? new Brightness(15, 15) : new Brightness(10, 6));
-            d.snapTo(pos.x, pos.y, pos.z, 0F, 0F);
-            Piezas.registrar(d);
-            Piezas.anadir(level, d);
-            if (anfitrion != null) d.startRiding(anfitrion, true, false);
-            partes[i] = d;
-        }
-        Modelo m = new Modelo(partes, escala, anfitrion, pos, yaw);
+        Modelo m = new Modelo(level, escala, anfitrion, pos, yaw);
+        VIVOS.put(m.id, m);
         m.aplicar(new Pose(), 0);
         return m;
     }
 
-    /**
-     * Ojos con contorno brillante (se ven hasta a través de las paredes) o normales. Solo cambia la pieza "ojos".
-     */
+    /** Ojos con brillo fuerte del color dado, o normales. */
     public void ojosBrillantes(boolean si, int color) {
-        int i = hueso("ojos");
-        if (i < 0) return;
-        partes[i].setGlowingTag(si);
-        partes[i].setGlowColorOverride(si ? color : -1);
+        int nuevo = si ? (color & 0xFFFFFF) | 0x1000000 : 0;
+        if (nuevo == ojos) return;
+        ojos = nuevo;
+        reenviar();
+    }
+
+    /** Pelo enrojecido, ojos más vivos y vapor: la furia del final de la pelea. */
+    public void furia(boolean si) {
+        if (si == furia) return;
+        furia = si;
+        reenviar();
+    }
+
+    private void reenviar() {
+        if (ultimoPaquete == null) return;
+        Paquetes.KrampusPose p = ultimoPaquete;
+        ultimoPaquete = new Paquetes.KrampusPose(p.modelo(), p.entidad(), p.x(), p.y(), p.z(), p.yaw(), p.escala(), 2, ojos, furia, p.oculto(), p.datos());
+        mandar(ultimoPaquete);
+    }
+
+    private void mandar(net.minecraft.network.protocol.common.custom.CustomPacketPayload paquete) {
+        Vec3 c = anfitrion != null ? anfitrion.position() : pos;
+        for (ServerPlayer j : level.players()) if (j.position().distanceToSqr(c) < ALCANCE * ALCANCE) Paquetes.enviar(j, paquete);
     }
 
     public boolean vivo() {
-        if (anfitrionPropio && anfitrion.isRemoved()) return false;
-        for (Display.ItemDisplay d : partes) if (d.isRemoved()) return false;
-        return true;
+        if (quitado) return false;
+        return !(anfitrionPropio && anfitrion.isRemoved());
     }
 
     public Entity anfitrion() {
@@ -158,11 +175,6 @@ public final class Modelo {
         if (anfitrionPropio && anfitrion instanceof Display h) {
             h.setPosRotInterpolationDuration(interp);
             h.snapTo(nueva.x, nueva.y, nueva.z, 0F, 0F);
-            return;
-        }
-        for (Display.ItemDisplay d : partes) {
-            d.setPosRotInterpolationDuration(interp);
-            d.snapTo(nueva.x, nueva.y, nueva.z, 0F, 0F);
         }
     }
 
@@ -177,40 +189,51 @@ public final class Modelo {
     /** Pone la pose. {@code interp}: ticks que tarda el cliente en llegar a ella (0 = de golpe). */
     public void aplicar(Pose p, int interp) {
         float giro = anfitrion instanceof net.minecraft.world.entity.LivingEntity le ? le.yBodyRot : yaw;
-        Matrix4f raiz = new Matrix4f();
-        if (anfitrion != null && partes.length > 0) {
-            Vec3 off = anfitrion.getPassengerRidingPosition(partes[0]).subtract(anfitrion.position());
-            raiz.translate((float) -off.x, (float) -off.y, (float) -off.z);
-        }
-        raiz.rotateY(-giro * ((float) Math.PI / 180F))
+        Matrix4f raiz = new Matrix4f()
+                .rotateY(-giro * ((float) Math.PI / 180F))
                 .translate(p.raiz)
                 .rotateY(p.raizGiro.y * ((float) Math.PI / 180F))
                 .rotateX(p.raizGiro.x * ((float) Math.PI / 180F))
                 .rotateZ(p.raizGiro.z * ((float) Math.PI / 180F))
                 .scale(escala * p.tamano);
-        Matrix4f[] mundo = new Matrix4f[HUESOS.size()];
-        for (int i = 0; i < HUESOS.size(); i++) {
+        int n = HUESOS.size();
+        float[] datos = new float[n * 6 + 7];
+        int oculto = 0;
+        for (int i = 0; i < n; i++) {
             Hueso h = HUESOS.get(i);
             Vector3f g = new Vector3f(h.giro()).add(p.giro[i]);
             Vector3f pv = new Vector3f(h.pivote()).add(p.mover[i]);
-            Matrix4f m = new Matrix4f(h.padre() < 0 ? raiz : mundo[h.padre()])
+            ultimo[i] = new Matrix4f(h.padre() < 0 ? raiz : ultimo[h.padre()])
                     .translate(pv)
                     .rotateY(g.y * ((float) Math.PI / 180F))
                     .rotateX(g.x * ((float) Math.PI / 180F))
                     .rotateZ(g.z * ((float) Math.PI / 180F));
-            mundo[i] = m;
-            ultimo[i] = m;
-            Display.ItemDisplay d = partes[i];
-            float tam = p.oculto[i] ? 0F : escalaModelo;
-            // El cliente gira 180° los item_display: se compensa aquí.
-            d.setTransformation(new Transformation(new Matrix4f(m).scale(tam).rotateY((float) Math.PI)));
-            d.setTransformationInterpolationDuration(interp);
-            d.setTransformationInterpolationDelay(0);
+            datos[i * 6] = p.giro[i].x;
+            datos[i * 6 + 1] = p.giro[i].y;
+            datos[i * 6 + 2] = p.giro[i].z;
+            datos[i * 6 + 3] = p.mover[i].x;
+            datos[i * 6 + 4] = p.mover[i].y;
+            datos[i * 6 + 5] = p.mover[i].z;
+            if (p.oculto[i]) oculto |= 1 << i;
         }
+        int k = n * 6;
+        datos[k] = p.raiz.x;
+        datos[k + 1] = p.raiz.y;
+        datos[k + 2] = p.raiz.z;
+        datos[k + 3] = p.raizGiro.x;
+        datos[k + 4] = p.raizGiro.y;
+        datos[k + 5] = p.raizGiro.z;
+        datos[k + 6] = p.tamano;
+        ultimoPaquete = new Paquetes.KrampusPose(id, anfitrion == null ? -1 : anfitrion.getId(), pos.x, pos.y, pos.z,
+                anfitrion instanceof net.minecraft.world.entity.LivingEntity ? Float.NaN : yaw, escala, interp, ojos, furia, oculto, datos);
+        mandar(ultimoPaquete);
     }
 
     public void quitar() {
-        for (Display.ItemDisplay d : partes) Piezas.quitar(d);
+        if (quitado) return;
+        quitado = true;
+        VIVOS.remove(id);
+        Paquetes.enviar(level, new Paquetes.KrampusFin(id));
         if (anfitrionPropio) Piezas.quitar(anfitrion);
     }
 
@@ -221,10 +244,11 @@ public final class Modelo {
      * {@code x, y, z} van en las unidades del esqueleto (z positivo = hacia delante en la cabeza).
      */
     public Vec3 punto(String hueso, float x, float y, float z) {
+        Vec3 base = anfitrion != null ? anfitrion.position() : pos;
         int i = hueso(hueso);
-        if (i < 0 || ultimo[i] == null || partes.length == 0) return partes.length > 0 ? partes[0].position() : pos;
+        if (i < 0 || ultimo[i] == null) return base;
         Vector3f v = ultimo[i].transformPosition(new Vector3f(x, y, z));
-        return partes[0].position().add(v.x, v.y, v.z);
+        return base.add(v.x, v.y, v.z);
     }
 
     /** Pose: giro extra (grados) y desplazamiento de cada hueso sobre su posición base, más la raíz. */
