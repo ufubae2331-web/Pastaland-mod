@@ -314,14 +314,19 @@ encima, velas rojas y nieve negra cayendo. Quien lo cruza entra en otra dimensi�
      restos arden y queman a quien se pare encima. Ataca sin pausa y la música se acelera. El altar se
      repone solo al terminar.
    - **Diablillos ladrones:** si un diablillo te alcanza, te **roba un objeto** del inventario (nunca lo
-     que tienes en la mano, la armadura ni la linterna) y sale corriendo hacia el saco del Krampus con
+     que tienes en la mano, la armadura, la linterna, el plano ni las insignias; **como mucho 3 robos
+     por jugador y noche**) y sale corriendo hacia el saco del Krampus con
      el objeto brillando encima de la cabeza. **Mátalo antes de que llegue** y lo recuperas en el acto.
      Si llega, queda en el saco: **al vencer al Krampus se os devuelve todo**. Lo robado se guarda en el
      disco en cuanto se roba, así que si la pesadilla se cancela o el servidor se apaga también vuelve.
+     Siempre te avisa **qué** te devolvieron (p. ej. "16× Pan, 32× Piedra").
    - **Congelados (con compañeros):** si caes en plena pelea y hay alguien más en pie, quedas **congelado
      en un bloque de hielo** (no te mueves ni recibes daño, el Krampus te ignora). Un compañero que se
      quede **3 s a tu lado** te saca (barra de progreso para los dos). Si nadie llega en 15 s, o ya no
-     queda nadie en pie, vuelves a la entrada como siempre.
+     queda nadie en pie, vuelves a la entrada como siempre. Mientras esperás ves **quién viene, a
+     cuántos metros y hacia dónde** (flecha), y **agachándote** agrietás el hielo desde dentro: con el
+     hielo bien agrietado el rescate tarda la mitad. Los que siguen en pie ven una **barra azul** con el
+     nombre del congelado, la distancia, una flecha y los segundos que le quedan.
    - Si por lo que sea sale de la arena o se cae, **vuelve al centro** entre humo.
 5. **El botín y el resumen.** Al morir (con su animación) sale en el chat una **tabla de la pelea**:
    daño (%), golpes recibidos, caídas, campanas acertadas y rescates del saco. Cada uno recibe el
@@ -357,6 +362,10 @@ escondites y el **acertijo final**:
 - **Linterna de Tomi:** cada uno recibe una al entrar. En la mano **da luz de verdad**, pero dura
   minuto y medio encendida (barra de carga en el objeto, parpadea al final); se **recarga junto a la
   chimenea o cualquier fogata**. Se quita al salir.
+- **Plano de la casa:** cada uno recibe también el plano que dibujaron los niños. Se marca solo, para
+  todo el grupo, con las habitaciones que **ya revisó alguien** (2-3 s dentro) y la **campana** de
+  color que apareció en cada una. Pasando el ratón por encima se ve entero; en la mano dice en qué
+  habitación estás y qué falta revisar. Funciona sin el paquete de recursos.
 - **Campanas enjauladas:** las del sótano y lo alto de la torre están en una jaula. Hay una **placa**
   en otro piso (la cocina para el sótano, la planta baja de la torre para la torre): mientras alguien
   la pisa, la jaula se levanta. Jugando solo, aguantar 5 s en la placa la deja abierta 25 s.
@@ -547,7 +556,7 @@ medianoche aparece el **año nuevo cambiando de color**, junto con los fuegos ar
 | `/pastaland trineo` | Hace pasar el trineo ahora. |
 | `/pastaland krampus` | Empieza la Noche del Krampus (pone la noche). |
 | `/pastaland pesadilla abrir [normal\|pesadilla]` / `cancelar` | Abre la Pesadilla del Krampus delante de ti (en modo normal o ☠ pesadilla) / la cierra y devuelve a todos a casa. |
-| `/pastaland pesadilla estado` / `saltar` | En qué parte va (y el acertijo con su solución) / pasa a la siguiente parte (para probar o si un grupo se atasca). |
+| `/pastaland pesadilla estado` / `saltar` | En qué parte va (el acertijo con su solución y dónde está cada campana) / pasa a la siguiente parte (para probar o si un grupo se atasca). |
 | `/pastaland pesadilla acertijo <melodia\|codigo\|cuadros\|azar>` | Elige el acertijo final de la próxima partida. |
 | `/pastaland pesadilla modelo` | El Krampus 3D hace todas sus animaciones delante de ti. |
 | `/pastaland bolas empezar` / `terminar` | Guerra de bolas de nieve. |

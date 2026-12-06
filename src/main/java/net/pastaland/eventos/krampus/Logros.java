@@ -62,6 +62,15 @@ final class Logros {
         Lugares.entregar(srv, j.getUUID().toString(), insignia(l));
     }
 
+    static final String MARCA = "pastaland_insignia";
+
+    /** Las insignias no se las llevan los diablillos (también las viejas, sin marca, por el nombre). */
+    static boolean esInsignia(ItemStack s) {
+        var d = s.get(DataComponents.CUSTOM_DATA);
+        if (d != null && d.copyTag().contains(MARCA)) return true;
+        return s.has(DataComponents.CUSTOM_NAME) && s.getHoverName().getString().startsWith("Insignia · ");
+    }
+
     static ItemStack insignia(Logro l) {
         ItemStack s = new ItemStack(l.insignia());
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Insignia · " + l.icono() + " " + l.nombre())
@@ -71,6 +80,9 @@ final class Logros {
                 Component.literal("Logro de la Pesadilla del Krampus · PastaLand").withStyle(ChatFormatting.DARK_RED))));
         s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         s.set(DataComponents.MAX_STACK_SIZE, 1);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString(MARCA, l.id());
+        s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
         return s;
     }
 

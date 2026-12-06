@@ -38,12 +38,17 @@ final class Rescate {
     static final int RESCATE_TICKS = 60;
     static final int ESPERA_TICKS = 300;
     private static final double RADIO = 2.2;
+    private static final int GRIETAS_MAX = 10;
+    private static final String[] FLECHAS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
 
     private static final class Hielo {
         final Vec3 pos;
         final float yaw;
         final int desde;
         int progreso;
+        /** Grietas que hizo él solo agachándose: el rescate arranca con ese adelanto (hasta la mitad). */
+        int grietas;
+        boolean agachado;
         final Display.BlockDisplay bloque;
 
         Hielo(Vec3 pos, float yaw, int desde, Display.BlockDisplay bloque) {
@@ -55,6 +60,8 @@ final class Rescate {
     }
 
     private static final Map<UUID, Hielo> HIELO = new HashMap<>();
+    /** Barra de cada compañero libre que lo guía hasta el congelado (en la barra de acción taparía las campanas). */
+    private static final Map<UUID, net.minecraft.server.level.ServerBossEvent> GUIAS = new HashMap<>();
     /** Para el logro «ángel de la guarda» y el resumen: cuántos compañeros descongeló cada uno. */
     static final Map<UUID, Integer> RESCATES = new HashMap<>();
 
@@ -79,7 +86,7 @@ final class Rescate {
         l.playSound(null, j.blockPosition(), SoundEvents.POWDER_SNOW_STEP, SoundSource.PLAYERS, 2F, 0.5F);
         l.sendParticles(ParticleTypes.SNOWFLAKE, j.getX(), j.getY() + 1, j.getZ(), 40, 0.5, 0.9, 0.5, 0.05);
         GestorEvento.titulo(j, Component.literal("❄ ¡Congelado!").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
-                Component.literal("Un compañero tiene que quedarse a tu lado").withStyle(ChatFormatting.GRAY));
+                Component.literal("Agachate para agrietar el hielo · un compañero tiene que venir").withStyle(ChatFormatting.GRAY));
         Component aviso = Component.literal("❄ " + j.getGameProfile().name() + " quedó congelado: ¡andá a su lado 3 segundos para sacarlo!")
                 .withStyle(ChatFormatting.AQUA);
         for (ServerPlayer p : l.players()) if (p != j) p.sendSystemMessage(GestorEvento.prefijo().append(aviso));
@@ -106,7 +113,10 @@ final class Rescate {
      * Cada tick de la pelea. {@code caer} es lo de siempre al "morir" (lo lleva a la entrada), para quien nadie rescata.
      */
     static void tick(ServerLevel l, int t, Consumer<ServerPlayer> caer) {
-        if (HIELO.isEmpty()) return;
+        if (HIELO.isEmpty()) {
+            if (!GUIAS.isEmpty()) quitarGuias();
+            return;
+        }
         MinecraftServer srv = l.getServer();
         boolean nadieLibre = libres(l, null) == 0;
         for (Iterator<Map.Entry<UUID, Hielo>> it = HIELO.entrySet().iterator(); it.hasNext(); ) {
@@ -123,6 +133,17 @@ final class Rescate {
             if (j.position().distanceToSqr(h.pos) > 0.25) j.teleportTo(h.pos.x, h.pos.y, h.pos.z);
             j.setDeltaMovement(Vec3.ZERO);
             if (t % 4 == 0) l.sendParticles(ParticleTypes.SNOWFLAKE, h.pos.x, h.pos.y + 1, h.pos.z, 3, 0.4, 0.8, 0.4, 0.01);
+            // Agacharse (cada vez que aprieta) agrieta el hielo desde dentro.
+            boolean ag = j.isShiftKeyDown();
+            if (ag && !h.agachado && h.grietas < GRIETAS_MAX) {
+                h.grietas++;
+                l.playSound(null, j.blockPosition(), SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 0.8F, 1.2F + h.grietas * 0.05F);
+                l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()), h.pos.x, h.pos.y + 1, h.pos.z, 6, 0.4, 0.7, 0.4, 0.05);
+                if (h.grietas == GRIETAS_MAX) j.displayClientMessage(Component.literal("❄ El hielo está muy agrietado: ¡un compañero lo rompe en un momento!").withStyle(ChatFormatting.AQUA), true);
+            }
+            h.agachado = ag;
+            int base = h.grietas * (RESCATE_TICKS / 2) / GRIETAS_MAX;
+            if (h.progreso < base) h.progreso = base;
             // ¿Hay un compañero al lado?
             ServerPlayer cerca = null;
             for (ServerPlayer p : l.players()) {
@@ -161,10 +182,77 @@ final class Rescate {
                 }
                 continue;
             }
-            h.progreso = Math.max(0, h.progreso - 2);
-            int quedan = (ESPERA_TICKS - (t - h.desde)) / 20;
-            if (t % 10 == 0) j.displayClientMessage(Component.literal("❄ Congelado: " + Math.max(0, quedan) + " s para que te rescaten").withStyle(ChatFormatting.AQUA), true);
+            h.progreso = Math.max(base, h.progreso - 2);
+            int quedan = Math.max(0, (ESPERA_TICKS - (t - h.desde)) / 20);
+            if (t % 10 == 0) {
+                // Quién viene: el compañero libre más cercano, con distancia y hacia dónde mirar.
+                ServerPlayer viene = null;
+                double mejor = Double.MAX_VALUE;
+                for (ServerPlayer p : l.players()) {
+                    if (p == j || p.isSpectator() || p.isCreative() || HIELO.containsKey(p.getUUID()) || !p.isAlive()) continue;
+                    double d = p.position().distanceToSqr(h.pos);
+                    if (d < mejor) {
+                        mejor = d;
+                        viene = p;
+                    }
+                }
+                String quien = viene == null ? "" : " · " + viene.getGameProfile().name() + " a " + Math.round(Math.sqrt(mejor)) + " m " + flecha(j, viene.position());
+                String grietas = h.grietas >= GRIETAS_MAX ? " · hielo agrietado ✔" : " · agachate: " + barra(h.grietas * RESCATE_TICKS / GRIETAS_MAX);
+                j.displayClientMessage(Component.literal("❄ " + quedan + " s" + quien + grietas).withStyle(ChatFormatting.AQUA), true);
+            }
         }
+        guiar(l, t);
+    }
+
+    /** A los que están libres y lejos, una flecha hacia el congelado más cercano. */
+    private static void guiar(ServerLevel l, int t) {
+        if (t % 5 != 0) return;
+        java.util.Set<UUID> activos = new java.util.HashSet<>();
+        for (ServerPlayer p : l.players()) {
+            if (p.isSpectator() || HIELO.containsKey(p.getUUID()) || !p.isAlive()) continue;
+            Map.Entry<UUID, Hielo> cerca = null;
+            double mejor = Double.MAX_VALUE;
+            for (Map.Entry<UUID, Hielo> e : HIELO.entrySet()) {
+                double d = p.position().distanceToSqr(e.getValue().pos);
+                if (d < mejor) {
+                    mejor = d;
+                    cerca = e;
+                }
+            }
+            if (cerca == null) continue;
+            ServerPlayer f = l.getServer().getPlayerList().getPlayer(cerca.getKey());
+            if (f == null) continue;
+            int pasado = t - cerca.getValue().desde;
+            int quedan = Math.max(0, (ESPERA_TICKS - pasado) / 20);
+            String donde = mejor <= RADIO * RADIO ? "¡quedate a su lado!" : Math.round(Math.sqrt(mejor)) + " m " + flecha(p, cerca.getValue().pos);
+            net.minecraft.server.level.ServerBossEvent b = GUIAS.computeIfAbsent(p.getUUID(), u -> {
+                var nb = new net.minecraft.server.level.ServerBossEvent(Component.empty(), net.minecraft.world.BossEvent.BossBarColor.BLUE,
+                        net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
+                nb.addPlayer(p);
+                return nb;
+            });
+            b.setName(Component.literal("❄ " + f.getGameProfile().name() + " congelado · " + donde + " · " + quedan + " s").withStyle(ChatFormatting.AQUA));
+            b.setProgress(Math.max(0F, Math.min(1F, 1F - pasado / (float) ESPERA_TICKS)));
+            activos.add(p.getUUID());
+        }
+        GUIAS.entrySet().removeIf(e -> {
+            if (activos.contains(e.getKey())) return false;
+            e.getValue().removeAllPlayers();
+            return true;
+        });
+    }
+
+    private static void quitarGuias() {
+        for (var b : GUIAS.values()) b.removeAllPlayers();
+        GUIAS.clear();
+    }
+
+    /** Flecha hacia {@code destino} según hacia dónde mira {@code j} (↑ = de frente). */
+    private static String flecha(ServerPlayer j, Vec3 destino) {
+        Vec3 d = destino.subtract(j.position());
+        float rumbo = (float) (net.minecraft.util.Mth.atan2(d.z, d.x) * net.minecraft.util.Mth.RAD_TO_DEG) - 90F;
+        float dif = net.minecraft.util.Mth.wrapDegrees(rumbo - j.getYRot());
+        return FLECHAS[Math.floorMod(Math.round(dif / 45F), 8)];
     }
 
     private static String barra(int p) {
@@ -193,6 +281,7 @@ final class Rescate {
             if (j != null) soltar((ServerLevel) j.level(), j, e.getValue());
         }
         HIELO.clear();
+        quitarGuias();
     }
 
     static void reiniciar() {

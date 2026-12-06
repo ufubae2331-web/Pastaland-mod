@@ -308,6 +308,7 @@ public final class Pesadilla {
         Ladrones.devolverTodo(srv, false);
         Rescate.quitarTodo(srv);
         Linterna.quitarTodo(srv);
+        Plano.quitarTodo(srv);
         Muneco.quitar();
         Jaulas.quitar();
         Acertijos.quitar();
@@ -471,12 +472,14 @@ public final class Pesadilla {
         }
         Llegada.empezar(j, l);
         Linterna.dar(j);
+        Plano.dar(j);
     }
 
     private static void entrarGuarida(ServerPlayer j) {
         ServerLevel l = server.getLevel(GUARIDA);
         guardarRegreso(j);
         Linterna.quitar(j);
+        Plano.quitar(j);
         llevar(j, l, Escenarios.LLEGADA_GUARIDA, 180F);
         j.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
         Premios.sonar(j, SoundEvents.PORTAL_TRAVEL, 0.4F, 0.4F);
@@ -492,6 +495,7 @@ public final class Pesadilla {
             Jaulas.quitar();
             Acertijos.quitar();
             Linterna.quitarTodo(server);
+            Plano.quitarTodo(server);
             Embrujo.quitar(server);
             AdornosCasa.guarida(l);
         }
@@ -519,6 +523,7 @@ public final class Pesadilla {
     public static void devolver(ServerPlayer j) {
         Rescate.soltar(j);
         Linterna.quitar(j);
+        Plano.quitar(j);
         DatosEvento.Regreso r = DatosEvento.get().pesadillaRegresos.remove(j.getUUID().toString());
         DatosEvento.marcar();
         ServerLevel l = null;
@@ -627,6 +632,11 @@ public final class Pesadilla {
     private static final Escenarios.Escondite[] ESCONDIDA = {
             Escenarios.ESCONDITES[0][0], Escenarios.ESCONDITES[1][0], Escenarios.ESCONDITES[2][0], Escenarios.ESCONDITES[3][0]};
 
+    /** Dónde estaba la campana {@code i} si ya la encontraron (para el plano), o null. */
+    static Vec3 campanaEncontrada(int i) {
+        return CAMPANA_HALLADA[i] && ESCONDIDA[i] != null ? ESCONDIDA[i].pos() : null;
+    }
+
     private static Vec3 campana(int i) {
         return ESCONDIDA[i].pos();
     }
@@ -651,6 +661,7 @@ public final class Pesadilla {
         }
         Acertijos.elegir(r);
         fallos = 0;
+        Plano.reiniciar();
         for (int i = 0; i < 4; i++) {
             if (CAMPANA_HALLADA[i]) continue;
             Vec3 p = campana(i);
@@ -745,6 +756,7 @@ public final class Pesadilla {
         Acertijos.quitar();
         Jaulas.quitar();
         Linterna.quitarTodo(server);
+        Plano.quitarTodo(server);
         Muneco.quitar();
         DECORADO.forEach(Piezas::quitar);
         DECORADO.clear();
@@ -776,6 +788,7 @@ public final class Pesadilla {
     private static void encontrar(ServerPlayer j, int i) {
         if (CAMPANA_HALLADA[i]) return;
         CAMPANA_HALLADA[i] = true;
+        Plano.cambio();
         Jaulas.liberar(ESCONDIDA[i].pos());
         Piezas.quitar(CAMPANA_VISTA[i]);
         Piezas.quitar(CAMPANA_INT[i]);
@@ -924,6 +937,7 @@ public final class Pesadilla {
         SustosCasa.tick(l, t);
         Jaulas.tick(l, t);
         Linterna.tick(l, t);
+        Plano.tick(l, t);
         Muneco.tick(l, t);
         SustosCasa.ambienteZonas(l, t);
         // Mientras se buscan las campanas, la cajita de la chimenea suena sola de vez en cuando, llamando.
@@ -1656,6 +1670,7 @@ public final class Pesadilla {
                     for (int i = 0; i < 4; i++) {
                         if (CAMPANA_HALLADA[i]) continue;
                         CAMPANA_HALLADA[i] = true;
+                        Plano.cambio();
                         if (CAMPANA_VISTA[i] != null) Piezas.quitar(CAMPANA_VISTA[i]);
                         if (CAMPANA_INT[i] != null) Piezas.quitar(CAMPANA_INT[i]);
                         CAMPANA_VISTA[i] = null;

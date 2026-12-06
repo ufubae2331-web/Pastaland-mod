@@ -54,6 +54,9 @@ final class Ladrones {
     private static final Map<UUID, Robo> LLEVAN = new HashMap<>();
     /** Logro «ladrón de ladrones»: quién mató a un diablillo que llevaba algo. */
     static final Map<UUID, Integer> RECUPERADOS = new HashMap<>();
+    /** Como mucho se le roba esto a cada uno por partida: que moleste, no que desespere. */
+    static final int TOPE = 3;
+    private static final Map<UUID, Integer> ROBADOS_A = new HashMap<>();
 
     static void tick(ServerLevel l, int t) {
         if (t % 4 == 0) buscarVictimas(l);
@@ -66,6 +69,7 @@ final class Ladrones {
             if (LLEVAN.containsKey(c.getUUID())) continue;
             for (ServerPlayer j : l.players()) {
                 if (j.isSpectator() || j.isCreative() || Pesadilla.congelado(j) || j.distanceToSqr(c) > 2.6 * 2.6) continue;
+                if (ROBADOS_A.getOrDefault(j.getUUID(), 0) >= TOPE) continue;
                 if (robar(l, c, j)) break;
             }
         }
@@ -77,7 +81,7 @@ final class Ladrones {
         for (int i = 0; i < 36; i++) {
             if (i == inv.getSelectedSlot()) continue;
             ItemStack s = inv.getItem(i);
-            if (!s.isEmpty() && !Linterna.es(s)) huecos.add(i);
+            if (!s.isEmpty() && !Linterna.es(s) && !Plano.es(s) && !Logros.esInsignia(s)) huecos.add(i);
         }
         if (huecos.isEmpty()) return false;
         int slot = huecos.get(l.getRandom().nextInt(huecos.size()));
@@ -100,11 +104,15 @@ final class Ladrones {
         Piezas.registrar(vista);
         Piezas.anadir(l, vista);
         vista.startRiding(c, true, false);
+        int n = ROBADOS_A.merge(j.getUUID(), 1, Integer::sum);
+        net.pastaland.eventos.PastaLandEventos.LOGGER.info("[Pesadilla] Un diablillo le robó {}× {} a {} ({}/{})", cosa.getCount(),
+                cosa.getHoverName().getString(), j.getGameProfile().name(), n, TOPE);
         LLEVAN.put(c.getUUID(), new Robo(j.getUUID(), j.getGameProfile().name(), cosa, json, c, vista));
         Sonidos.en(l, c.position(), Sonidos.RISA, 1.6F, 1.6F);
         l.playSound(null, c.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.HOSTILE, 1F, 0.6F);
         j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal("😈 ¡Un diablillo te robó " + cosa.getCount() + "× ")
-                .append(cosa.getHoverName()).append("! Pegale antes de que llegue al saco del Krampus.").withStyle(ChatFormatting.RED)));
+                .append(cosa.getHoverName()).append("! Pegale antes de que llegue al saco del Krampus.").withStyle(ChatFormatting.RED))
+                .append(Component.literal(n >= TOPE ? " (ya no te pueden robar más esta noche)" : " (" + n + "/" + TOPE + ")").withStyle(ChatFormatting.DARK_GRAY)));
         j.displayClientMessage(Component.literal("¡Te robaron " + cosa.getHoverName().getString() + "!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
         return true;
     }
@@ -121,6 +129,10 @@ final class Ladrones {
                     Logros.dar(l.getServer(), quien, Logros.LADRON);
                     Pesadilla.enGuaridaPublico(Component.literal("✨ " + quien.getGameProfile().name() + " atrapó al diablillo y "
                             + r.nombreDueno() + " recuperó " + r.cosa().getHoverName().getString()).withStyle(ChatFormatting.GREEN));
+                } else {
+                    ServerPlayer dueno = l.getServer().getPlayerList().getPlayer(r.dueno());
+                    if (dueno != null) dueno.sendSystemMessage(GestorEvento.prefijo().append(Component.literal("🎁 El diablillo soltó tu "
+                            + r.cosa().getCount() + "× " + r.cosa().getHoverName().getString() + ": ya está en tu inventario.").withStyle(ChatFormatting.GREEN)));
                 }
             }
             return true;
@@ -158,6 +170,7 @@ final class Ladrones {
         if (l.isEmpty()) DatosEvento.get().pesadillaRobados.remove(dueno);
         DatosEvento.marcar();
         Lugares.entregar(srv, dueno, cosa);
+        net.pastaland.eventos.PastaLandEventos.LOGGER.info("[Pesadilla] Devuelto {}× {} (diablillo caído)", cosa.getCount(), cosa.getHoverName().getString());
         return true;
     }
 
@@ -169,16 +182,19 @@ final class Ladrones {
         if (robados.isEmpty()) return;
         for (Map.Entry<String, List<String>> e : new HashMap<>(robados).entrySet()) {
             int n = 0;
+            List<String> nombres = new ArrayList<>();
             for (String json : e.getValue()) {
                 ItemStack s = Estadisticas.deJson(srv, json).orElse(ItemStack.EMPTY);
                 if (s.isEmpty()) continue;
+                nombres.add(s.getCount() + "× " + s.getHoverName().getString());
                 Lugares.entregar(srv, e.getKey(), s);
                 n++;
             }
+            if (n > 0) net.pastaland.eventos.PastaLandEventos.LOGGER.info("[Pesadilla] Del saco vuelven: {}", String.join(", ", nombres));
             ServerPlayer j = srv.getPlayerList().getPlayer(UUID.fromString(e.getKey()));
             if (j != null && n > 0) {
                 j.sendSystemMessage(GestorEvento.prefijo().append(Component.literal((vencido ? "🎁 Del saco del Krampus salen tus cosas: " : "🎁 Los diablillos sueltan lo que te robaron: ")
-                        + n + " objeto" + (n == 1 ? "" : "s") + " de vuelta en tu inventario.").withStyle(ChatFormatting.GREEN)));
+                        + String.join(", ", nombres) + ". Ya están en tu inventario.").withStyle(ChatFormatting.GREEN)));
                 j.level().playSound(null, BlockPos.containing(j.position()), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 1F, 1.2F);
             }
         }
@@ -194,6 +210,7 @@ final class Ladrones {
         for (Robo r : LLEVAN.values()) Piezas.quitar(r.vista());
         LLEVAN.clear();
         RECUPERADOS.clear();
+        ROBADOS_A.clear();
     }
 
     static boolean esLadron(Entity e) {
