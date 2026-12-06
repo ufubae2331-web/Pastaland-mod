@@ -49,6 +49,14 @@ java {
 
 loom {
     accessWidenerPath = file("src/main/resources/pastaland_eventos.accesswidener")
+    // El código de dibujo (modelo del Krampus, efectos de pantalla...) va en src/client y nunca se carga en el servidor.
+    splitEnvironmentSourceSets()
+    mods {
+        pastaland_eventos {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
 }
 
 jar {

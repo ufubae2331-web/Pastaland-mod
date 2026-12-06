@@ -125,6 +125,9 @@ public final class PastaLandEventos implements ModInitializer {
             if (net.pastaland.eventos.krampus.Pesadilla.alInteractuar(j, entidad)) return InteractionResult.SUCCESS;
             return Regalos.alInteractuar(j, entidad) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         });
+        net.pastaland.eventos.red.Red.registrar();
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> net.pastaland.eventos.red.Red.alConectar(handler, server));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> net.pastaland.eventos.red.Red.alDesconectar(handler.player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 GestorEvento.alConectarJugador(handler.player));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

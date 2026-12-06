@@ -56,6 +56,12 @@ public final class ConfigEvento {
      * Sirve para probar el calendario, el reparto del árbol o el Año Nuevo antes de tiempo.
      */
     public String fechaPrueba = "";
+    /** Hay que tener el mod PastaLand Eventos en el juego para entrar (el cliente dibuja el Krampus, los efectos...). */
+    public boolean exigirModCliente = true;
+    /** Nombres que pueden entrar sin el mod (bots de prueba). Un * al final vale como prefijo: "Bot*". */
+    public java.util.List<String> sinModPermitidos = new java.util.ArrayList<>();
+    /** Dónde bajar el mod (se muestra a quien intenta entrar sin él). */
+    public String enlaceModCliente = "";
 
     /** Mantiene el cielo nevando durante todo el evento. */
     public boolean nevadaContinua = true;
@@ -238,6 +244,8 @@ public final class ConfigEvento {
         }
         if (zonaHoraria == null) zonaHoraria = "";
         if (fechaPrueba == null) fechaPrueba = "";
+        if (sinModPermitidos == null) sinModPermitidos = new java.util.ArrayList<>();
+        if (enlaceModCliente == null) enlaceModCliente = "";
         cargadaEn = System.currentTimeMillis();
         if (!zonaHoraria.isBlank()) {
             try {

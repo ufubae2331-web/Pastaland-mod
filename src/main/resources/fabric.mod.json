@@ -3,15 +3,28 @@
   "id": "pastaland_eventos",
   "version": "${version}",
   "name": "PastaLand Eventos",
-  "description": "Evento de Navidad y Año Nuevo para el servidor PastaLand: nieve en todo el mapa, nevadas, fuegos artificiales de Año Nuevo y control por comando para OPs. Mod solo de servidor: los jugadores no necesitan instalar nada.",
-  "authors": ["PastaLand"],
+  "description": "Eventos de Navidad y Año Nuevo del servidor PastaLand. Se instala en el servidor y en cada jugador (el cliente dibuja el Krampus, los efectos y la interfaz).",
+  "authors": [
+    "PastaLand"
+  ],
   "license": "MIT",
   "icon": "assets/pastaland_eventos/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["net.pastaland.eventos.PastaLandEventos"]
+    "main": [
+      "net.pastaland.eventos.PastaLandEventos"
+    ],
+    "client": [
+      "net.pastaland.eventos.cliente.PastaLandCliente"
+    ]
   },
-  "mixins": ["pastaland_eventos.mixins.json"],
+  "mixins": [
+    "pastaland_eventos.mixins.json",
+    {
+      "config": "pastaland_eventos.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "accessWidener": "pastaland_eventos.accesswidener",
   "depends": {
     "fabricloader": ">=0.17.0",
