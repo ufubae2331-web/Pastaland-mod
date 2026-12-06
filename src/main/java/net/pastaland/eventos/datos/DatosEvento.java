@@ -31,6 +31,9 @@ public final class DatosEvento {
     private static DatosEvento actual = new DatosEvento();
     private static Path ruta;
     private static boolean sucio = false;
+    /** El archivo existía pero no se pudo leer: no se pisa nunca; lo nuevo va a un archivo aparte. */
+    private static boolean bloqueado = false;
+    private static MinecraftServer servidor;
 
     /** Último nombre conocido de cada jugador (para rankings con gente desconectada). */
     public Map<String, String> nombres = new HashMap<>();
@@ -192,17 +195,29 @@ public final class DatosEvento {
     }
 
     public static void cargar(MinecraftServer server) {
+        servidor = server;
         ruta = server.getWorldPath(LevelResource.ROOT).resolve("pastaland-eventos-datos.json");
         actual = new DatosEvento();
+        bloqueado = false;
         if (Files.exists(ruta)) {
+            // Antes de nada, una copia tal como está (si algo sale mal con una versión nueva, se vuelve a esta).
+            Respaldos.copiar(ruta, "arranque");
             try (Reader reader = Files.newBufferedReader(ruta, StandardCharsets.UTF_8)) {
                 DatosEvento leidos = GSON.fromJson(reader, DatosEvento.class);
                 if (leidos != null) actual = leidos;
+                else bloqueado = Files.size(ruta) > 0;
             } catch (IOException | JsonParseException e) {
+                bloqueado = true;
                 PastaLandEventos.LOGGER.error("No se pudieron leer los datos del evento ({})", ruta, e);
+            }
+            if (bloqueado) {
+                Respaldos.apartarRoto(ruta);
+                PastaLandEventos.LOGGER.error("[Respaldos] ¡OJO! {} no se pudo leer. NO se va a sobrescribir: lo nuevo se guarda en {}. "
+                        + "Revisalo (o recuperá una copia de pastaland-respaldos/) y reiniciá.", ruta.getFileName(), archivoSeguro().getFileName());
             }
         }
         actual.completar();
+        if (!bloqueado) Respaldos.registro(server);
     }
 
     private void completar() {
@@ -259,14 +274,26 @@ public final class DatosEvento {
         if (sucio) guardar();
     }
 
+    /** Si el archivo de siempre está dañado, se guarda aquí para no pisarlo. */
+    private static Path archivoSeguro() {
+        return ruta.resolveSibling("pastaland-eventos-datos.nuevo.json");
+    }
+
+    /** True si al arrancar no se pudieron leer los datos (para avisar a los OP). */
+    public static boolean bloqueado() {
+        return bloqueado;
+    }
+
     public static void guardar() {
         if (ruta == null) return;
+        Path destino = bloqueado ? archivoSeguro() : ruta;
+        if (!bloqueado && servidor != null) Respaldos.diario(servidor, ruta);
         try {
-            Path temporal = ruta.resolveSibling(ruta.getFileName() + ".tmp");
+            Path temporal = destino.resolveSibling(destino.getFileName() + ".tmp");
             try (Writer writer = Files.newBufferedWriter(temporal, StandardCharsets.UTF_8)) {
                 GSON.toJson(actual, writer);
             }
-            Files.move(temporal, ruta, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            Files.move(temporal, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             sucio = false;
         } catch (IOException e) {
             PastaLandEventos.LOGGER.error("No se pudieron guardar los datos del evento", e);

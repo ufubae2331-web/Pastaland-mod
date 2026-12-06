@@ -208,6 +208,10 @@ public final class GestorEvento {
     }
 
     public static void alConectarJugador(ServerPlayer jugador) {
+        if (net.pastaland.eventos.datos.DatosEvento.bloqueado() && jugador.level().getServer().getPlayerList().isOp(jugador.nameAndId())) {
+            jugador.sendSystemMessage(prefijo().append(Component.literal("⚠ Los datos de eventos no se pudieron leer al arrancar. "
+                    + "No se tocó el archivo original; revisá pastaland-respaldos/ en la carpeta del mundo.").withStyle(ChatFormatting.RED)));
+        }
         Calendario.alConectar(jugador);
         Duelo.alConectar(jugador);
         Arbol.entregarPendientes(jugador);

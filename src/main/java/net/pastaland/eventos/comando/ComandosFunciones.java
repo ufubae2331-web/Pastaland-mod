@@ -178,6 +178,15 @@ public final class ComandosFunciones {
         // ---- Actividades nuevas (OP) ----
         d.register(Commands.literal("pastaland")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("respaldo").executes(ctx -> {
+                    var srv = ctx.getSource().getServer();
+                    net.pastaland.eventos.datos.DatosEvento.guardar();
+                    var copia = net.pastaland.eventos.datos.Respaldos.copiar(
+                            srv.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("pastaland-eventos-datos.json"), "manual");
+                    var reg = net.pastaland.eventos.datos.Respaldos.registro(srv);
+                    return ok(ctx, (copia != null ? "Copia guardada en pastaland-respaldos/" + copia.getFileName() : "No había datos que copiar")
+                            + (reg != null ? " · registro legible en " + reg.getFileName() : " · no se pudo escribir el registro"));
+                }))
                 .then(Commands.literal("extras").executes(ctx -> {
                     PanelExtras.abrir(ctx.getSource().getPlayerOrException());
                     return 1;
