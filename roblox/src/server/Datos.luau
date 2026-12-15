@@ -37,6 +37,8 @@ export type Perfil = {
 	diario: { ultimoDia: number, racha: number },
 	ultimaConexion: number,
 	compras: { [string]: boolean },
+	misiones: { dia: number, lista: { { id: string, meta: number, progreso: number, reclamada: boolean, salsa: string? } } },
+	ajustes: { musica: number, efectos: number, graficosBajos: boolean, temblor: boolean },
 }
 
 export type Sesion = {
@@ -110,6 +112,8 @@ local function plantilla(): Perfil
 		diario = { ultimoDia = 0, racha = 0 },
 		ultimaConexion = 0,
 		compras = {},
+		misiones = { dia = 0, lista = {} },
+		ajustes = { musica = 0.6, efectos = 0.8, graficosBajos = false, temblor = true },
 	}
 end
 Datos.plantilla = plantilla
@@ -241,8 +245,10 @@ function Datos.cargar(jugador: Player)
 	perfiles[jugador] = perfil
 	sesiones[jugador] = { inicio = os.time(), regalos = {}, pases = {} }
 	crearLeaderstats(jugador)
-	Datos.enviar(jugador)
 	cargado:Fire(jugador, perfil, desconectado)
+	Datos.enviar(jugador)
+	-- La pantalla de carga del cliente espera a esto.
+	jugador:SetAttribute("DatosListos", true)
 end
 
 function Datos.guardar(jugador: Player, soltar: boolean?)

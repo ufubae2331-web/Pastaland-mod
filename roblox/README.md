@@ -15,6 +15,7 @@ roblox/
 ├── selene.toml            # Linter
 ├── stylua.toml            # Formateador
 └── src/
+    ├── first/   → ReplicatedFirst.Carga (pantalla de carga)
     ├── server/  → ServerScriptService.Server
     │   ├── main.server.luau   arranque
     │   ├── Datos.luau         guardado (DataStore)
@@ -23,6 +24,7 @@ roblox/
     │   ├── Partida.luau       viaje → montaje → servicio → resumen
     │   ├── Clientes.luau      clientes con pedidos (y VIP)
     │   ├── Recompensas.luau   diario, regalos por tiempo, ganancias sin conexión
+    │   ├── Misiones.luau      misiones diarias y ajustes guardados
     │   ├── Insignias.luau     logros
     │   ├── Personaje.luau     gorros y mascotas equipadas
     │   ├── Clasificacion.luau ranking global del lobby
@@ -36,11 +38,13 @@ roblox/
     │   ├── Guia.luau          tutorial con flechas
     │   ├── Sonidos.luau       efectos y música (pon aquí los IDs de música)
     │   ├── Ambiente.luau      hora del día por fase
+    │   ├── Ajustes.luau       volumen, gráficos bajos, temblor
+    │   ├── Invitar.luau       invitar amigos
     │   ├── MascotasVisual.luau
-    │   └── UI/                Kit, Lobby, HUD, Tienda, Recompensas, Efectos
+    │   └── UI/                Kit, Lobby, HUD, Tienda, Recompensas, PanelAjustes, Efectos
     └── shared/  → ReplicatedStorage.Shared
         Config, Tema, Recetas, Mejoras, Pueblos, Dificultades, Formato, Remotos,
-        Cosmeticos, Mascotas, Logros, Recompensas
+        Cosmeticos, Mascotas, Logros, Recompensas, Misiones
 ```
 
 **Para equilibrar el juego** basta con tocar `src/shared/Config.luau`, `Mejoras.luau`,

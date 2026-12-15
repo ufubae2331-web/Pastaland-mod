@@ -2,7 +2,7 @@
 -- Ajustes generales del juego. Cambiar aquí es la forma más rápida de equilibrar.
 local Config = {
 	NOMBRE_JUEGO = "¡Pasta Sobre Ruedas!",
-	VERSION = "0.3.0",
+	VERSION = "0.4.0",
 
 	MAX_JUGADORES_SALA = 4,
 

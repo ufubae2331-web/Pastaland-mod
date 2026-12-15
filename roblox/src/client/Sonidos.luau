@@ -25,6 +25,21 @@ local MUSICA: { [string]: string } = {
 
 local Sonidos = {}
 
+-- Grupos para controlar el volumen desde los ajustes
+local grupoEfectos = Instance.new("SoundGroup")
+grupoEfectos.Name = "Efectos"
+grupoEfectos.Volume = 0.8
+grupoEfectos.Parent = SoundService
+local grupoMusica = Instance.new("SoundGroup")
+grupoMusica.Name = "Musica"
+grupoMusica.Volume = 0.6
+grupoMusica.Parent = SoundService
+
+function Sonidos.volumen(musica: number, efectos: number)
+	grupoMusica.Volume = musica
+	grupoEfectos.Volume = efectos
+end
+
 local plantillas: { [string]: Sound } = {}
 for nombre, datos in EFECTOS do
 	local s = Instance.new("Sound")
@@ -32,6 +47,7 @@ for nombre, datos in EFECTOS do
 	s.SoundId = datos.id
 	s.Volume = datos.volumen
 	s.PlaybackSpeed = datos.tono
+	s.SoundGroup = grupoEfectos
 	s.Parent = SoundService
 	plantillas[nombre] = s
 end
@@ -51,6 +67,7 @@ local musica = Instance.new("Sound")
 musica.Name = "Musica"
 musica.Looped = true
 musica.Volume = 0
+musica.SoundGroup = grupoMusica
 musica.Parent = SoundService
 local pistaActual = ""
 
@@ -69,7 +86,7 @@ function Sonidos.musica(pista: string)
 		if id ~= "" then
 			musica.SoundId = id
 			musica:Play()
-			TweenService:Create(musica, TweenInfo.new(1), { Volume = 0.35 }):Play()
+			TweenService:Create(musica, TweenInfo.new(1), { Volume = 0.5 }):Play()
 		end
 	end)
 end

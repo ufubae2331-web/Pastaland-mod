@@ -2,6 +2,7 @@
 local Cliente = script.Parent
 local UI = Cliente:WaitForChild("UI")
 
+require(Cliente:WaitForChild("Ajustes")).iniciar()
 require(UI.Efectos).iniciar()
 require(UI.Tienda).iniciar()
 require(UI.Recompensas).iniciar()

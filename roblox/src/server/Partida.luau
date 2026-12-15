@@ -19,6 +19,7 @@ local Datos = require(script.Parent.Datos)
 local Economia = require(script.Parent.Economia)
 local Monetizacion = require(script.Parent.Monetizacion)
 local Insignias = require(script.Parent.Insignias)
+local Misiones = require(script.Parent.Misiones)
 local Clientes = require(script.Parent.Clientes)
 local Piezas = require(script.Parent.Mundo.Piezas)
 local Autocaravana = require(script.Parent.Mundo.Autocaravana)
@@ -127,9 +128,39 @@ function Partida.nueva(jugadores: { Player }, dificultadId: string)
 		partidaDe[j] = self
 		self.ganado[j] = 0
 	end
+	self.amigos = {} :: { [Player]: number }
 	self:crearAvisos()
 	self:iniciarViaje(Pueblos.inicial)
+	task.spawn(self.calcularAmigos, self)
 	return self
+end
+
+-- Bono de amigos: +10 % por cada amigo de Roblox en el grupo (máximo +30 %).
+function Partida:calcularAmigos()
+	local alguno = false
+	for _, j in table.clone(self.jugadores) do
+		local n = 0
+		for _, otro in self.jugadores do
+			if otro ~= j then
+				local ok, son = pcall(function()
+					return j:IsFriendsWith(otro.UserId)
+				end)
+				if ok and son then
+					n += 1
+				end
+			end
+		end
+		self.amigos[j] = n
+		alguno = alguno or n > 0
+	end
+	if alguno and partidas[self.slot] == self then
+		self:aviso("🤝 ¡Bono de amigos! Jugar con tus amigos da más monedas", Tema.Colores.Verde)
+		self.sucio = true
+	end
+end
+
+function Partida:bonoAmigos(j: Player): number
+	return 1 + 0.1 * math.min(self.amigos[j] or 0, 3)
 end
 
 -- ===== Utilidades =====
@@ -612,12 +643,16 @@ function Partida:cogerMoneda(m: Tramo.ObjetoCamino)
 		local perfil = Datos.obtener(j)
 		if perfil then
 			local valor = math.floor(
-				Economia.monedaCamino(perfil, self.puebloId) * self.dificultad.recompensa * Monetizacion.multiplicador(j)
+				Economia.monedaCamino(perfil, self.puebloId)
+					* self.dificultad.recompensa
+					* Monetizacion.multiplicador(j)
+					* self:bonoAmigos(j)
 			)
 			Datos.sumarMonedas(j, valor)
 			self.ganado[j] = (self.ganado[j] or 0) + valor
 			self:flotante(posicion + Vector3.new(0, 4, 0), "+🪙 " .. Formato.numero(valor), Tema.Colores.Amarillo, j)
 		end
+		Misiones.sumar(j, "monedaCamino", 1)
 	end
 	self.sucio = true
 end
@@ -633,6 +668,7 @@ function Partida:amasar(j: Player)
 	self.ultimoAmasar[j] = t
 	local perfil = Datos.obtener(j)
 	self.masa += Mejoras.valor("rodillo", Economia.nivel(perfil, "rodillo"))
+	Misiones.sumar(j, "amasar", 1)
 	self.sucio = true
 end
 
@@ -955,6 +991,7 @@ function Partida:pagar(cliente: Clientes.Cliente, factor: number, quien: Player?
 		if perfil then
 			local valor = Economia.valorPlato(perfil, cliente.pasta, cliente.salsa, self.puebloId, self.dificultad.recompensa, fraccion, extra)
 				* Monetizacion.multiplicador(j)
+				* self:bonoAmigos(j)
 			Datos.sumarMonedas(j, valor)
 			self.ganado[j] = (self.ganado[j] or 0) + valor
 			if j == quien then
@@ -1009,6 +1046,12 @@ function Partida:servir(j: Player)
 		local perfil = Datos.obtener(jj)
 		if perfil then
 			perfil.mejorCombo = math.max(perfil.mejorCombo, self.combo)
+		end
+		Misiones.sumar(jj, "servir", 1)
+		Misiones.sumar(jj, "salsa", 1, elegido.salsa)
+		Misiones.sumar(jj, "combo", self.combo)
+		if elegido.vip then
+			Misiones.sumar(jj, "vip", 1)
 		end
 		Insignias.revisar(jj)
 	end
@@ -1168,6 +1211,10 @@ function Partida:terminarServicio()
 		if perfil then
 			perfil.diasCompletados += 1
 		end
+		Misiones.sumar(j, "dia", 1)
+		if #self.jugadores > 1 then
+			Misiones.sumar(j, "amigos", 1)
+		end
 		Insignias.revisar(j)
 	end
 	local total = self.servidos + self.enfadados
@@ -1259,6 +1306,7 @@ function Partida:estadoPara(j: Player)
 		pedidos = pedidos,
 		horaPunta = self:enHoraPunta(ahora()),
 		turbo = self.turbo > 0,
+		bonoAmigos = self:bonoAmigos(j),
 		olla = olla,
 	}
 end
@@ -1301,6 +1349,7 @@ function Partida:quitar(j: Player, alLobby: boolean)
 	self.mano[j] = nil
 	self.entradas[j] = nil
 	self.ganado[j] = nil
+	self.amigos[j] = nil
 	if alLobby and j.Parent then
 		levantar(j)
 		permitirSalto(j, true)

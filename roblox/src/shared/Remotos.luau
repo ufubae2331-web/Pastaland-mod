@@ -10,6 +10,7 @@ local EVENTOS = {
 	"Efecto", -- servidor → cliente: textos flotantes, avisos, confeti
 	"Conducir", -- cliente → servidor: volante y acelerador
 	"Amasar", -- cliente → servidor: un toque de amasar
+	"Ajustes", -- cliente → servidor: guardar volumen, gráficos...
 }
 local FUNCIONES = {
 	"AccionLobby",

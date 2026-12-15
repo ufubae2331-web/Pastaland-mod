@@ -91,6 +91,16 @@ LOBBY ─► VIAJE ─► MONTAJE ─► SERVICIO ─► RESUMEN ─┐
 - **Guardado seguro**: bloqueo de sesión para no perder progreso si se entra en dos servidores.
 - **Tienda VIP** 💎 preparada (pases y productos): aparece al poner los IDs en `Config.luau`.
 
+## Versión 0.4
+
+- **Pantalla de carga** animada (ReplicatedFirst) que espera al mundo y a tus datos, con consejos.
+- **Ajustes** ⚙️ guardados en el perfil: volumen de música y efectos, gráficos bajos (sin brillo,
+  atmósfera ni sombras; menos confeti) y temblor al chocar.
+- **Invitar amigos** 💌 con la ventana de invitación de Roblox (lobby, sala y partida).
+- **Bono de amigos** 🤝: +10 % de monedas por cada amigo de Roblox en el grupo (máx. +30 %).
+- **Misiones diarias** 📋: 3 al día entre 8 tipos (servir, salsa concreta, monedas de carretera,
+  días completados, combo, amasar, VIP, jugar acompañado). Premio según el mejor pueblo.
+
 ## Pendiente / ideas siguientes
 
 - **Probarlo en Studio** con varios jugadores y ajustar lo que se vea raro.

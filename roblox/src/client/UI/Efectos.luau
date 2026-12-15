@@ -9,6 +9,7 @@ local Remotos = require(Shared.Remotos)
 local Mascotas = require(Shared.Mascotas)
 local Kit = require(script.Parent.Kit)
 local Sonidos = require(script.Parent.Parent.Sonidos)
+local Ajustes = require(script.Parent.Parent.Ajustes)
 
 local C = Tema.Colores
 local Efectos = {}
@@ -114,7 +115,7 @@ function Efectos.confeti()
 	local ancho = raiz.AbsoluteSize.X
 	local escala = raiz:FindFirstChildOfClass("UIScale")
 	local s = if escala then escala.Scale else 1
-	for _ = 1, 70 do
+	for _ = 1, if Ajustes.valores.graficosBajos then 20 else 70 do
 		local trozo = Kit.nuevo("Frame", {
 			BackgroundColor3 = Tema.colorAleatorio(),
 			BorderSizePixel = 0,
@@ -135,6 +136,9 @@ function Efectos.confeti()
 end
 
 function Efectos.temblor()
+	if not Ajustes.valores.temblor then
+		return
+	end
 	local camara = workspace.CurrentCamera
 	local fin = os.clock() + 0.35
 	local conexion

@@ -11,6 +11,7 @@ local Formato = require(Shared.Formato)
 local Datos = require(script.Parent.Datos)
 local Economia = require(script.Parent.Economia)
 local Insignias = require(script.Parent.Insignias)
+local Misiones = require(script.Parent.Misiones)
 
 local eventoEfecto = Remotos.evento("Efecto")
 
@@ -86,6 +87,8 @@ function Servicio.iniciar()
 			ok, mensaje = reclamarDiario(jugador)
 		elseif tipo == "regalo" and type(indice) == "number" then
 			ok, mensaje = reclamarRegalo(jugador, math.floor(indice))
+		elseif tipo == "mision" and type(indice) == "number" then
+			ok, mensaje = Misiones.reclamar(jugador, math.floor(indice))
 		else
 			ok, mensaje = false, "No válido"
 		end

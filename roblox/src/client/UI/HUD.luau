@@ -14,6 +14,7 @@ local Estado = require(script.Parent.Parent.Estado)
 local Conduccion = require(script.Parent.Parent.Conduccion)
 local Guia = require(script.Parent.Parent.Guia)
 local Sonidos = require(script.Parent.Parent.Sonidos)
+local Invitar = require(script.Parent.Parent.Invitar)
 
 local C = Tema.Colores
 local HUD = {}
@@ -31,8 +32,8 @@ end
 -- ===== Cartel superior =====
 local cartel = Kit.panel({
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, -60, 0, 12),
-	Size = UDim2.fromOffset(620, 112),
+	Position = UDim2.new(0.5, 80, 0, 76),
+	Size = UDim2.fromOffset(600, 112),
 	Parent = raiz,
 })
 local tituloFase = Kit.texto({
@@ -121,12 +122,19 @@ botonGuia.Activated:Connect(function()
 	textoGuia()
 end)
 
+Kit.boton("💌 Invitar", C.Rosa, function()
+	local ok, mensaje = Invitar.abrir()
+	if not ok and mensaje then
+		Efectos.aviso(mensaje, C.Naranja)
+	end
+end, { Position = UDim2.fromOffset(342, 12), Size = UDim2.fromOffset(150, 54), Parent = raiz })
+
 -- Avisos de eventos
 local cintaEvento = Kit.texto({
 	Text = "",
 	TextColor3 = C.Amarillo,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, -60, 0, 128),
+	Position = UDim2.new(0.5, 80, 0, 196),
 	Size = UDim2.fromOffset(520, 52),
 	GrosorBorde = 5,
 	Visible = false,
@@ -174,7 +182,7 @@ local avisoConductor = Kit.texto({
 	Text = "🚐 ¡Alguien tiene que conducir!\nPulsa «Conducir» o acércate al volante rojo",
 	TextColor3 = C.Amarillo,
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 150),
+	Position = UDim2.new(0.5, 80, 0, 250),
 	Size = UDim2.fromOffset(700, 90),
 	GrosorBorde = 5,
 	Visible = false,
@@ -373,7 +381,7 @@ function HUD.actualizar()
 	local cambioFase = p.fase ~= faseAnterior
 	faseAnterior = p.fase
 
-	textoGanado.Text = "🪙 Hoy: " .. Formato.numero(p.ganado)
+	textoGanado.Text = "🪙 Hoy: " .. Formato.numero(p.ganado) .. (if (p.bonoAmigos or 1) > 1 then " 🤝" else "")
 	textoMasa.Text = "🥖 Masa: " .. Formato.numero(p.masa)
 	textoCombo.Text = "🔥 Combo x" .. p.combo
 	textoClientes.Text = `😍 {p.servidos}   😡 {p.enfadados}`

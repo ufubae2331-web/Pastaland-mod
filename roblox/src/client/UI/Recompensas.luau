@@ -7,10 +7,13 @@ local Tema = require(Shared.Tema)
 local Remotos = require(Shared.Remotos)
 local Recompensas = require(Shared.Recompensas)
 local Formato = require(Shared.Formato)
+local Misiones = require(Shared.Misiones)
+local Recetas = require(Shared.Recetas)
 local Kit = require(script.Parent.Kit)
 local Efectos = require(script.Parent.Efectos)
 local Estado = require(script.Parent.Parent.Estado)
 local Sonidos = require(script.Parent.Parent.Sonidos)
+local PanelAjustes = require(script.Parent.PanelAjustes)
 
 local C = Tema.Colores
 local UIRecompensas = {}
@@ -112,22 +115,142 @@ local function dibujarVentana()
 	})
 end
 
--- ===== Botón de regalos por tiempo =====
-local botonRegalo = Kit.boton("🎁", C.Lima, nil, {
+-- ===== Ventana de misiones diarias =====
+local panelMisiones = Kit.panel({
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.52),
+	Size = UDim2.fromOffset(760, 470),
+	Visible = false,
+	ZIndex = 10,
+	Parent = raiz,
+})
+
+local function premioMision(id: string): number
+	local datos = Estado.datos
+	local mult = 1
+	if datos then
+		for _, p in require(Shared.Pueblos).lista do
+			if datos.pueblos[p.id] then
+				mult = math.max(mult, p.multiplicador)
+			end
+		end
+	end
+	return math.floor(Misiones.porId[id].premio * mult)
+end
+
+local function dibujarMisiones()
+	Kit.limpiar(panelMisiones)
+	local datos = Estado.datos
+	Kit.texto({
+		Text = "📋 Misiones de hoy",
+		TextColor3 = C.Verde,
+		Position = UDim2.fromOffset(20, 14),
+		Size = UDim2.new(1, -100, 0, 54),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panelMisiones,
+	})
+	Kit.boton("✖", C.Rojo, function()
+		panelMisiones.Visible = false
+	end, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 14), Size = UDim2.fromOffset(54, 54), Parent = panelMisiones })
+	if not datos or not datos.misiones then
+		return
+	end
+	for i, m in datos.misiones.lista do
+		local definicion = Misiones.porId[m.id]
+		if not definicion then
+			continue
+		end
+		local salsa = m.salsa and Recetas.salsaPorId[m.salsa]
+		local terminada = m.progreso >= m.meta
+		local tarjeta = Kit.nuevo("Frame", {
+			BackgroundColor3 = C.Blanco,
+			Position = UDim2.fromOffset(20, 80 + (i - 1) * 124),
+			Size = UDim2.new(1, -40, 0, 112),
+			Parent = panelMisiones,
+		})
+		Kit.esquinas(tarjeta, 18)
+		Kit.borde(tarjeta, 4, if m.reclamada then C.Gris elseif terminada then C.Verde else C.Naranja)
+		Kit.texto({
+			Text = Misiones.texto(definicion, m.meta, if salsa then salsa.emoji .. " " .. salsa.nombre else nil),
+			TextColor3 = C.Oscuro,
+			ConBorde = false,
+			Position = UDim2.fromOffset(16, 10),
+			Size = UDim2.new(1, -250, 0, 44),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = tarjeta,
+		})
+		local carril = Kit.nuevo("Frame", {
+			BackgroundColor3 = Color3.fromRGB(225, 220, 235),
+			Position = UDim2.fromOffset(16, 62),
+			Size = UDim2.new(1, -250, 0, 32),
+			Parent = tarjeta,
+		})
+		Kit.esquinas(carril, 16)
+		local relleno = Kit.nuevo("Frame", {
+			BackgroundColor3 = if terminada then C.Verde else C.Naranja,
+			Size = UDim2.fromScale(math.clamp(m.progreso / m.meta, 0, 1), 1),
+			Parent = carril,
+		})
+		Kit.esquinas(relleno, 16)
+		Kit.texto({ Text = `{m.progreso} / {m.meta}`, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = carril })
+		local texto, color, activo
+		if m.reclamada then
+			texto, color, activo = "✅ Hecha", C.Gris, false
+		elseif terminada then
+			texto, color, activo = "🎁 🪙 " .. Formato.numero(premioMision(m.id)), C.Verde, true
+		else
+			texto, color, activo = "🪙 " .. Formato.numero(premioMision(m.id)), C.Gris, false
+		end
+		Kit.boton(texto, color, if activo
+			then function()
+				if reclamar("mision", i) then
+					task.defer(dibujarMisiones)
+				end
+			end
+			else nil, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -16, 0.5, 0),
+			Size = UDim2.fromOffset(210, 70),
+			Parent = tarjeta,
+		})
+	end
+end
+
+-- ===== Fila de botones: ajustes, misiones, diario y regalos =====
+local fila = Kit.nuevo("Frame", {
+	BackgroundTransparency = 1,
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -16, 0, 80),
-	Size = UDim2.fromOffset(250, 56),
+	Size = UDim2.fromOffset(700, 56),
 	Parent = raiz,
+})
+local disposicionFila = Kit.lista(fila, 10, true)
+disposicionFila.HorizontalAlignment = Enum.HorizontalAlignment.Right
+Kit.boton("⚙️", C.Azul, function()
+	PanelAjustes.abrir()
+end, { Size = UDim2.fromOffset(56, 56), LayoutOrder = 1, Parent = fila })
+local botonMisiones = Kit.boton("📋 Misiones", C.Verde, function()
+	panelMisiones.Visible = not panelMisiones.Visible
+	if panelMisiones.Visible then
+		dibujarMisiones()
+		Kit.pop(panelMisiones, 0.6)
+	end
+end, { Size = UDim2.fromOffset(170, 56), LayoutOrder = 2, Parent = fila })
+
+-- ===== Botón de regalos por tiempo =====
+local botonRegalo = Kit.boton("🎁", C.Lima, nil, {
+	Size = UDim2.fromOffset(250, 56),
+	LayoutOrder = 4,
+	Parent = fila,
 })
 local botonDiario = Kit.boton("📅 Diario", C.Naranja, function()
 	dibujarVentana()
 	ventana.Visible = true
 	Kit.pop(ventana, 0.6)
 end, {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -276, 0, 80),
 	Size = UDim2.fromOffset(150, 56),
-	Parent = raiz,
+	LayoutOrder = 3,
+	Parent = fila,
 })
 
 local function siguienteRegalo(): (number?, number)
@@ -155,9 +278,29 @@ end)
 
 function UIRecompensas.iniciar()
 	Estado.Cambio:Connect(function(clave)
+		if clave == "partida" then
+			-- Durante la partida la fila se esconde para dejar sitio al HUD (los paneles siguen accesibles en el lobby).
+			fila.Visible = Estado.partida == nil
+			if not fila.Visible then
+				panelMisiones.Visible = false
+				ventana.Visible = false
+			end
+			return
+		end
 		if clave ~= "datos" then
 			return
 		end
+		if panelMisiones.Visible then
+			dibujarMisiones()
+		end
+		-- Aviso visual si hay alguna misión lista para reclamar
+		local lista = false
+		for _, m in (Estado.datos.misiones and Estado.datos.misiones.lista) or {} do
+			if m.progreso >= m.meta and not m.reclamada then
+				lista = true
+			end
+		end
+		botonMisiones.Text = if lista then "📋 ¡Premio!" else "📋 Misiones"
 		local datos = Estado.datos
 		if datos.ahora then
 			desfase = datos.ahora - os.time()

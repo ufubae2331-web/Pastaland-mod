@@ -10,6 +10,7 @@ local Dificultades = require(Shared.Dificultades)
 local Kit = require(script.Parent.Kit)
 local Efectos = require(script.Parent.Efectos)
 local Estado = require(script.Parent.Parent.Estado)
+local Invitar = require(script.Parent.Parent.Invitar)
 
 local C = Tema.Colores
 local LobbyUI = {}
@@ -29,9 +30,8 @@ end
 -- ===== Título con arcoíris animado =====
 local titulo = Kit.texto({
 	Text = "🍝 " .. string.upper(Config.NOMBRE_JUEGO) .. " 🚐",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, -120, 0, 18),
-	Size = UDim2.fromOffset(760, 86),
+	Position = UDim2.fromOffset(190, 8),
+	Size = UDim2.fromOffset(500, 62),
 	GrosorBorde = 6,
 	Parent = raiz,
 })
@@ -295,9 +295,15 @@ local function dibujarSala(sala)
 			accion("listo")
 		end, { Size = UDim2.fromOffset(300, 76), Parent = botones })
 	end
+	Kit.boton("💌 Invitar", C.Rosa, function()
+		local ok, mensaje = Invitar.abrir()
+		if not ok and mensaje then
+			Efectos.aviso(mensaje, C.Naranja)
+		end
+	end, { Size = UDim2.fromOffset(170, 76), Parent = botones })
 	Kit.boton("🚪 Salir", C.Rojo, function()
 		accion("salir")
-	end, { Size = UDim2.fromOffset(180, 76), Parent = botones })
+	end, { Size = UDim2.fromOffset(140, 76), Parent = botones })
 end
 
 function LobbyUI.marcarDificultad()
