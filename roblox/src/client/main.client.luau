@@ -1,8 +1,8 @@
---!strict
--- Punto de entrada del cliente.
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Punto de entrada del cliente: arranca la interfaz y los controles.
+local UI = script.Parent:WaitForChild("UI")
 
-local Config = require(ReplicatedStorage.Shared.Config)
-
-print(`[Cliente] Hola {Players.LocalPlayer.Name}, bienvenido a {Config.NOMBRE_JUEGO}`)
+require(UI.Efectos).iniciar()
+require(UI.Tienda).iniciar()
+require(UI.Lobby).iniciar()
+require(UI.HUD).iniciar()
+require(script.Parent:WaitForChild("Conduccion")).iniciar()

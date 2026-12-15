@@ -1,6 +1,9 @@
-# Juego de Roblox
+# ¡Pasta Sobre Ruedas! 🍝🚐
 
-Proyecto de Roblox escrito en **Luau** y sincronizado con Roblox Studio mediante **Rojo**.
+Juego incremental cooperativo de Roblox: viaja en una autocaravana-restaurante, monta el puesto
+en cada pueblo, cocina pasta y véndela. Diseño completo en [DISENO.md](DISENO.md).
+
+Proyecto escrito en **Luau** y sincronizado con Roblox Studio mediante **Rojo**.
 Está separado del mod de Minecraft: todo vive dentro de esta carpeta `roblox/`.
 
 ## Estructura
@@ -12,10 +15,25 @@ roblox/
 ├── selene.toml            # Linter
 ├── stylua.toml            # Formateador
 └── src/
-    ├── server/  → ServerScriptService.Server       (lógica del servidor)
-    ├── client/  → StarterPlayerScripts.Client      (lógica del jugador, UI, input)
-    └── shared/  → ReplicatedStorage.Shared         (módulos usados por ambos)
+    ├── server/  → ServerScriptService.Server
+    │   ├── main.server.luau   arranque
+    │   ├── Datos.luau         guardado (DataStore)
+    │   ├── Economia.luau      precios, compras, renacer
+    │   ├── Salas.luau         salas del lobby
+    │   ├── Partida.luau       viaje → montaje → servicio → resumen
+    │   ├── Clientes.luau      clientes con pedidos
+    │   └── Mundo/             lobby, autocaravana, carretera y pueblos (hechos con Parts)
+    ├── client/  → StarterPlayerScripts.Client
+    │   ├── main.client.luau   arranque
+    │   ├── Estado.luau        datos recibidos del servidor
+    │   ├── Conduccion.luau    volante (teclado, mando, móvil)
+    │   └── UI/                Kit, Lobby, HUD, Tienda, Efectos
+    └── shared/  → ReplicatedStorage.Shared
+        Config, Tema, Recetas, Mejoras, Pueblos, Dificultades, Formato, Remotos
 ```
+
+**Para equilibrar el juego** basta con tocar `src/shared/Config.luau`, `Mejoras.luau`,
+`Recetas.luau`, `Pueblos.luau` y `Dificultades.luau`.
 
 Convención de nombres: `*.server.luau` = Script, `*.client.luau` = LocalScript,
 `*.luau` = ModuleScript.
@@ -29,6 +47,10 @@ Convención de nombres: `*.server.luau` = Script, `*.client.luau` = LocalScript,
    código aparecen en Studio al guardar.
 
 Para generar un archivo de lugar sin Studio: `rojo build -o juego.rbxl`.
+
+> **Guardado:** para que el progreso se guarde al probar en Studio, publica el lugar y activa
+> *Game Settings → Security → Enable Studio Access to API Services*. Sin eso se juega con datos
+> nuevos y no se guarda nada.
 
 ## Herramientas
 

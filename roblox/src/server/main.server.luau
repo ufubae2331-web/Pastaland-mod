@@ -1,12 +1,25 @@
---!strict
 -- Punto de entrada del servidor.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+require(Shared.Remotos) -- crea los remotos antes que nada
+local Config = require(Shared.Config)
+local Remotos = require(Shared.Remotos)
 
-print(`[Servidor] {Config.NOMBRE_JUEGO} v{Config.VERSION} iniciado`)
+local Datos = require(script.Parent.Datos)
+local Economia = require(script.Parent.Economia)
+local Partida = require(script.Parent.Partida)
+local Salas = require(script.Parent.Salas)
+local Lobby = require(script.Parent.Mundo.Lobby)
 
-Players.PlayerAdded:Connect(function(jugador: Player)
-	print(`[Servidor] Entró {jugador.Name}`)
-end)
+Lobby.iluminar()
+Lobby.construir()
+Datos.iniciar()
+Partida.iniciar()
+Salas.iniciar()
+
+Remotos.funcion("Comprar").OnServerInvoke = function(jugador, tipo, id)
+	return Economia.comprar(jugador, tipo, id)
+end
+
+print(`[Servidor] {Config.NOMBRE_JUEGO} v{Config.VERSION} listo`)
