@@ -249,9 +249,28 @@ function Tienda.dibujar()
 				end)
 			end
 		end
+		for _, e in Recetas.extras do
+			orden += 1
+			local t = tarjeta(orden, e.emoji, e.nombre, "Extra (encima de la salsa)", `Si lo piden, paga ×{e.multiplicador}`, C.Morado)
+			if datos.recetas[e.id] then
+				botonCompra(t, "✅ ¡Lo tienes!", false)
+			else
+				botonCompra(t, "🪙 " .. Formato.numero(e.coste), monedas >= e.coste, function()
+					comprar("receta", e.id)
+				end)
+			end
+		end
 	elseif pestana == "pueblos" then
+		local sellos = 0
+		for _, p in Pueblos.lista do
+			if datos.sellos and datos.sellos[p.id] then
+				sellos += 1
+			end
+		end
+		tarjeta(0, "🗺️", "La Gran Gira", `Sellos: {sellos}/{#Pueblos.lista}`, "Consigue ⭐⭐⭐ en cada pueblo para su sello 🏅", C.Morado)
 		for i, p in Pueblos.lista do
-			local t = tarjeta(i, p.emoji, p.nombre, "Nuevo destino", `Todo vale ×{p.multiplicador}`, C.Azul)
+			local sello = if datos.sellos and datos.sellos[p.id] then " 🏅" else ""
+			local t = tarjeta(i, p.emoji, p.nombre .. sello, "Nuevo destino", `Todo vale ×{p.multiplicador}`, C.Azul)
 			if p.coste == 0 or datos.pueblos[p.id] then
 				botonCompra(t, "✅ Desbloqueado", false)
 			else

@@ -14,6 +14,7 @@ local Mejoras = require(Shared.Mejoras)
 local Pueblos = require(Shared.Pueblos)
 local Dificultades = require(Shared.Dificultades)
 local Formato = require(Shared.Formato)
+local Temporadas = require(Shared.Temporadas)
 
 local Datos = require(script.Parent.Datos)
 local Economia = require(script.Parent.Economia)
@@ -21,6 +22,7 @@ local Monetizacion = require(script.Parent.Monetizacion)
 local Insignias = require(script.Parent.Insignias)
 local Misiones = require(script.Parent.Misiones)
 local Clientes = require(script.Parent.Clientes)
+local Analitica = require(script.Parent.Analitica)
 local Piezas = require(script.Parent.Mundo.Piezas)
 local Autocaravana = require(script.Parent.Mundo.Autocaravana)
 local Tramo = require(script.Parent.Mundo.Tramo)
@@ -41,7 +43,7 @@ local TAREAS = {
 }
 local CARRILES = { -13, 0, 13 }
 
-type Plato = { pasta: string, estado: string, salsa: string? }
+type Plato = { pasta: string, estado: string, salsa: string?, extra: string? }
 type EnOlla = { pasta: string, inicio: number }
 
 local Partida = {}
@@ -81,6 +83,27 @@ local function levantar(j: Player)
 	end
 end
 
+-- ===== Protección contra trampas =====
+-- El servidor comprueba que quien usa algo está de verdad cerca (no se fía del cliente).
+local function posicionDe(objeto: Instance): (Vector3?, number)
+	if objeto:IsA("BasePart") then
+		return objeto.Position, objeto.Size.Magnitude / 2
+	elseif objeto:IsA("Attachment") then
+		return objeto.WorldPosition, 0
+	end
+	return nil, 0
+end
+
+local function cerca(j: Player, objeto: Instance, maximo: number): boolean
+	local personaje = j.Character
+	local raiz = if personaje then personaje:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	local posicion, radio = posicionDe(objeto)
+	if not raiz or not posicion then
+		return false
+	end
+	return (raiz.Position - posicion).Magnitude <= maximo + radio
+end
+
 function Partida.de(j: Player): any
 	return partidaDe[j]
 end
@@ -116,6 +139,11 @@ function Partida.nueva(jugadores: { Player }, dificultadId: string)
 	self.puestos = {} :: { [number]: boolean }
 	self.entradas = {} :: { [Player]: { s: number, t: number } }
 	self.ultimoAmasar = {} :: { [Player]: number }
+	self.ultimaAccion = {} :: { [Player]: number }
+	self.soportesTarea = {} :: { [string]: Instance }
+	self.proxCritico = math.huge
+	self.criticoContento = false
+	self.sellosNuevos = {} :: { [Player]: boolean }
 	self.tareas = {} :: { [string]: boolean }
 	self.recetas = {} :: { [string]: boolean }
 	self.combo, self.mejorCombo, self.servidos, self.enfadados = 0, 0, 0, 0
@@ -127,6 +155,8 @@ function Partida.nueva(jugadores: { Player }, dificultadId: string)
 	for _, j in self.jugadores do
 		partidaDe[j] = self
 		self.ganado[j] = 0
+		Analitica.paso(j, "partida")
+		Analitica.evento(j, "Dificultad_" .. self.dificultad.id)
 	end
 	self.amigos = {} :: { [Player]: number }
 	self:crearAvisos()
@@ -164,6 +194,12 @@ function Partida:bonoAmigos(j: Player): number
 end
 
 -- ===== Utilidades =====
+
+-- Bono de los eventos de temporada (Navidad, Halloween...).
+function Partida:bonoTemporada(): number
+	local temporada = Temporadas.activa(os.time())
+	return if temporada then temporada.bono else 1
+end
 
 function Partida:mundo(local_: CFrame): CFrame
 	return self.auto.modelo:GetPivot() * local_
@@ -291,6 +327,9 @@ function Partida:calcularRecetas()
 	for id, bote in self.auto.salsas do
 		bote.Transparency = if r[id] then 0 else 0.7
 	end
+	for id, cuenco in self.auto.extras do
+		cuenco.Transparency = if r[id] then 0 else 0.7
+	end
 end
 
 function Partida:pueblosDisponibles(): { string }
@@ -328,6 +367,7 @@ function Partida:crearAvisos()
 		fogones = auto.fogon,
 		cartel = enAdjunto(auto.cartel, Vector3.new(0, -3.5, 0)),
 	}
+	self.soportesTarea = soportes
 	for _, tarea in TAREAS do
 		local aviso = Piezas.aviso(soportes[tarea.id], tarea.nombre, tarea.emoji .. " Preparar el puesto", 1.2)
 		aviso.Enabled = false
@@ -342,9 +382,19 @@ function Partida:crearAvisos()
 		aviso.MaxActivationDistance = 7
 		aviso.Enabled = false
 		aviso.Triggered:Connect(function(j)
-			if partidaDe[j] == self and self.fase == "servicio" then
-				alUsar(j)
+			if partidaDe[j] ~= self or self.fase ~= "servicio" then
+				return
 			end
+			-- Nada de usar la cocina desde lejos ni a velocidad imposible.
+			local t = os.clock()
+			if t - (self.ultimaAccion[j] or 0) < 0.12 then
+				return
+			end
+			if not cerca(j, parte, aviso.MaxActivationDistance + 8) then
+				return
+			end
+			self.ultimaAccion[j] = t
+			alUsar(j)
 		end)
 		table.insert(self.avisosCocina, aviso)
 		return aviso
@@ -362,6 +412,12 @@ function Partida:crearAvisos()
 		local salsa = Recetas.salsaPorId[id]
 		cocina(bote, "Echar salsa", salsa.emoji .. " " .. salsa.nombre, function(j)
 			self:echarSalsa(j, id)
+		end)
+	end
+	for id, cuenco in auto.extras do
+		local extra = Recetas.extraPorId[id]
+		cocina(cuenco, "Poner extra", extra.emoji .. " " .. extra.nombre, function(j)
+			self:ponerExtra(j, id)
 		end)
 	end
 	cocina(auto.basura, "Tirar", "🗑️ Basura", function(j)
@@ -467,6 +523,14 @@ function Partida:iniciarViaje(puebloId: string)
 		self:aviso(`🚐 ¡Rumbo a {pueblo.nombre} {pueblo.emoji}! Alguien tiene que ponerse al volante`)
 	end
 	self.avisoConducir.Enabled = true
+	local temporada = Temporadas.activa(os.time())
+	if temporada then
+		task.delay(3, function()
+			if self.fase == "viaje" then
+				self:aviso(`{temporada.emoji} ¡Evento {temporada.nombre}! Todo paga +{math.floor((temporada.bono - 1) * 100 + 0.5)} %`, Tema.Colores.Rosa)
+			end
+		end)
+	end
 	self.sucio = true
 end
 
@@ -647,6 +711,7 @@ function Partida:cogerMoneda(m: Tramo.ObjetoCamino)
 					* self.dificultad.recompensa
 					* Monetizacion.multiplicador(j)
 					* self:bonoAmigos(j)
+					* self:bonoTemporada()
 			)
 			Datos.sumarMonedas(j, valor)
 			self.ganado[j] = (self.ganado[j] or 0) + valor
@@ -697,6 +762,10 @@ function Partida:llegar()
 	end
 	local pueblo = Pueblos.porId[self.puebloId]
 	self:aviso(`🎉 ¡Llegamos a {pueblo.nombre}! Preparad el puesto para abrir`, Tema.Colores.Lima)
+	for _, j in self.jugadores do
+		Analitica.paso(j, "llega")
+		Analitica.evento(j, "Pueblo_" .. self.puebloId)
+	end
 	self:efecto({ tipo = "confeti" })
 	self.sucio = true
 end
@@ -705,6 +774,10 @@ end
 
 function Partida:hacerTarea(j: Player, id: string)
 	if partidaDe[j] ~= self or self.fase ~= "montaje" or self.tareas[id] then
+		return
+	end
+	local soporte = self.soportesTarea[id]
+	if not soporte or not cerca(j, soporte, 18) then
 		return
 	end
 	self.tareas[id] = true
@@ -839,6 +912,16 @@ function Partida:iniciarServicio()
 	for _, aviso in self.avisosCocina do
 		aviso.Enabled = true
 	end
+	-- El crítico gastronómico visita a quien ya tiene algo de experiencia.
+	self.criticoContento = false
+	self.proxCritico = math.huge
+	for _, j in self.jugadores do
+		local perfil = Datos.obtener(j)
+		if perfil and perfil.diasCompletados >= 2 then
+			self.proxCritico = t + self.rng:NextNumber(30, 70)
+			break
+		end
+	end
 	self:calcularRecetas()
 	self:efecto({ tipo = "confeti" })
 	self.sucio = true
@@ -893,7 +976,9 @@ function Partida:mostrarMano(j: Player)
 	local etiqueta = if plato.estado == "cruda"
 		then "cruda"
 		elseif plato.estado == "pasada" then "💀 pasada"
-		elseif plato.salsa then "✅ " .. Recetas.salsaPorId[plato.salsa].emoji
+		elseif plato.salsa then "✅ " .. Recetas.salsaPorId[plato.salsa].emoji .. (if plato.extra
+			then Recetas.extraPorId[plato.extra].emoji
+			else "")
 		else "cocida"
 	Piezas.flotante(cuenco, pasta.emoji .. " " .. etiqueta, 6, 1.6, 3.5)
 	cuenco.Parent = personaje
@@ -965,6 +1050,21 @@ function Partida:echarSalsa(j: Player, id: string)
 	end
 end
 
+function Partida:ponerExtra(j: Player, id: string)
+	local plato = self.mano[j]
+	if not self.recetas[id] then
+		self:efecto({ tipo = "aviso", texto = "🔒 Desbloquea este extra en la tienda", color = Tema.Colores.Rojo }, j)
+	elseif not plato or plato.estado ~= "cocida" or not plato.salsa then
+		self:efecto({ tipo = "aviso", texto = "🍝 El extra va encima: primero pasta cocida y salsa", color = Tema.Colores.Naranja }, j)
+	elseif plato.extra then
+		self:efecto({ tipo = "aviso", texto = "Este plato ya tiene un extra", color = Tema.Colores.Naranja }, j)
+	else
+		plato.extra = id
+		self:mostrarMano(j)
+		self.sucio = true
+	end
+end
+
 function Partida:tirar(j: Player)
 	if self.mano[j] then
 		self.mano[j] = nil
@@ -985,6 +1085,8 @@ function Partida:pagar(cliente: Clientes.Cliente, factor: number, quien: Player?
 		* (1 + math.min(self.combo, 10) * 0.1)
 		* (if cliente.vip then Config.PAGO_VIP else 1)
 		* (if self:enHoraPunta(ahora()) then 2 else 1)
+		* (if cliente.extra then Recetas.extraPorId[cliente.extra].multiplicador else 1)
+		* self:bonoTemporada()
 	local posicion = cliente.raiz.Position + Vector3.new(0, 7, 0)
 	for _, j in self.jugadores do
 		local perfil = Datos.obtener(j)
@@ -1024,16 +1126,29 @@ function Partida:servir(j: Player)
 		self:efecto({ tipo = "aviso", texto = "🍝 Necesitas un plato con pasta cocida y salsa", color = Tema.Colores.Naranja }, j)
 		return
 	end
+	-- Primero quien pidió exactamente ese plato (con su extra); si no, alguien que no pidió extra.
 	local elegido: Clientes.Cliente? = nil
+	local exacto = false
 	for _, c in self.clientes do
 		if c.estado == "esperando" and c.pasta == plato.pasta and c.salsa == plato.salsa then
-			if not elegido or c.restante < elegido.restante then
-				elegido = c
+			local esExacto = c.extra == plato.extra
+			if esExacto or c.extra == nil then
+				if
+					not elegido
+					or (esExacto and not exacto)
+					or (esExacto == exacto and c.restante < elegido.restante)
+				then
+					elegido = c
+					exacto = esExacto
+				end
 			end
 		end
 	end
 	if not elegido then
-		self:efecto({ tipo = "aviso", texto = "🤔 Nadie pidió ese plato", color = Tema.Colores.Naranja }, j)
+		local texto = if plato.extra
+			then "🤔 Nadie pidió ese plato con " .. Recetas.extraPorId[plato.extra].nombre
+			else "🤔 Nadie pidió ese plato"
+		self:efecto({ tipo = "aviso", texto = texto, color = Tema.Colores.Naranja }, j)
 		return
 	end
 	self.mano[j] = nil
@@ -1042,6 +1157,12 @@ function Partida:servir(j: Player)
 	self.combo += 1
 	self.mejorCombo = math.max(self.mejorCombo, self.combo)
 	self:pagar(elegido, 1, j)
+	Analitica.paso(j, "plato")
+	if elegido.critico then
+		self.criticoContento = true
+		self:aviso("🧐 El crítico dice: «¡Magnífico!» ¡Bono al final del día!", Tema.Colores.Morado)
+		self:efecto({ tipo = "confeti" })
+	end
 	for _, jj in self.jugadores do
 		local perfil = Datos.obtener(jj)
 		if perfil then
@@ -1063,7 +1184,7 @@ function Partida:servir(j: Player)
 	self.sucio = true
 end
 
-function Partida:nuevoCliente(t: number)
+function Partida:nuevoCliente(t: number, critico: boolean?): boolean
 	local puesto = nil
 	for i = 1, #self.auto.puestosCola do
 		if not self.puestos[i] then
@@ -1072,9 +1193,9 @@ function Partida:nuevoCliente(t: number)
 		end
 	end
 	if not puesto then
-		return
+		return false
 	end
-	local pastas, salsas = {}, {}
+	local pastas, salsas, extras = {}, {}, {}
 	for _, p in Recetas.pastas do
 		if self.recetas[p.id] then
 			table.insert(pastas, p.id)
@@ -1088,10 +1209,21 @@ function Partida:nuevoCliente(t: number)
 	local paciencia = Config.PACIENCIA_BASE
 		* Mejoras.valor("musica", self:mejorNivel("musica"))
 		* self.dificultad.paciencia
+	for _, e in Recetas.extras do
+		if self.recetas[e.id] then
+			table.insert(extras, e.id)
+		end
+	end
 	local inicio = self:mundo(CFrame.new(75, 0, self.rng:NextNumber(-25, 25)))
-	local vip = self.rng:NextNumber() < Config.PROB_VIP
+	local vip = not critico and self.rng:NextNumber() < Config.PROB_VIP
 	if vip then
 		paciencia *= 0.7
+	elseif critico then
+		paciencia *= 0.6
+	end
+	local extraId = nil
+	if #extras > 0 and (critico or self.rng:NextNumber() < 0.35) then
+		extraId = extras[self.rng:NextInteger(1, #extras)]
 	end
 	local cliente = Clientes.crear(
 		self.carpeta,
@@ -1100,10 +1232,14 @@ function Partida:nuevoCliente(t: number)
 		salsas[self.rng:NextInteger(1, #salsas)],
 		puesto,
 		paciencia,
-		vip
+		if critico then "critico" elseif vip then "vip" else nil,
+		extraId
 	)
 	if vip then
 		self:aviso("👑 ¡Llega un cliente VIP! Paga ×5", Tema.Colores.Amarillo)
+	elseif critico then
+		self:aviso("🧐 ¡Llega el CRÍTICO gastronómico! Sírvele rápido y bien", Tema.Colores.Morado)
+		self:efecto({ tipo = "sonido", nombre = "evento" })
 	end
 	self.puestos[puesto] = true
 	table.insert(self.clientes, cliente)
@@ -1114,6 +1250,7 @@ function Partida:nuevoCliente(t: number)
 			cliente.raiz.CFrame = self:mundo(self.auto.puestosCola[puesto]) * CFrame.new(0, 2.6, 0)
 		end
 	end)
+	return true
 end
 
 function Partida:pasoServicio(dt: number, t: number)
@@ -1130,6 +1267,13 @@ function Partida:pasoServicio(dt: number, t: number)
 		self.proxCliente = t + intervalo * self.rng:NextNumber(0.7, 1.3)
 		self:nuevoCliente(t)
 	end
+	if t >= self.proxCritico and t < self.fin - 15 then
+		if self:nuevoCliente(t, true) then
+			self.proxCritico = math.huge
+		else
+			self.proxCritico = t + 3 -- cola llena: lo intenta en un momento
+		end
+	end
 	local hp = self.horaPunta
 	if hp and not hp.avisada and t >= hp.inicio then
 		hp.avisada = true
@@ -1142,7 +1286,7 @@ function Partida:pasoServicio(dt: number, t: number)
 		local ayudante = self:ritmoAyudante()
 		self.proxAyudante = t + 60 / math.max(ayudante, 0.01)
 		for _, c in self.clientes do
-			if c.estado == "esperando" then
+			if c.estado == "esperando" and not c.critico then
 				self:pagar(c, 0.6, nil)
 				self.servidos += 1
 				self:aviso("🤖 ¡El Ayudante Ñoqui sirvió un plato!", Tema.Colores.Turquesa)
@@ -1161,6 +1305,9 @@ function Partida:pasoServicio(dt: number, t: number)
 					self:aviso("💔 ¡Se rompió el combo!", Tema.Colores.Rojo)
 				end
 				self.combo = 0
+				if c.critico then
+					self:aviso("🧐 El crítico se fue enfadado... ¡La próxima vez!", Tema.Colores.Rojo)
+				end
 				self:despedir(c, "😡")
 				self.sucio = true
 			end
@@ -1223,6 +1370,31 @@ function Partida:terminarServicio()
 		local ratio = self.servidos / total
 		estrellas = if ratio >= 0.9 then 3 elseif ratio >= 0.6 then 2 else 1
 	end
+	-- Bono del crítico: +50 % de lo ganado hoy
+	if self.criticoContento then
+		for _, j in self.jugadores do
+			local bono = math.floor((self.ganado[j] or 0) * 0.5)
+			if bono > 0 then
+				Datos.sumarMonedas(j, bono)
+				self.ganado[j] += bono
+			end
+			local perfil = Datos.obtener(j)
+			if perfil then
+				perfil.criticosContentos += 1
+			end
+		end
+	end
+	-- Sellos de la Gran Gira: un día de 3 estrellas en cada pueblo
+	self.sellosNuevos = {}
+	if estrellas == 3 then
+		for _, j in self.jugadores do
+			local perfil = Datos.obtener(j)
+			if perfil and not perfil.sellos[self.puebloId] then
+				perfil.sellos[self.puebloId] = true
+				self.sellosNuevos[j] = true
+			end
+		end
+	end
 	-- Bono por un día perfecto
 	if estrellas == 3 then
 		for _, j in self.jugadores do
@@ -1238,7 +1410,16 @@ function Partida:terminarServicio()
 		enfadados = self.enfadados,
 		mejorCombo = self.mejorCombo,
 		estrellas = estrellas,
+		critico = self.criticoContento,
 	}
+	for _, j in self.jugadores do
+		local perfil = Datos.obtener(j)
+		Analitica.paso(j, "dia")
+		if perfil then
+			Analitica.monedas(j, true, self.ganado[j] or 0, perfil.monedas, "Servicio", self.puebloId)
+		end
+		Insignias.revisar(j)
+	end
 	self.fin = ahora() + Config.ESPERA_RESUMEN
 	self:aviso("🌙 ¡Se acabó el servicio!", Tema.Colores.Morado)
 	if estrellas == 3 then
@@ -1267,7 +1448,14 @@ function Partida:estadoPara(j: Player)
 	local pedidos = {}
 	for _, c in self.clientes do
 		if c.estado == "esperando" then
-			table.insert(pedidos, { pasta = c.pasta, salsa = c.salsa, vip = c.vip, resto = c.restante / c.paciencia })
+			table.insert(pedidos, {
+				pasta = c.pasta,
+				salsa = c.salsa,
+				extra = c.extra,
+				vip = c.vip,
+				critico = c.critico,
+				resto = c.restante / c.paciencia,
+			})
 		end
 	end
 	local olla = {}
@@ -1308,6 +1496,8 @@ function Partida:estadoPara(j: Player)
 		turbo = self.turbo > 0,
 		bonoAmigos = self:bonoAmigos(j),
 		olla = olla,
+		selloNuevo = self.sellosNuevos[j] == true,
+		temporada = (Temporadas.activa(os.time()) or {} :: any).id,
 	}
 end
 
@@ -1348,6 +1538,8 @@ function Partida:quitar(j: Player, alLobby: boolean)
 	partidaDe[j] = nil
 	self.mano[j] = nil
 	self.entradas[j] = nil
+	self.ultimaAccion[j] = nil
+	self.sellosNuevos[j] = nil
 	self.ganado[j] = nil
 	self.amigos[j] = nil
 	if alLobby and j.Parent then

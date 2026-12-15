@@ -8,6 +8,7 @@ local Remotos = require(Shared.Remotos)
 local Recetas = require(Shared.Recetas)
 local Pueblos = require(Shared.Pueblos)
 local Formato = require(Shared.Formato)
+local Temporadas = require(Shared.Temporadas)
 local Kit = require(script.Parent.Kit)
 local Efectos = require(script.Parent.Efectos)
 local Estado = require(script.Parent.Parent.Estado)
@@ -297,7 +298,9 @@ local function dibujarResumen(p)
 	Kit.pop(textoEstrellas, 0.2)
 	Kit.texto({
 		Text = `😍 {r.servidos} servidos   😡 {r.enfadados} enfadados   🔥 combo x{r.mejorCombo}\n🪙 Ganaste {Formato.numero(p.ganado)} monedas`
-			.. (if r.estrellas == 3 then "  (+20% por día perfecto)" else ""),
+			.. (if r.estrellas == 3 then "  (+20% por día perfecto)" else "")
+			.. (if r.critico then "\n🧐 ¡El crítico quedó encantado! (+50%)" else "")
+			.. (if p.selloNuevo then "\n🏅 ¡Nuevo sello de la Gran Gira!" else ""),
 		TextColor3 = C.Oscuro,
 		ConBorde = false,
 		Position = UDim2.fromOffset(20, 142),
@@ -353,6 +356,15 @@ end
 -- ===== Actualización =====
 local faseAnterior = nil
 
+local function hayCritico(p): boolean
+	for _, pedido in p.pedidos or {} do
+		if pedido.critico then
+			return true
+		end
+	end
+	return false
+end
+
 local function textoMano(p): string
 	local m = p.mano
 	if not m then
@@ -367,6 +379,16 @@ local function textoMano(p): string
 		return `{pasta.emoji} {pasta.nombre} cocida → 🍅 ¡échale salsa!`
 	end
 	local salsa = Recetas.salsaPorId[m.salsa]
+	if m.extra then
+		local extra = Recetas.extraPorId[m.extra]
+		return `{pasta.emoji}{salsa.emoji}{extra.emoji} ¡Listo! → 🛎️ sírvelo en la ventanilla`
+	end
+	for _, pedido in p.pedidos or {} do
+		if pedido.pasta == m.pasta and pedido.salsa == m.salsa and pedido.extra then
+			local extra = Recetas.extraPorId[pedido.extra]
+			return `{pasta.emoji}{salsa.emoji} → ¿le pones {extra.emoji} {extra.nombre}? ¡Paga más! (o sírvelo así)`
+		end
+	end
 	return `{pasta.emoji}{salsa.emoji} ¡Listo! → 🛎️ sírvelo en la ventanilla`
 end
 
@@ -401,6 +423,15 @@ function HUD.actualizar()
 	elseif enViaje and p.turbo then
 		cintaEvento.Text = "⚡ ¡TURBO! ⚡"
 		cintaEvento.Visible = true
+	elseif p.fase == "servicio" and hayCritico(p) then
+		cintaEvento.Text = "🧐 ¡El CRÍTICO está en la cola! 🧐"
+		cintaEvento.Visible = true
+	elseif enViaje and p.temporada then
+		local temporada = Temporadas.porId[p.temporada]
+		cintaEvento.Text = if temporada
+			then `{temporada.emoji} {temporada.nombre} · +{math.floor((temporada.bono - 1) * 100 + 0.5)}% {temporada.emoji}`
+			else ""
+		cintaEvento.Visible = temporada ~= nil
 	else
 		cintaEvento.Visible = false
 	end

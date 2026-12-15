@@ -49,6 +49,18 @@ local lista: { Logro } = {
 		cumple = function(p) return mascotas(p) >= 1 end },
 	{ id = "renacer", nombre = "Estrella Naciente", emoji = "⭐", descripcion = "Renace por primera vez", premio = 5000, insignia = 0,
 		cumple = function(p) return p.renacimientos >= 1 end },
+	{ id = "granGira", nombre = "¡La Gran Gira!", emoji = "🗺️", descripcion = "Consigue el sello ⭐⭐⭐ de los 6 pueblos", premio = 5000000, insignia = 0,
+		cumple = function(p)
+			local n = 0
+			for _, tiene in p.sellos do
+				if tiene then
+					n += 1
+				end
+			end
+			return n >= 6
+		end },
+	{ id = "critico", nombre = "Reseña de 5 estrellas", emoji = "🧐", descripcion = "Contenta al crítico gastronómico", premio = 3000, insignia = 0,
+		cumple = function(p) return p.criticosContentos >= 1 end },
 	{ id = "racha7", nombre = "Fiel a la Pasta", emoji = "📅", descripcion = "Racha diaria de 7 días", premio = 8000, insignia = 0,
 		cumple = function(p) return p.diario.racha >= 7 end },
 }

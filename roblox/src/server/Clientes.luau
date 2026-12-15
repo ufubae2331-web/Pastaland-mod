@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tema = require(Shared.Tema)
 local Recetas = require(Shared.Recetas)
+local Temporadas = require(Shared.Temporadas)
 local Piezas = require(script.Parent.Mundo.Piezas)
 
 export type Cliente = {
@@ -14,11 +15,13 @@ export type Cliente = {
 	barra: Frame,
 	pasta: string,
 	salsa: string,
+	extra: string?,
 	puesto: number,
 	paciencia: number,
 	restante: number,
 	estado: string, -- "llegando" | "esperando" | "yendose"
 	vip: boolean,
+	critico: boolean,
 }
 
 local CARAS = { "😀", "😊", "😋", "🤩", "😄", "🙂" }
@@ -33,11 +36,17 @@ function Clientes.crear(
 	salsaId: string,
 	puesto: number,
 	paciencia: number,
-	vip: boolean?
+	especial: string?, -- "vip" | "critico" | nil
+	extraId: string?
 ): Cliente
+	local vip = especial == "vip"
+	local critico = especial == "critico"
 	local modelo = Instance.new("Model")
 	modelo.Name = "Cliente"
-	local color = if vip then Color3.fromRGB(255, 200, 40) else Tema.colorAleatorio()
+	local color = if vip
+		then Color3.fromRGB(255, 200, 40)
+		elseif critico then Color3.fromRGB(70, 40, 110)
+		else Tema.colorAleatorio()
 	local raiz = Piezas.parte(modelo, {
 		Name = "Cuerpo",
 		Size = Vector3.new(2.6, 3.2, 1.8),
@@ -82,9 +91,11 @@ function Clientes.crear(
 	cara.BackgroundTransparency = 1
 	cara.Size = UDim2.fromScale(1, 1)
 	cara.TextScaled = true
-	cara.Text = CARAS[math.random(1, #CARAS)]
+	cara.Text = if critico then "🧐" else CARAS[math.random(1, #CARAS)]
 	cara.Parent = guiCara
-	local sombrero = if vip then "👑" else SOMBREROS[math.random(1, #SOMBREROS)]
+	local temporada = Temporadas.activa(os.time())
+	local sombreros = if temporada then temporada.sombreros else SOMBREROS
+	local sombrero = if vip then "👑" elseif critico then "🎩" else sombreros[math.random(1, #sombreros)]
 	if sombrero ~= "" then
 		Piezas.flotante(cabeza, sombrero, 2, 2, 1.8)
 	end
@@ -92,6 +103,7 @@ function Clientes.crear(
 	-- Burbuja de pedido
 	local pasta = Recetas.pastaPorId[pastaId]
 	local salsa = Recetas.salsaPorId[salsaId]
+	local extra = if extraId then Recetas.extraPorId[extraId] else nil
 	local burbuja = Instance.new("BillboardGui")
 	burbuja.Size = UDim2.fromOffset(150, 92)
 	burbuja.StudsOffsetWorldSpace = Vector3.new(0, 4.6, 0)
@@ -107,11 +119,11 @@ function Clientes.crear(
 	esquinas.Parent = fondo
 	local borde = Instance.new("UIStroke")
 	borde.Thickness = 4
-	borde.Color = if vip then Color3.fromRGB(255, 190, 0) else salsa.color
-	borde.Thickness = if vip then 7 else 4
+	borde.Color = if vip then Color3.fromRGB(255, 190, 0) elseif critico then Tema.Colores.Morado else salsa.color
+	borde.Thickness = if vip or critico then 7 else 4
 	borde.Parent = fondo
-	if vip then
-		fondo.BackgroundColor3 = Color3.fromRGB(255, 245, 200)
+	if vip or critico then
+		fondo.BackgroundColor3 = if vip then Color3.fromRGB(255, 245, 200) else Color3.fromRGB(235, 220, 255)
 		local etiqueta = Instance.new("TextLabel")
 		etiqueta.BackgroundTransparency = 1
 		etiqueta.AnchorPoint = Vector2.new(0.5, 1)
@@ -119,8 +131,8 @@ function Clientes.crear(
 		etiqueta.Size = UDim2.new(1, 0, 0.35, 0)
 		etiqueta.TextScaled = true
 		etiqueta.Font = Tema.Fuente
-		etiqueta.TextColor3 = Color3.fromRGB(255, 190, 0)
-		etiqueta.Text = "👑 VIP ×5"
+		etiqueta.TextColor3 = if vip then Color3.fromRGB(255, 190, 0) else Tema.Colores.Morado
+		etiqueta.Text = if vip then "👑 VIP ×5" else "🧐 CRÍTICO"
 		etiqueta.Parent = fondo
 		local b = Instance.new("UIStroke")
 		b.Thickness = 3
@@ -132,7 +144,7 @@ function Clientes.crear(
 	iconos.Size = UDim2.new(1, 0, 0.5, 0)
 	iconos.TextScaled = true
 	iconos.Font = Tema.Fuente
-	iconos.Text = pasta.emoji .. " + " .. salsa.emoji
+	iconos.Text = pasta.emoji .. " + " .. salsa.emoji .. (if extra then " + " .. extra.emoji else "")
 	iconos.Parent = fondo
 	local nombre = Instance.new("TextLabel")
 	nombre.BackgroundTransparency = 1
@@ -141,7 +153,7 @@ function Clientes.crear(
 	nombre.TextScaled = true
 	nombre.Font = Tema.Fuente
 	nombre.TextColor3 = Tema.Colores.Oscuro
-	nombre.Text = pasta.nombre .. " con " .. salsa.nombre
+	nombre.Text = pasta.nombre .. " con " .. salsa.nombre .. (if extra then " y " .. extra.nombre else "")
 	nombre.Parent = fondo
 	local carril = Instance.new("Frame")
 	carril.Position = UDim2.fromScale(0.08, 0.8)
@@ -169,7 +181,9 @@ function Clientes.crear(
 		paciencia = paciencia,
 		restante = paciencia,
 		estado = "llegando",
-		vip = vip == true,
+		vip = vip,
+		critico = critico,
+		extra = extraId,
 	}
 end
 

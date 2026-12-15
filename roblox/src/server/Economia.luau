@@ -12,6 +12,7 @@ local Remotos = require(Shared.Remotos)
 local Datos = require(script.Parent.Datos)
 local Insignias = require(script.Parent.Insignias)
 local Personaje = require(script.Parent.Personaje)
+local Analitica = require(script.Parent.Analitica)
 
 local eventoEfecto = Remotos.evento("Efecto")
 
@@ -87,10 +88,12 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 			return false, "Te faltan monedas"
 		end
 		perfil.mejoras[id] = nivel + 1
+		Analitica.monedas(jugador, false, precio, perfil.monedas, "Mejora", id)
+		Analitica.paso(jugador, "mejora")
 		Datos.enviar(jugador)
 		return true, `{mejora.emoji} ¡{mejora.nombre} nivel {nivel + 1}!`
 	elseif tipo == "receta" then
-		local receta: any = Recetas.pastaPorId[id] or Recetas.salsaPorId[id]
+		local receta: any = Recetas.pastaPorId[id] or Recetas.salsaPorId[id] or Recetas.extraPorId[id]
 		if not receta then
 			return false, "Esa receta no existe"
 		end
@@ -101,6 +104,7 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 			return false, "Te faltan monedas"
 		end
 		perfil.recetas[id] = true
+		Analitica.monedas(jugador, false, receta.coste, perfil.monedas, "Receta", id)
 		Datos.enviar(jugador)
 		return true, `{receta.emoji} ¡Nueva receta: {receta.nombre}!`
 	elseif tipo == "pueblo" then
@@ -115,6 +119,7 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 			return false, "Te faltan monedas"
 		end
 		perfil.pueblos[id] = true
+		Analitica.monedas(jugador, false, pueblo.coste, perfil.monedas, "Pueblo", id)
 		Datos.enviar(jugador)
 		Insignias.revisar(jugador)
 		return true, `{pueblo.emoji} ¡Nuevo destino: {pueblo.nombre}!`
@@ -159,6 +164,7 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 		end
 		local mascota = Mascotas.sortear(math.random())
 		perfil.huevosAbiertos += 1
+		Analitica.monedas(jugador, false, precio, perfil.monedas, "Huevo", mascota.id)
 		perfil.mascotas[mascota.id] = (perfil.mascotas[mascota.id] or 0) + 1
 		-- La primera de cada tipo se equipa sola si hay hueco.
 		if #perfil.mascotasEquipadas < Mascotas.MAX_EQUIPADAS and not table.find(perfil.mascotasEquipadas, mascota.id) then

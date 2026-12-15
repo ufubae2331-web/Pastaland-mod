@@ -39,6 +39,8 @@ export type Perfil = {
 	compras: { [string]: boolean },
 	misiones: { dia: number, lista: { { id: string, meta: number, progreso: number, reclamada: boolean, salsa: string? } } },
 	ajustes: { musica: number, efectos: number, graficosBajos: boolean, temblor: boolean },
+	sellos: { [string]: boolean }, -- pueblos con un día de 3 estrellas (la Gran Gira)
+	criticosContentos: number,
 }
 
 export type Sesion = {
@@ -114,6 +116,8 @@ local function plantilla(): Perfil
 		compras = {},
 		misiones = { dia = 0, lista = {} },
 		ajustes = { musica = 0.6, efectos = 0.8, graficosBajos = false, temblor = true },
+		sellos = {},
+		criticosContentos = 0,
 	}
 end
 Datos.plantilla = plantilla

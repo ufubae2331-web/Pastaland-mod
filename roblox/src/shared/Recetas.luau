@@ -8,6 +8,15 @@ export type Pasta = {
 	precio: number,
 	coste: number,
 }
+-- Extras: se ponen encima después de la salsa. Algunos clientes los piden y pagan más.
+export type Extra = {
+	id: string,
+	nombre: string,
+	emoji: string,
+	color: Color3,
+	multiplicador: number,
+	coste: number,
+}
 export type Salsa = {
 	id: string,
 	nombre: string,
@@ -33,6 +42,16 @@ local salsas: { Salsa } = {
 	{ id = "arcoiris", nombre = "Arcoíris", emoji = "🌈", color = Color3.fromRGB(200, 90, 255), multiplicador = 3.0, coste = 200000 },
 }
 
+local extras: { Extra } = {
+	{ id = "albondigas", nombre = "Albóndigas", emoji = "🧆", color = Color3.fromRGB(150, 80, 50), multiplicador = 1.4, coste = 1000 },
+	{ id = "champinones", nombre = "Champiñones", emoji = "🍄", color = Color3.fromRGB(230, 210, 190), multiplicador = 1.6, coste = 8000 },
+	{ id = "gambas", nombre = "Gambas", emoji = "🍤", color = Color3.fromRGB(255, 150, 110), multiplicador = 2.0, coste = 50000 },
+}
+local extraPorId: { [string]: Extra } = {}
+for _, e in extras do
+	extraPorId[e.id] = e
+end
+
 local pastaPorId: { [string]: Pasta } = {}
 for _, p in pastas do
 	pastaPorId[p.id] = p
@@ -45,6 +64,8 @@ end
 return {
 	pastas = pastas,
 	salsas = salsas,
+	extras = extras,
 	pastaPorId = pastaPorId,
 	salsaPorId = salsaPorId,
+	extraPorId = extraPorId,
 }

@@ -30,6 +30,7 @@ export type Autocaravana = {
 	vapor: Smoke?,
 	cajas: { [string]: Part },
 	salsas: { [string]: Part },
+	extras: { [string]: Part },
 	olla: Part,
 	ollaTexto: TextLabel,
 	mostrador: Part,
@@ -266,6 +267,7 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 		vapor = nil,
 		cajas = {},
 		salsas = {},
+		extras = {},
 		olla = nil :: any,
 		ollaTexto = nil :: any,
 		mostrador = mostrador,
@@ -332,6 +334,19 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 			})
 			Piezas.flotante(bote, salsa.emoji, 2, 2, 2.2)
 			resultado.salsas[salsa.id] = bote
+		end
+		-- Isla de extras (entre las salsas y la cabina)
+		p({ Name = "IslaExtras", Size = Vector3.new(2.4, 3, 6.5), CFrame = en(0.6, SUELO + 1.5, 5), Color = C.Naranja })
+		for i, extra in Recetas.extras do
+			local cuenco = p({
+				Name = "Extra_" .. extra.id,
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 1.8, 1.8),
+				CFrame = en(0.6, SUELO + 3.5, 3 + (i - 1) * 2) * CFrame.Angles(0, 0, math.pi / 2),
+				Color = extra.color,
+			})
+			Piezas.flotante(cuenco, extra.emoji, 1.8, 1.8, 1.8)
+			resultado.extras[extra.id] = cuenco
 		end
 		-- Basura
 		local basura = p({

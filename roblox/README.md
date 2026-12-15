@@ -22,13 +22,14 @@ roblox/
     │   ├── Economia.luau      precios, compras, renacer
     │   ├── Salas.luau         salas del lobby
     │   ├── Partida.luau       viaje → montaje → servicio → resumen
-    │   ├── Clientes.luau      clientes con pedidos (y VIP)
+    │   ├── Clientes.luau      clientes con pedidos (VIP y crítico)
     │   ├── Recompensas.luau   diario, regalos por tiempo, ganancias sin conexión
     │   ├── Misiones.luau      misiones diarias y ajustes guardados
     │   ├── Insignias.luau     logros
     │   ├── Personaje.luau     gorros y mascotas equipadas
     │   ├── Clasificacion.luau ranking global del lobby
     │   ├── Monetizacion.luau  pases y productos (Robux)
+    │   ├── Analitica.luau     estadísticas (AnalyticsService)
     │   └── Mundo/             lobby, autocaravana, carretera y pueblos (hechos con Parts)
     ├── client/  → StarterPlayerScripts.Client
     │   ├── main.client.luau   arranque
@@ -37,14 +38,14 @@ roblox/
     │   ├── Movimiento.luau    autocaravana y coches suaves
     │   ├── Guia.luau          tutorial con flechas
     │   ├── Sonidos.luau       efectos y música (pon aquí los IDs de música)
-    │   ├── Ambiente.luau      hora del día por fase
+    │   ├── Ambiente.luau      hora del día por fase y nieve/tinte de temporada
     │   ├── Ajustes.luau       volumen, gráficos bajos, temblor
     │   ├── Invitar.luau       invitar amigos
     │   ├── MascotasVisual.luau
     │   └── UI/                Kit, Lobby, HUD, Tienda, Recompensas, PanelAjustes, Efectos
     └── shared/  → ReplicatedStorage.Shared
         Config, Tema, Recetas, Mejoras, Pueblos, Dificultades, Formato, Remotos,
-        Cosmeticos, Mascotas, Logros, Recompensas, Misiones
+        Cosmeticos, Mascotas, Logros, Recompensas, Misiones, Temporadas
 ```
 
 **Para equilibrar el juego** basta con tocar `src/shared/Config.luau`, `Mejoras.luau`,

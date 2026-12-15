@@ -120,6 +120,21 @@ local function objetivo(): BasePart?
 			end
 		end
 		return buscar(p, "Salsa_tomate")
+	elseif not mano.extra then
+		-- ¿Alguien pidió este plato con un extra y nadie lo pidió sin él? Entonces toca el extra.
+		local conExtra, sinExtra = nil, false
+		for _, pedido in pedidos do
+			if pedido.pasta == mano.pasta and pedido.salsa == mano.salsa then
+				if pedido.extra then
+					conExtra = conExtra or pedido.extra
+				else
+					sinExtra = true
+				end
+			end
+		end
+		if conExtra and not sinExtra then
+			return buscar(p, "Extra_" .. conExtra)
+		end
 	end
 	return buscar(p, "Mostrador")
 end

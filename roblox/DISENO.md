@@ -101,6 +101,22 @@ LOBBY ─► VIAJE ─► MONTAJE ─► SERVICIO ─► RESUMEN ─┐
 - **Misiones diarias** 📋: 3 al día entre 8 tipos (servir, salsa concreta, monedas de carretera,
   días completados, combo, amasar, VIP, jugar acompañado). Premio según el mejor pueblo.
 
+## Versión 0.5
+
+- **Protección contra trampas**: el servidor comprueba la distancia a cada estación de la cocina
+  y del montaje, limita el ritmo de acciones (cocina y compras) y valida los tipos de lo que llega.
+- **Estadísticas** (`Analitica.luau`, AnalyticsService): embudo de jugadores nuevos (entra →
+  primera partida → llega → primer plato → primer día → primera mejora), economía (monedas que
+  entran por día y que salen por compra) y eventos de dificultad y pueblo. Se ven en el
+  Creator Dashboard → Analytics.
+- **Extras** 🧆🍄🍤 (albóndigas, champiñones, gambas): se ponen después de la salsa. Un 35 % de los
+  clientes pide uno si lo tenéis; el plato paga ×1,4 / ×1,6 / ×2. Se compran en Recetas.
+- **Crítico gastronómico** 🧐: desde el 3.er día, una vez por servicio; tiene menos paciencia y
+  siempre pide extra si existe. Si queda contento: +50 % de lo ganado ese día. El ayudante no le sirve.
+- **La Gran Gira** 🗺️: un sello 🏅 por cada pueblo con un día de 3 estrellas; con los 6, logro de 5M.
+- **Eventos de temporada** (`Temporadas.luau`, por fecha UTC): Navidad (1 dic – 6 ene, nieve y
+  gorros navideños) y Halloween (20 oct – 2 nov). Durante el evento todo paga +25 %.
+
 ## Pendiente / ideas siguientes
 
 - **Probarlo en Studio** con varios jugadores y ajustar lo que se vea raro.
