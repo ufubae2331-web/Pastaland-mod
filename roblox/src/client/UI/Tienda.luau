@@ -1,5 +1,7 @@
 -- Barra de monedas (siempre visible) y la tienda: mejoras, recetas, pueblos y renacer.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tema = require(Shared.Tema)
@@ -9,9 +11,13 @@ local Mejoras = require(Shared.Mejoras)
 local Recetas = require(Shared.Recetas)
 local Pueblos = require(Shared.Pueblos)
 local Formato = require(Shared.Formato)
+local Cosmeticos = require(Shared.Cosmeticos)
+local Mascotas = require(Shared.Mascotas)
+local Logros = require(Shared.Logros)
 local Kit = require(script.Parent.Kit)
 local Efectos = require(script.Parent.Efectos)
 local Estado = require(script.Parent.Parent.Estado)
+local Sonidos = require(script.Parent.Parent.Sonidos)
 
 local C = Tema.Colores
 local Tienda = {}
@@ -91,7 +97,11 @@ local PESTANAS = {
 	{ id = "mejoras", texto = "⚡ Mejoras", color = C.Naranja },
 	{ id = "recetas", texto = "📖 Recetas", color = C.Verde },
 	{ id = "pueblos", texto = "🗺️ Pueblos", color = C.Azul },
+	{ id = "mascotas", texto = "🥚 Mascotas", color = C.Rosa },
+	{ id = "estilo", texto = "🎨 Estilo", color = C.Turquesa },
+	{ id = "logros", texto = "🏆 Logros", color = C.Amarillo },
 	{ id = "renacer", texto = "⭐ Renacer", color = C.Morado },
+	{ id = "vip", texto = "💎 VIP", color = C.Rojo },
 }
 local botonesPestana = {}
 for i, p in PESTANAS do
@@ -99,7 +109,7 @@ for i, p in PESTANAS do
 		pestana = p.id
 		confirmarRenacer = false
 		Tienda.dibujar()
-	end, { Size = UDim2.fromOffset(210, 50), LayoutOrder = i, Parent = filaPestanas })
+	end, { Size = UDim2.fromOffset(106, 50), LayoutOrder = i, Parent = filaPestanas })
 end
 
 local contenido = Kit.nuevo("ScrollingFrame", {
@@ -118,7 +128,10 @@ local function comprar(tipo: string, id: string)
 	local ok, mensaje = Remotos.funcion("Comprar"):InvokeServer(tipo, id)
 	Efectos.aviso(mensaje, if ok then C.Verde else C.Rojo)
 	if ok then
-		Efectos.confeti()
+		Sonidos.tocar("compra")
+		if tipo ~= "huevo" and tipo ~= "equiparMascota" then
+			Efectos.confeti()
+		end
 	end
 end
 
@@ -246,6 +259,98 @@ function Tienda.dibujar()
 					comprar("pueblo", p.id)
 				end)
 			end
+		end
+	elseif pestana == "mascotas" then
+		local precio = Mascotas.costeHuevo(datos.huevosAbiertos)
+		local bono = Mascotas.bonoTotal(datos.mascotasEquipadas)
+		local huevo = tarjeta(0, "🥚", "Huevo Sorpresa", "¡Puede salir un Unicornio!", `Llevas +{math.floor(bono * 100)}% monedas`, C.Rosa)
+		botonCompra(huevo, "🪙 " .. Formato.numero(precio), monedas >= precio, function()
+			comprar("huevo", "huevo")
+		end)
+		for i, m in Mascotas.lista do
+			local cantidad = datos.mascotas[m.id] or 0
+			local rareza = Mascotas.rarezas[m.rareza]
+			local probabilidad = m.peso / Mascotas.pesoTotal * 100
+			if cantidad > 0 then
+				local puesta = table.find(datos.mascotasEquipadas, m.id) ~= nil
+				local t = tarjeta(i, m.emoji, m.nombre, `{rareza.nombre} · +{math.floor(m.bono * 100)}% monedas`, `Tienes ×{cantidad}`, rareza.color)
+				botonCompra(t, if puesta then "✅ Te acompaña" else "Llevar", true, function()
+					comprar("equiparMascota", m.id)
+				end)
+			else
+				local t = tarjeta(i, "❓", "???", `{rareza.nombre}`, string.format("Probabilidad: %.1f%%", probabilidad), rareza.color)
+				botonCompra(t, "🔒 Sin descubrir", false)
+			end
+		end
+	elseif pestana == "estilo" then
+		local orden = 0
+		for _, pintura in Cosmeticos.pinturas do
+			orden += 1
+			local t = tarjeta(orden, pintura.emoji, pintura.nombre, "Pintura de la autocaravana", "La que ve todo el grupo es la del anfitrión", pintura.principal)
+			local tiene = datos.cosmeticos[pintura.id] == true
+			if datos.equipado.pintura == pintura.id then
+				botonCompra(t, "✅ Puesta", false)
+			elseif tiene then
+				botonCompra(t, "Poner", true, function()
+					comprar("pintura", pintura.id)
+				end)
+			elseif pintura.pase then
+				botonCompra(t, "💎 Pase VIP", false)
+			else
+				botonCompra(t, "🪙 " .. Formato.numero(pintura.coste), monedas >= pintura.coste, function()
+					comprar("pintura", pintura.id)
+				end)
+			end
+		end
+		for _, gorro in Cosmeticos.gorros do
+			orden += 1
+			local t = tarjeta(orden, gorro.emoji, gorro.nombre, "Gorro para tu chef", "", gorro.color)
+			if datos.equipado.gorro == gorro.id then
+				botonCompra(t, "✅ Puesto", false)
+			elseif datos.cosmeticos[gorro.id] then
+				botonCompra(t, "Poner", true, function()
+					comprar("gorro", gorro.id)
+				end)
+			else
+				botonCompra(t, "🪙 " .. Formato.numero(gorro.coste), monedas >= gorro.coste, function()
+					comprar("gorro", gorro.id)
+				end)
+			end
+		end
+	elseif pestana == "logros" then
+		for i, l in Logros.lista do
+			local hecho = datos.logros[l.id] == true
+			local t = tarjeta(i, if hecho then l.emoji else "🔒", l.nombre, l.descripcion, "Premio: 🪙 " .. Formato.numero(l.premio), if hecho then C.Verde else C.Gris)
+			botonCompra(t, if hecho then "✅ ¡Conseguido!" else "Sigue jugando", false)
+		end
+	elseif pestana == "vip" then
+		local orden = 0
+		local pases = datos.sesion and datos.sesion.pases or {}
+		for nombre, pase in Config.PASES do
+			if pase.id ~= 0 then
+				orden += 1
+				local t = tarjeta(orden, pase.emoji, pase.nombre, pase.descripcion, "Pase para siempre", C.Rojo)
+				if pases[nombre] then
+					botonCompra(t, "✅ ¡Lo tienes!", false)
+				else
+					botonCompra(t, "💎 Comprar", true, function()
+						MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, pase.id)
+					end)
+				end
+			end
+		end
+		for _, producto in Config.PRODUCTOS do
+			if producto.id ~= 0 then
+				orden += 1
+				local t = tarjeta(orden, producto.emoji, producto.nombre, `Monedas de {producto.minutos} min de juego`, "Crece con tu mejor pueblo", C.Rojo)
+				botonCompra(t, "💎 Comprar", true, function()
+					MarketplaceService:PromptProductPurchase(Players.LocalPlayer, producto.id)
+				end)
+			end
+		end
+		if orden == 0 then
+			local t = tarjeta(1, "🛠️", "Tienda VIP", "Aún no hay nada a la venta", "Pon los IDs en Config.luau", C.Gris)
+			botonCompra(t, "Próximamente", false)
 		end
 	elseif pestana == "renacer" then
 		Kit.lista(contenido, 12, false, true)

@@ -70,10 +70,32 @@ LOBBY ─► VIAJE ─► MONTAJE ─► SERVICIO ─► RESUMEN ─┐
 - Guardado con `DataStoreService` (autoguardado cada 2 min y al salir). Si no se pudo leer el
   progreso, no se guarda para no pisarlo.
 
+## Retención y extras (versión 0.3)
+
+- **Tutorial con flechas** 🧭: durante los 2 primeros días una línea y un resaltado amarillo
+  llevan al siguiente sitio (caja de pasta del pedido más urgente → olla → salsa → ventanilla).
+  Se activa/desactiva con el botón «Guía».
+- **Recompensa diaria** 📅 con racha de 7 días y **regalos por tiempo jugado** 🎁 (3, 10, 20 y 35 min).
+  Los premios crecen con el mejor pueblo desbloqueado.
+- **Ganancias sin conexión** 🤖: si tienes el Ayudante Ñoqui, sigue vendiendo (al 25 %, máx. 8 h).
+- **Mascotas** 🥚: huevos sorpresa (8 mascotas, 5 rarezas); se llevan hasta 3 y suman % de monedas.
+  Flotan detrás del jugador.
+- **Estilo** 🎨: pinturas de la autocaravana (la del anfitrión) y gorros de chef.
+- **Logros** 🏆 con premio en monedas (y opcionalmente insignias de Roblox).
+- **Clasificación global** en el lobby (se activa al publicar el juego).
+- **Eventos del servicio**: cliente 👑 VIP (paga ×5, tiene prisa) y ⚡ hora punta (15 s, ×2 clientes y monedas).
+- **Carretera con más vida**: coches lentos que adelantar y zonas ⚡ turbo.
+- **Sonidos** (incluidos en Roblox) y hueco para música; **hora del día** según la fase.
+- **Movimiento suave**: cada cliente anima la autocaravana y los coches; el servidor solo publica
+  posición y velocidad.
+- **Guardado seguro**: bloqueo de sesión para no perder progreso si se entra en dos servidores.
+- **Tienda VIP** 💎 preparada (pases y productos): aparece al poner los IDs en `Config.luau`.
+
 ## Pendiente / ideas siguientes
 
-- Sonidos y música (necesitan IDs de audio de la biblioteca de Roblox).
-- Animaciones de los clientes y del personaje al cocinar.
-- Recompensa diaria, logros, insignias (Badges) y pases de juego (Game Passes).
-- Suavizar en el cliente el movimiento de la autocaravana (ahora la mueve el servidor).
-- Equilibrado fino con datos de partidas reales.
+- **Probarlo en Studio** con varios jugadores y ajustar lo que se vea raro.
+- **Música**: elegir pistas en la Toolbox (Audio) y pegar sus IDs en `src/client/Sonidos.luau`.
+- **Modelos 3D** hechos a mano (autocaravana, clientes, mascotas) en Studio o Blender.
+- Animaciones de caminar para los clientes y de cocinar para el personaje.
+- Curvas y puentes en la carretera.
+- Dividir lobby y partidas en lugares separados si el juego crece mucho.

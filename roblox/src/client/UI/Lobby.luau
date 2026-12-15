@@ -54,8 +54,8 @@ end)
 
 -- ===== Panel de dificultad =====
 local panelDificultad = Kit.panel({
-	Position = UDim2.fromOffset(24, 128),
-	Size = UDim2.fromOffset(420, 572),
+	Position = UDim2.fromOffset(24, 146),
+	Size = UDim2.fromOffset(420, 556),
 	Parent = raiz,
 })
 Kit.texto({
@@ -77,8 +77,8 @@ for i, d in Dificultades.lista do
 		accion("dificultad", { dificultad = d.id })
 		LobbyUI.dibujar()
 	end, {
-		Position = UDim2.fromOffset(18, 70 + (i - 1) * 124),
-		Size = UDim2.new(1, -36, 0, 112),
+		Position = UDim2.fromOffset(18, 66 + (i - 1) * 120),
+		Size = UDim2.new(1, -36, 0, 110),
 		Parent = panelDificultad,
 	})
 	Kit.texto({ Text = d.emoji, Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(80, 80), ConBorde = false, Parent = t })
@@ -103,8 +103,8 @@ end
 
 -- ===== Panel de salas =====
 local panelSalas = Kit.panel({
-	Position = UDim2.fromOffset(464, 128),
-	Size = UDim2.new(1, -488, 0, 572),
+	Position = UDim2.fromOffset(464, 146),
+	Size = UDim2.new(1, -488, 0, 556),
 	Parent = raiz,
 })
 local tituloSalas = Kit.texto({

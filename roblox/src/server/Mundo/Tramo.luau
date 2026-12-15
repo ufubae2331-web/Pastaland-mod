@@ -9,10 +9,15 @@ local Pueblos = require(Shared.Pueblos)
 local Piezas = require(script.Parent.Piezas)
 
 export type ObjetoCamino = { parte: BasePart, x: number, z: number, activo: boolean }
+-- Coche que circula despacio por su carril. Cada cliente lo anima a partir de sus atributos;
+-- el servidor solo calcula dónde está para los choques.
+export type Coche = { raiz: BasePart, x: number, z0: number, velocidad: number, t0: number, activo: boolean }
 export type Tramo = {
 	carpeta: Folder,
 	obstaculos: { ObjetoCamino },
 	monedas: { ObjetoCamino },
+	turbos: { ObjetoCamino },
+	coches: { Coche },
 	zFin: number, -- entrada del pueblo
 	parqueZ: number, -- donde aparca la autocaravana
 }
@@ -20,6 +25,11 @@ export type Tramo = {
 local CARRILES = { -13, 0, 13 }
 
 local Tramo = {}
+
+-- Posición Z actual de un coche (calculada, igual que en los clientes).
+function Tramo.zCoche(coche: Coche, ahora: number): number
+	return coche.z0 + coche.velocidad * (ahora - coche.t0)
+end
 
 function Tramo.construir(padre: Instance, origen: Vector3, zInicio: number, puebloId: string, rng: Random): Tramo
 	local pueblo = Pueblos.porId[puebloId] or Pueblos.porId[Pueblos.inicial]
@@ -229,11 +239,81 @@ function Tramo.construir(padre: Instance, origen: Vector3, zInicio: number, pueb
 		end
 	end
 
+	-- Zonas turbo: flechas de colores que dan velocidad
+	local turbos: { ObjetoCamino } = {}
+	for i = 1, 3 do
+		local z = zPrimero + (zUltimo - zPrimero) * (i / 4) + 25
+		local x = CARRILES[rng:NextInteger(1, #CARRILES)]
+		local parte = Piezas.parte(carpeta, {
+			Name = "Turbo",
+			Size = Vector3.new(10, 0.2, 12),
+			Position = w(x, 0.6, z),
+			Color = Tema.Colores.Turquesa,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+		})
+		local flechas = Piezas.rotulo(parte, Enum.NormalId.Top, "⏫", Tema.Colores.Blanco)
+		flechas.Rotation = 180
+		table.insert(turbos, { parte = parte, x = x, z = z, activo = true })
+	end
+
+	-- Coches lentos que hay que adelantar
+	local coches: { Coche } = {}
+	local ahora = workspace:GetServerTimeNow()
+	for i = 1, 3 do
+		local x = CARRILES[rng:NextInteger(1, #CARRILES)]
+		local z0 = zInicio + 160 + (i - 1) * 140
+		local color = Tema.Arcoiris[rng:NextInteger(1, #Tema.Arcoiris)]
+		local raiz = Piezas.parte(carpeta, {
+			Name = "Coche",
+			Size = Vector3.new(7, 3, 12),
+			Position = w(x, 2.5, z0),
+			Color = color,
+			CanCollide = false,
+		})
+		local function pieza(props)
+			local p = Piezas.parte(carpeta, props)
+			p.Anchored = false
+			p.CanCollide = false
+			p.Massless = true
+			local s = Instance.new("WeldConstraint")
+			s.Part0 = raiz
+			s.Part1 = p
+			s.Parent = p
+			p.Parent = raiz
+		end
+		pieza({ Name = "Cabina", Size = Vector3.new(6, 2.5, 6), CFrame = raiz.CFrame * CFrame.new(0, 2.6, -1), Color = Tema.Colores.Blanco })
+		pieza({
+			Name = "Cristal",
+			Size = Vector3.new(5.6, 2, 0.3),
+			CFrame = raiz.CFrame * CFrame.new(0, 2.6, 2.1),
+			Color = Tema.Colores.Turquesa,
+			Material = Enum.Material.Glass,
+			Transparency = 0.3,
+		})
+		for _, rueda in { Vector3.new(-3.6, -1.2, 3.5), Vector3.new(3.6, -1.2, 3.5), Vector3.new(-3.6, -1.2, -3.5), Vector3.new(3.6, -1.2, -3.5) } do
+			pieza({
+				Name = "Rueda",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 2.4, 2.4),
+				CFrame = raiz.CFrame * CFrame.new(rueda),
+				Color = Tema.Colores.Oscuro,
+			})
+		end
+		local velocidad = rng:NextNumber(14, 20)
+		raiz:SetAttribute("MovilBase", raiz.Position)
+		raiz:SetAttribute("MovilVelocidad", velocidad)
+		raiz:SetAttribute("MovilInicio", ahora)
+		table.insert(coches, { raiz = raiz, x = x, z0 = z0, velocidad = velocidad, t0 = ahora, activo = true })
+	end
+
 	carpeta.Parent = padre
 	return {
 		carpeta = carpeta,
 		obstaculos = obstaculos,
 		monedas = monedas,
+		turbos = turbos,
+		coches = coches,
 		zFin = zFin,
 		parqueZ = parqueZ,
 	}

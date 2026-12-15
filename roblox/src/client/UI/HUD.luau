@@ -12,6 +12,8 @@ local Kit = require(script.Parent.Kit)
 local Efectos = require(script.Parent.Efectos)
 local Estado = require(script.Parent.Parent.Estado)
 local Conduccion = require(script.Parent.Parent.Conduccion)
+local Guia = require(script.Parent.Parent.Guia)
+local Sonidos = require(script.Parent.Parent.Sonidos)
 
 local C = Tema.Colores
 local HUD = {}
@@ -104,6 +106,34 @@ Kit.boton("🚪 Lobby", C.Rojo, function()
 	accion("salir")
 end, { Position = UDim2.fromOffset(18, 66), Size = UDim2.fromOffset(150, 54), Parent = raiz })
 
+-- Botón para encender o apagar la guía con flechas
+local botonGuia = Kit.boton("🧭 Guía", C.Turquesa, nil, {
+	Position = UDim2.fromOffset(180, 66),
+	Size = UDim2.fromOffset(150, 54),
+	Parent = raiz,
+})
+local function textoGuia()
+	botonGuia.Text = if Guia.activa() then "🧭 Guía: SÍ" else "🧭 Guía: NO"
+	botonGuia.BackgroundColor3 = if Guia.activa() then C.Turquesa else C.Gris
+end
+botonGuia.Activated:Connect(function()
+	Guia.forzada = not Guia.activa()
+	textoGuia()
+end)
+
+-- Avisos de eventos
+local cintaEvento = Kit.texto({
+	Text = "",
+	TextColor3 = C.Amarillo,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, -60, 0, 128),
+	Size = UDim2.fromOffset(520, 52),
+	GrosorBorde = 5,
+	Visible = false,
+	Parent = raiz,
+})
+Kit.latido(cintaEvento)
+
 -- ===== Lista de tareas del montaje =====
 local panelTareas = Kit.panel({
 	AnchorPoint = Vector2.new(0, 0.5),
@@ -141,7 +171,7 @@ Kit.margen(pista, 10)
 
 -- ===== Viaje: amasar, conducir =====
 local avisoConductor = Kit.texto({
-	Text = "🚐 ¡Alguien tiene que conducir!\nAcércate al volante rojo y pulsa «Conducir»",
+	Text = "🚐 ¡Alguien tiene que conducir!\nPulsa «Conducir» o acércate al volante rojo",
 	TextColor3 = C.Amarillo,
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 150),
@@ -162,8 +192,20 @@ local botonAmasar = Kit.boton("🥖\nAMASAR", C.Naranja, nil, {
 botonAmasar:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
 botonAmasar.Activated:Connect(function()
 	Remotos.evento("Amasar"):FireServer()
+	Sonidos.tocar("amasar", true)
 	Efectos.saltito(botonAmasar, "+🥖", C.Amarillo)
 end)
+
+local botonConducir = Kit.boton("🚐 ¡Conducir!", C.Rojo, function()
+	accion("conducir")
+end, {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -30),
+	Size = UDim2.fromOffset(300, 80),
+	Visible = false,
+	Parent = raiz,
+})
+Kit.latido(botonConducir)
 
 local controles = Kit.nuevo("Frame", {
 	BackgroundTransparency = 1,
@@ -344,6 +386,17 @@ function HUD.actualizar()
 	botonAmasar.Visible = enViaje and not p.eresConductor
 	controles.Visible = enViaje and p.eresConductor
 	avisoConductor.Visible = enViaje and not p.solo and p.conductor == nil
+	botonConducir.Visible = enViaje and p.conductor == nil
+	if p.horaPunta then
+		cintaEvento.Text = "⚡ ¡HORA PUNTA! Todo paga ×2 ⚡"
+		cintaEvento.Visible = true
+	elseif enViaje and p.turbo then
+		cintaEvento.Text = "⚡ ¡TURBO! ⚡"
+		cintaEvento.Visible = true
+	else
+		cintaEvento.Visible = false
+	end
+	textoGuia()
 	panelTareas.Visible = p.fase == "montaje"
 	pista.Visible = p.fase == "servicio"
 	panelResumen.Visible = p.fase == "resumen"

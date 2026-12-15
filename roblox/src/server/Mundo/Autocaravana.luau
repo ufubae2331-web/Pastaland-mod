@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tema = require(Shared.Tema)
 local Recetas = require(Shared.Recetas)
+local Cosmeticos = require(Shared.Cosmeticos)
 local Piezas = require(script.Parent.Piezas)
 
 local C = Tema.Colores
@@ -25,6 +26,8 @@ export type Autocaravana = {
 	fuego: Fire,
 	cartel: Part,
 	cartelTexto: TextLabel,
+	escape: Smoke,
+	vapor: Smoke?,
 	cajas: { [string]: Part },
 	salsas: { [string]: Part },
 	olla: Part,
@@ -42,7 +45,16 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 	m.Name = "Autocaravana"
 
 	local function p(props)
-		return Piezas.parte(m, props)
+		local parte = Piezas.parte(m, props)
+		-- Qué color de la pintura lleva cada parte (ver Autocaravana.pintar)
+		if props.Color == C.Rosa then
+			parte:SetAttribute("Pintura", "principal")
+		elseif props.Name == "Franja" and props.Color == C.Turquesa then
+			parte:SetAttribute("Pintura", "franja")
+		elseif props.Name == "Chasis" then
+			parte:SetAttribute("Pintura", "chasis")
+		end
+		return parte
 	end
 	local function en(x, y, z)
 		return CFrame.new(x, y, z)
@@ -219,6 +231,24 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 	})
 	local cartelTexto = Piezas.rotulo(cartel, Enum.NormalId.Right, "CERRADO", C.Blanco, C.Rojo)
 
+	-- Tubo de escape con humo (se enciende al viajar)
+	local tubo = p({
+		Name = "TuboEscape",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(3, 1, 1),
+		CFrame = en(5.5, 2.6, -19.5) * CFrame.Angles(0, math.pi / 2, 0),
+		Color = C.Gris,
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+	})
+	local escape = Instance.new("Smoke")
+	escape.Color = Color3.fromRGB(230, 230, 240)
+	escape.Size = 2
+	escape.RiseVelocity = 3
+	escape.Opacity = 0.25
+	escape.Enabled = false
+	escape.Parent = tubo
+
 	local resultado: Autocaravana = {
 		modelo = m,
 		asientoConductor = asientoConductor,
@@ -232,6 +262,8 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 		fuego = nil :: any,
 		cartel = cartel,
 		cartelTexto = cartelTexto,
+		escape = escape,
+		vapor = nil,
 		cajas = {},
 		salsas = {},
 		olla = nil :: any,
@@ -280,6 +312,14 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 		resultado.fuego = fuego
 		resultado.olla = olla
 		resultado.ollaTexto = Piezas.flotante(olla, "🍲", 7, 2, 3.5)
+		local vapor = Instance.new("Smoke")
+		vapor.Color = Color3.new(1, 1, 1)
+		vapor.Size = 1.5
+		vapor.RiseVelocity = 4
+		vapor.Opacity = 0.35
+		vapor.Enabled = false
+		vapor.Parent = olla
+		resultado.vapor = vapor
 		-- Isla de salsas
 		p({ Name = "Isla", Size = Vector3.new(2.4, 3, 15), CFrame = en(0.6, SUELO + 1.5, -6), Color = C.Morado })
 		for i, salsa in Recetas.salsas do
@@ -308,6 +348,25 @@ function Autocaravana.construir(padre: Instance, conCocina: boolean?): Autocarav
 	m.WorldPivot = CFrame.new()
 	m.Parent = padre
 	return resultado
+end
+
+-- Cambia los colores según la pintura elegida.
+function Autocaravana.pintar(auto: Autocaravana, pinturaId: string)
+	local pintura = Cosmeticos.pinturaPorId[pinturaId] or Cosmeticos.pinturaPorId.clasica
+	for _, parte in auto.modelo:GetDescendants() do
+		if parte:IsA("BasePart") then
+			local zona = parte:GetAttribute("Pintura")
+			if zona == "principal" then
+				parte.Color = pintura.principal
+				parte.Material = if pintura.neon then Enum.Material.Glass else Enum.Material.SmoothPlastic
+			elseif zona == "franja" then
+				parte.Color = pintura.franja
+				parte.Material = if pintura.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			elseif zona == "chasis" then
+				parte.Color = pintura.chasis
+			end
+		end
+	end
 end
 
 return Autocaravana

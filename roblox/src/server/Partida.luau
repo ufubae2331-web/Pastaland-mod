@@ -17,6 +17,8 @@ local Formato = require(Shared.Formato)
 
 local Datos = require(script.Parent.Datos)
 local Economia = require(script.Parent.Economia)
+local Monetizacion = require(script.Parent.Monetizacion)
+local Insignias = require(script.Parent.Insignias)
 local Clientes = require(script.Parent.Clientes)
 local Piezas = require(script.Parent.Mundo.Piezas)
 local Autocaravana = require(script.Parent.Mundo.Autocaravana)
@@ -101,7 +103,8 @@ function Partida.nueva(jugadores: { Player }, dificultadId: string)
 	self.extras = nil :: Folder?
 	self.tramo = nil :: Tramo.Tramo?
 	self.zInicioTramo = 0
-	self.z, self.x, self.giro, self.velocidad, self.aturdido = 0, 0, 0, 0, 0
+	self.z, self.x, self.giro, self.velocidad, self.aturdido, self.turbo = 0, 0, 0, 0, 0, 0
+	self.horaPunta = nil :: { inicio: number, fin: number, avisada: boolean }?
 	self.puebloId = Pueblos.inicial
 	self.fase = "viaje"
 	self.masa = 0
@@ -162,8 +165,28 @@ function Partida:flotante(posicion: Vector3, texto: string, color: Color3?, solo
 	self:efecto({ tipo = "flotante", posicion = posicion, texto = texto, color = color }, solo)
 end
 
-function Partida:colocar()
-	self.auto.modelo:PivotTo(CFrame.new(self.origen + Vector3.new(self.x, 0.5, self.z)) * CFrame.Angles(0, self.giro, 0))
+-- Fuera del viaje, el servidor coloca la autocaravana. Durante el viaje solo publica
+-- posición y velocidad en atributos y cada cliente la mueve suavemente (ver cliente/Movimiento).
+function Partida:colocar(forzar: boolean?)
+	local modelo = self.auto.modelo
+	if self.fase == "viaje" and not forzar then
+		modelo:SetAttribute("MovilX", self.x)
+		modelo:SetAttribute("MovilZ", self.z)
+		modelo:SetAttribute("MovilGiro", self.giro)
+		modelo:SetAttribute("MovilVelocidad", self.velocidad)
+		return
+	end
+	modelo:PivotTo(CFrame.new(self.origen + Vector3.new(self.x, 0.5, self.z)) * CFrame.Angles(0, self.giro, 0))
+end
+
+function Partida:movimientoCliente(activo: boolean)
+	local modelo = self.auto.modelo
+	modelo:SetAttribute("MovilOrigen", self.origen + Vector3.new(0, 0.5, 0))
+	modelo:SetAttribute("MovilX", self.x)
+	modelo:SetAttribute("MovilZ", self.z)
+	modelo:SetAttribute("MovilGiro", self.giro)
+	modelo:SetAttribute("MovilVelocidad", 0)
+	modelo:SetAttribute("MovilActivo", activo)
 end
 
 function Partida:conductor(): Player?
@@ -321,15 +344,22 @@ function Partida:crearAvisos()
 	self.avisoConducir = Piezas.aviso(auto.asientoConductor, "Conducir", "🚐 Volante", 0)
 	self.avisoConducir.MaxActivationDistance = 14
 	self.avisoConducir.Triggered:Connect(function(j)
-		if partidaDe[j] == self and self.fase == "viaje" and not self:conductor() then
-			self:sentar(j, self.auto.asientoConductor)
-			self.sucio = true
-			self:aviso(`🚐 ¡{j.DisplayName} se pone al volante!`, Tema.Colores.Turquesa)
-		end
+		self:tomarVolante(j)
 	end)
 end
 
 -- ===== Viaje =====
+
+function Partida:tomarVolante(j: Player): boolean
+	if partidaDe[j] == self and self.fase == "viaje" and not self:conductor() then
+		if self:sentar(j, self.auto.asientoConductor) then
+			self.sucio = true
+			self:aviso(`🚐 ¡{j.DisplayName} se pone al volante!`, Tema.Colores.Turquesa)
+			return true
+		end
+	end
+	return false
+end
 
 function Partida:limpiarPuesto()
 	for _, c in self.clientes do
@@ -380,8 +410,12 @@ function Partida:iniciarViaje(puebloId: string)
 		self.tramo.carpeta:Destroy()
 	end
 	self.zInicioTramo = self.z
-	self.x, self.giro, self.velocidad, self.aturdido = 0, 0, 0, 0
-	self:colocar()
+	self.x, self.giro, self.velocidad, self.aturdido, self.turbo = 0, 0, 0, 0, 0
+	self:colocar(true)
+	local perfilAnfitrion = Datos.obtener(self.anfitrion)
+	Autocaravana.pintar(self.auto, if perfilAnfitrion then perfilAnfitrion.equipado.pintura else "clasica")
+	self.auto.escape.Enabled = true
+	self:movimientoCliente(true)
 	self.tramo = Tramo.construir(self.carpeta, self.origen, self.z, puebloId, self.rng)
 	self:calcularRecetas()
 	self:asientosActivos(true)
@@ -423,6 +457,14 @@ function Partida:pilotoAutomatico(): number
 		local d = o.z - self.z
 		if o.activo and d > -12 and d < 85 and (not peligro or o.z < peligro.z) then
 			peligro = o
+		end
+	end
+	local t = ahora()
+	for _, c in tramo.coches do
+		local zc = Tramo.zCoche(c, t)
+		local d = zc - self.z
+		if c.activo and d > -16 and d < 95 and (not peligro or zc < peligro.z) then
+			peligro = { x = c.x, z = zc }
 		end
 	end
 	if peligro and math.abs(peligro.x - objetivo) < 12 then
@@ -482,6 +524,9 @@ function Partida:pasoViaje(dt: number, t: number)
 	if self.aturdido > 0 then
 		self.aturdido -= dt
 		objetivo *= 0.35
+	elseif self.turbo > 0 and conduce then
+		self.turbo -= dt
+		objetivo *= 1.7
 	end
 	local restante = tramo.parqueZ - self.z
 	if restante < 80 then
@@ -509,6 +554,26 @@ function Partida:pasoViaje(dt: number, t: number)
 		if m.activo and math.abs(m.z - self.z) < 20 and math.abs(m.x - self.x) < 10.5 then
 			m.activo = false
 			self:cogerMoneda(m)
+		end
+	end
+	for _, tb in tramo.turbos do
+		if tb.activo and math.abs(tb.z - self.z) < 20 and math.abs(tb.x - self.x) < 10 then
+			tb.activo = false
+			self.turbo = 2.5
+			self:flotante(tb.parte.Position + Vector3.new(0, 8, 0), "⚡ ¡TURBO!", Tema.Colores.Turquesa)
+			self:efecto({ tipo = "sonido", nombre = "turbo" })
+		end
+	end
+	for _, c in tramo.coches do
+		if c.activo then
+			local zc = Tramo.zCoche(c, t)
+			if math.abs(zc - self.z) < 24 and math.abs(c.x - self.x) < 11 then
+				c.activo = false
+				-- Se coloca donde lo ven los clientes y sale volando.
+				c.raiz:SetAttribute("MovilVelocidad", nil)
+				c.raiz.CFrame = CFrame.new(self.origen + Vector3.new(c.x, 2.5, zc))
+				self:choque({ parte = c.raiz, x = c.x, z = zc, activo = false })
+			end
 		end
 	end
 
@@ -546,7 +611,9 @@ function Partida:cogerMoneda(m: Tramo.ObjetoCamino)
 	for _, j in self.jugadores do
 		local perfil = Datos.obtener(j)
 		if perfil then
-			local valor = math.floor(Economia.monedaCamino(perfil, self.puebloId) * self.dificultad.recompensa)
+			local valor = math.floor(
+				Economia.monedaCamino(perfil, self.puebloId) * self.dificultad.recompensa * Monetizacion.multiplicador(j)
+			)
 			Datos.sumarMonedas(j, valor)
 			self.ganado[j] = (self.ganado[j] or 0) + valor
 			self:flotante(posicion + Vector3.new(0, 4, 0), "+🪙 " .. Formato.numero(valor), Tema.Colores.Amarillo, j)
@@ -572,7 +639,9 @@ end
 function Partida:llegar()
 	self.fase = "montaje"
 	self.velocidad, self.x, self.giro = 0, 0, 0
-	self:colocar()
+	self:movimientoCliente(false)
+	self:colocar(true)
+	self.auto.escape.Enabled = false
 	self.avisoConducir.Enabled = false
 	self.auto.letreroPiloto.Text = ""
 	for _, j in self.jugadores do
@@ -702,6 +771,22 @@ end
 
 -- ===== Servicio =====
 
+-- Platos por minuto del Ayudante Ñoqui (+4 si alguien del grupo tiene el pase Ayudante VIP).
+function Partida:ritmoAyudante(): number
+	local ritmo = Mejoras.valor("ayudante", self:mejorNivel("ayudante"))
+	for _, j in self.jugadores do
+		if Monetizacion.tienePase(j, "ayudanteVIP") then
+			return ritmo + 4
+		end
+	end
+	return ritmo
+end
+
+function Partida:enHoraPunta(t: number): boolean
+	local hp = self.horaPunta
+	return hp ~= nil and t >= hp.inicio and t < hp.fin
+end
+
 function Partida:tiempoCoccion(): number
 	return Config.TIEMPO_COCCION * Mejoras.valor("olla", self:mejorNivel("olla"))
 end
@@ -711,8 +796,10 @@ function Partida:iniciarServicio()
 	local t = ahora()
 	self.fin = t + Config.DURACION_SERVICIO
 	self.proxCliente = t + 1.5
-	local ayudante = Mejoras.valor("ayudante", self:mejorNivel("ayudante"))
+	local ayudante = self:ritmoAyudante()
 	self.proxAyudante = if ayudante > 0 then t + 60 / ayudante else math.huge
+	local inicioPunta = t + self.rng:NextNumber(25, Config.DURACION_SERVICIO - Config.DURACION_HORA_PUNTA - 10)
+	self.horaPunta = { inicio = inicioPunta, fin = inicioPunta + Config.DURACION_HORA_PUNTA, avisada = false }
 	for _, aviso in self.avisosCocina do
 		aviso.Enabled = true
 	end
@@ -857,12 +944,17 @@ function Partida:pagar(cliente: Clientes.Cliente, factor: number, quien: Player?
 		self.masa -= 1
 		fresca = true
 	end
-	local extra = factor * (if fresca then 1.5 else 1) * (1 + math.min(self.combo, 10) * 0.1)
+	local extra = factor
+		* (if fresca then 1.5 else 1)
+		* (1 + math.min(self.combo, 10) * 0.1)
+		* (if cliente.vip then Config.PAGO_VIP else 1)
+		* (if self:enHoraPunta(ahora()) then 2 else 1)
 	local posicion = cliente.raiz.Position + Vector3.new(0, 7, 0)
 	for _, j in self.jugadores do
 		local perfil = Datos.obtener(j)
 		if perfil then
 			local valor = Economia.valorPlato(perfil, cliente.pasta, cliente.salsa, self.puebloId, self.dificultad.recompensa, fraccion, extra)
+				* Monetizacion.multiplicador(j)
 			Datos.sumarMonedas(j, valor)
 			self.ganado[j] = (self.ganado[j] or 0) + valor
 			if j == quien then
@@ -913,6 +1005,14 @@ function Partida:servir(j: Player)
 	self.combo += 1
 	self.mejorCombo = math.max(self.mejorCombo, self.combo)
 	self:pagar(elegido, 1, j)
+	for _, jj in self.jugadores do
+		local perfil = Datos.obtener(jj)
+		if perfil then
+			perfil.mejorCombo = math.max(perfil.mejorCombo, self.combo)
+		end
+		Insignias.revisar(jj)
+	end
+	self:efecto({ tipo = "sonido", nombre = "servir" })
 	if self.combo >= 3 then
 		self:aviso(`🔥 ¡COMBO x{self.combo}!`, Tema.Colores.Rosa)
 	end
@@ -946,14 +1046,22 @@ function Partida:nuevoCliente(t: number)
 		* Mejoras.valor("musica", self:mejorNivel("musica"))
 		* self.dificultad.paciencia
 	local inicio = self:mundo(CFrame.new(75, 0, self.rng:NextNumber(-25, 25)))
+	local vip = self.rng:NextNumber() < Config.PROB_VIP
+	if vip then
+		paciencia *= 0.7
+	end
 	local cliente = Clientes.crear(
 		self.carpeta,
 		inicio,
 		pastas[self.rng:NextInteger(1, #pastas)],
 		salsas[self.rng:NextInteger(1, #salsas)],
 		puesto,
-		paciencia
+		paciencia,
+		vip
 	)
+	if vip then
+		self:aviso("👑 ¡Llega un cliente VIP! Paga ×5", Tema.Colores.Amarillo)
+	end
 	self.puestos[puesto] = true
 	table.insert(self.clientes, cliente)
 	local tween = Clientes.caminar(cliente, self:mundo(self.auto.puestosCola[puesto]))
@@ -975,11 +1083,20 @@ function Partida:pasoServicio(dt: number, t: number)
 			* Mejoras.valor("cartel", self:mejorNivel("cartel"))
 			/ self.dificultad.clientes
 			/ (1 + 0.4 * (#self.jugadores - 1))
+			/ (if self:enHoraPunta(t) then 2 else 1)
 		self.proxCliente = t + intervalo * self.rng:NextNumber(0.7, 1.3)
 		self:nuevoCliente(t)
 	end
+	local hp = self.horaPunta
+	if hp and not hp.avisada and t >= hp.inicio then
+		hp.avisada = true
+		self.proxCliente = t
+		self:aviso("⚡ ¡HORA PUNTA! Llegan más clientes y todo paga ×2", Tema.Colores.Naranja)
+		self:efecto({ tipo = "sonido", nombre = "evento" })
+		self.sucio = true
+	end
 	if t >= self.proxAyudante then
-		local ayudante = Mejoras.valor("ayudante", self:mejorNivel("ayudante"))
+		local ayudante = self:ritmoAyudante()
 		self.proxAyudante = t + 60 / math.max(ayudante, 0.01)
 		for _, c in self.clientes do
 			if c.estado == "esperando" then
@@ -1018,6 +1135,9 @@ function Partida:pasoServicio(dt: number, t: number)
 			else "✅"
 		table.insert(partes, pasta.emoji .. estado)
 	end
+	if self.auto.vapor then
+		self.auto.vapor.Enabled = #self.olla > 0
+	end
 	local capacidad = Mejoras.valor("ollaGrande", self:mejorNivel("ollaGrande"))
 	self.auto.ollaTexto.Text = if #partes == 0
 		then `🍲 vacía (0/{capacidad})`
@@ -1039,6 +1159,17 @@ function Partida:terminarServicio()
 		self:mostrarMano(j)
 	end
 	self.olla = {}
+	self.horaPunta = nil
+	if self.auto.vapor then
+		self.auto.vapor.Enabled = false
+	end
+	for _, j in self.jugadores do
+		local perfil = Datos.obtener(j)
+		if perfil then
+			perfil.diasCompletados += 1
+		end
+		Insignias.revisar(j)
+	end
 	local total = self.servidos + self.enfadados
 	local estrellas = 0
 	if self.servidos > 0 then
@@ -1086,6 +1217,18 @@ function Partida:estadoPara(j: Player)
 	for _, jj in self.jugadores do
 		table.insert(nombres, jj.DisplayName)
 	end
+	local pedidos = {}
+	for _, c in self.clientes do
+		if c.estado == "esperando" then
+			table.insert(pedidos, { pasta = c.pasta, salsa = c.salsa, vip = c.vip, resto = c.restante / c.paciencia })
+		end
+	end
+	local olla = {}
+	local coccion = self:tiempoCoccion()
+	local t = ahora()
+	for _, e in self.olla do
+		table.insert(olla, { pasta = e.pasta, lista = t - e.inicio >= coccion })
+	end
 	local conductor = self:conductor()
 	local progreso = 1
 	if self.fase == "viaje" and self.tramo then
@@ -1112,6 +1255,11 @@ function Partida:estadoPara(j: Player)
 		resumen = self.resumen,
 		pueblos = self:pueblosDisponibles(),
 		mano = self.mano[j],
+		slot = self.slot,
+		pedidos = pedidos,
+		horaPunta = self:enHoraPunta(ahora()),
+		turbo = self.turbo > 0,
+		olla = olla,
 	}
 end
 
@@ -1249,6 +1397,11 @@ function Partida.iniciar()
 		if accion == "salir" then
 			p:quitar(j, true)
 			return true, "👋 ¡Hasta pronto!"
+		elseif accion == "conducir" then
+			if p:tomarVolante(j) then
+				return true, nil
+			end
+			return false, "Ahora no se puede conducir"
 		elseif accion == "dejarVolante" then
 			if p:conductor() == j then
 				local asiento = p:asientoLibre()

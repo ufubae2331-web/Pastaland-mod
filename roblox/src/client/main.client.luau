@@ -1,8 +1,14 @@
--- Punto de entrada del cliente: arranca la interfaz y los controles.
-local UI = script.Parent:WaitForChild("UI")
+-- Punto de entrada del cliente: arranca la interfaz, los controles y los efectos.
+local Cliente = script.Parent
+local UI = Cliente:WaitForChild("UI")
 
 require(UI.Efectos).iniciar()
 require(UI.Tienda).iniciar()
+require(UI.Recompensas).iniciar()
 require(UI.Lobby).iniciar()
 require(UI.HUD).iniciar()
-require(script.Parent:WaitForChild("Conduccion")).iniciar()
+require(Cliente:WaitForChild("Conduccion")).iniciar()
+require(Cliente:WaitForChild("Movimiento")).iniciar()
+require(Cliente:WaitForChild("Ambiente")).iniciar()
+require(Cliente:WaitForChild("MascotasVisual")).iniciar()
+require(Cliente:WaitForChild("Guia")).iniciar()

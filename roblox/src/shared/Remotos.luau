@@ -15,6 +15,7 @@ local FUNCIONES = {
 	"AccionLobby",
 	"Comprar",
 	"AccionPartida",
+	"Reclamar", -- recompensa diaria y regalos por tiempo
 }
 
 local carpeta: Folder

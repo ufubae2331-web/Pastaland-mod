@@ -18,6 +18,7 @@ export type Cliente = {
 	paciencia: number,
 	restante: number,
 	estado: string, -- "llegando" | "esperando" | "yendose"
+	vip: boolean,
 }
 
 local CARAS = { "😀", "😊", "😋", "🤩", "😄", "🙂" }
@@ -25,16 +26,25 @@ local SOMBREROS = { "🎩", "👒", "🧢", "👑", "🎀", "" }
 
 local Clientes = {}
 
-function Clientes.crear(padre: Instance, inicio: CFrame, pastaId: string, salsaId: string, puesto: number, paciencia: number): Cliente
+function Clientes.crear(
+	padre: Instance,
+	inicio: CFrame,
+	pastaId: string,
+	salsaId: string,
+	puesto: number,
+	paciencia: number,
+	vip: boolean?
+): Cliente
 	local modelo = Instance.new("Model")
 	modelo.Name = "Cliente"
-	local color = Tema.colorAleatorio()
+	local color = if vip then Color3.fromRGB(255, 200, 40) else Tema.colorAleatorio()
 	local raiz = Piezas.parte(modelo, {
 		Name = "Cuerpo",
 		Size = Vector3.new(2.6, 3.2, 1.8),
 		CFrame = inicio * CFrame.new(0, 2.6, 0),
 		Color = color,
 		CanCollide = false,
+		Material = if vip then Enum.Material.Neon else Enum.Material.SmoothPlastic,
 	})
 	local function pegada(props): Part
 		local p = Piezas.parte(modelo, props)
@@ -74,7 +84,7 @@ function Clientes.crear(padre: Instance, inicio: CFrame, pastaId: string, salsaI
 	cara.TextScaled = true
 	cara.Text = CARAS[math.random(1, #CARAS)]
 	cara.Parent = guiCara
-	local sombrero = SOMBREROS[math.random(1, #SOMBREROS)]
+	local sombrero = if vip then "👑" else SOMBREROS[math.random(1, #SOMBREROS)]
 	if sombrero ~= "" then
 		Piezas.flotante(cabeza, sombrero, 2, 2, 1.8)
 	end
@@ -97,8 +107,26 @@ function Clientes.crear(padre: Instance, inicio: CFrame, pastaId: string, salsaI
 	esquinas.Parent = fondo
 	local borde = Instance.new("UIStroke")
 	borde.Thickness = 4
-	borde.Color = salsa.color
+	borde.Color = if vip then Color3.fromRGB(255, 190, 0) else salsa.color
+	borde.Thickness = if vip then 7 else 4
 	borde.Parent = fondo
+	if vip then
+		fondo.BackgroundColor3 = Color3.fromRGB(255, 245, 200)
+		local etiqueta = Instance.new("TextLabel")
+		etiqueta.BackgroundTransparency = 1
+		etiqueta.AnchorPoint = Vector2.new(0.5, 1)
+		etiqueta.Position = UDim2.fromScale(0.5, 0)
+		etiqueta.Size = UDim2.new(1, 0, 0.35, 0)
+		etiqueta.TextScaled = true
+		etiqueta.Font = Tema.Fuente
+		etiqueta.TextColor3 = Color3.fromRGB(255, 190, 0)
+		etiqueta.Text = "👑 VIP ×5"
+		etiqueta.Parent = fondo
+		local b = Instance.new("UIStroke")
+		b.Thickness = 3
+		b.Color = Tema.Colores.Oscuro
+		b.Parent = etiqueta
+	end
 	local iconos = Instance.new("TextLabel")
 	iconos.BackgroundTransparency = 1
 	iconos.Size = UDim2.new(1, 0, 0.5, 0)
@@ -141,6 +169,7 @@ function Clientes.crear(padre: Instance, inicio: CFrame, pastaId: string, salsaI
 		paciencia = paciencia,
 		restante = paciencia,
 		estado = "llegando",
+		vip = vip == true,
 	}
 end
 

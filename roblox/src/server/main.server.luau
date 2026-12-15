@@ -2,19 +2,30 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-require(Shared.Remotos) -- crea los remotos antes que nada
+local Remotos = require(Shared.Remotos) -- crea los remotos antes que nada
 local Config = require(Shared.Config)
-local Remotos = require(Shared.Remotos)
 
 local Datos = require(script.Parent.Datos)
 local Economia = require(script.Parent.Economia)
+local Monetizacion = require(script.Parent.Monetizacion)
+local Insignias = require(script.Parent.Insignias)
+local Recompensas = require(script.Parent.Recompensas)
+local Personaje = require(script.Parent.Personaje)
+local Clasificacion = require(script.Parent.Clasificacion)
 local Partida = require(script.Parent.Partida)
 local Salas = require(script.Parent.Salas)
 local Lobby = require(script.Parent.Mundo.Lobby)
 
 Lobby.iluminar()
 Lobby.construir()
+
+-- Primero los módulos que escuchan "Datos.Cargado"; luego empieza la carga de jugadores.
+Monetizacion.iniciar()
+Insignias.iniciar()
+Recompensas.iniciar()
+Personaje.iniciar()
 Datos.iniciar()
+Clasificacion.iniciar()
 Partida.iniciar()
 Salas.iniciar()
 

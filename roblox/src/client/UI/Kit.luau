@@ -159,6 +159,7 @@ function Kit.boton(texto: string, color: Color3, alPulsar: (() -> ())?, props: {
 		TweenService:Create(escala, TweenInfo.new(0.08), { Scale = 0.9 }):Play()
 	end)
 	b.Activated:Connect(function()
+		require(script.Parent.Parent.Sonidos).tocar("clic")
 		TweenService:Create(escala, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		if alPulsar then
 			alPulsar()

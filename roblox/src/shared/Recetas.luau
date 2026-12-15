@@ -19,7 +19,7 @@ export type Salsa = {
 
 local pastas: { Pasta } = {
 	{ id = "espaguetis", nombre = "Espaguetis", emoji = "🍝", color = Color3.fromRGB(255, 221, 120), precio = 10, coste = 0 },
-	{ id = "macarrones", nombre = "Macarrones", emoji = "🌀", color = Color3.fromRGB(255, 196, 92), precio = 15, coste = 300 },
+	{ id = "macarrones", nombre = "Macarrones", emoji = "🌀", color = Color3.fromRGB(255, 196, 92), precio = 15, coste = 200 },
 	{ id = "lazos", nombre = "Lazos", emoji = "🎀", color = Color3.fromRGB(255, 170, 200), precio = 24, coste = 2000 },
 	{ id = "ravioles", nombre = "Ravioles", emoji = "🥟", color = Color3.fromRGB(250, 230, 170), precio = 38, coste = 12000 },
 	{ id = "noquis", nombre = "Ñoquis", emoji = "🥔", color = Color3.fromRGB(230, 200, 140), precio = 60, coste = 60000 },

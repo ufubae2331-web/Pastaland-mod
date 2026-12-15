@@ -6,7 +6,14 @@ local Config = require(Shared.Config)
 local Recetas = require(Shared.Recetas)
 local Mejoras = require(Shared.Mejoras)
 local Pueblos = require(Shared.Pueblos)
+local Cosmeticos = require(Shared.Cosmeticos)
+local Mascotas = require(Shared.Mascotas)
+local Remotos = require(Shared.Remotos)
 local Datos = require(script.Parent.Datos)
+local Insignias = require(script.Parent.Insignias)
+local Personaje = require(script.Parent.Personaje)
+
+local eventoEfecto = Remotos.evento("Efecto")
 
 local Economia = {}
 
@@ -17,8 +24,9 @@ function Economia.nivel(perfil: Datos.Perfil?, id: string): number
 	return perfil.mejoras[id] or 0
 end
 
+-- Estrellas del renacer y mascotas equipadas: se aplican a todo lo que se gana jugando.
 function Economia.bonoEstrellas(perfil: Datos.Perfil): number
-	return 1 + Config.BONO_ESTRELLA * perfil.estrellas
+	return (1 + Config.BONO_ESTRELLA * perfil.estrellas) * (1 + Mascotas.bonoTotal(perfil.mascotasEquipadas))
 end
 
 -- Monedas que gana UN jugador por un plato, con sus propias mejoras.
@@ -108,6 +116,7 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 		end
 		perfil.pueblos[id] = true
 		Datos.enviar(jugador)
+		Insignias.revisar(jugador)
 		return true, `{pueblo.emoji} ¡Nuevo destino: {pueblo.nombre}!`
 	elseif tipo == "renacer" then
 		local ganadas = Economia.estrellasPorRenacer(perfil)
@@ -123,7 +132,60 @@ function Economia.comprar(jugador: Player, tipo: string, id: string): (boolean, 
 		perfil.estrellas += ganadas
 		perfil.renacimientos += 1
 		Datos.enviar(jugador)
+		Insignias.revisar(jugador)
 		return true, `⭐ ¡Renaciste con {ganadas} estrellas nuevas!`
+	elseif tipo == "pintura" or tipo == "gorro" then
+		local item: any = if tipo == "pintura" then Cosmeticos.pinturaPorId[id] else Cosmeticos.gorroPorId[id]
+		if not item then
+			return false, "Eso no existe"
+		end
+		if not perfil.cosmeticos[id] then
+			if item.pase then
+				return false, "Se consigue con un pase de la tienda VIP"
+			end
+			if not Datos.gastar(jugador, item.coste) then
+				return false, "Te faltan monedas"
+			end
+			perfil.cosmeticos[id] = true
+		end
+		perfil.equipado[tipo] = id
+		Datos.enviar(jugador)
+		Personaje.aplicar(jugador)
+		return true, `{item.emoji} ¡{item.nombre} equipado!`
+	elseif tipo == "huevo" then
+		local precio = Mascotas.costeHuevo(perfil.huevosAbiertos)
+		if not Datos.gastar(jugador, precio) then
+			return false, "Te faltan monedas"
+		end
+		local mascota = Mascotas.sortear(math.random())
+		perfil.huevosAbiertos += 1
+		perfil.mascotas[mascota.id] = (perfil.mascotas[mascota.id] or 0) + 1
+		-- La primera de cada tipo se equipa sola si hay hueco.
+		if #perfil.mascotasEquipadas < Mascotas.MAX_EQUIPADAS and not table.find(perfil.mascotasEquipadas, mascota.id) then
+			table.insert(perfil.mascotasEquipadas, mascota.id)
+		end
+		Datos.enviar(jugador)
+		Personaje.aplicar(jugador)
+		Insignias.revisar(jugador)
+		eventoEfecto:FireClient(jugador, { tipo = "huevo", mascota = mascota.id })
+		local rareza = Mascotas.rarezas[mascota.rareza]
+		return true, `{mascota.emoji} ¡{mascota.nombre} ({rareza.nombre})!`
+	elseif tipo == "equiparMascota" then
+		if not Mascotas.porId[id] or (perfil.mascotas[id] or 0) <= 0 then
+			return false, "No tienes esa mascota"
+		end
+		local i = table.find(perfil.mascotasEquipadas, id)
+		if i then
+			table.remove(perfil.mascotasEquipadas, i)
+		else
+			if #perfil.mascotasEquipadas >= Mascotas.MAX_EQUIPADAS then
+				return false, `Solo puedes llevar {Mascotas.MAX_EQUIPADAS} mascotas`
+			end
+			table.insert(perfil.mascotasEquipadas, id)
+		end
+		Datos.enviar(jugador)
+		Personaje.aplicar(jugador)
+		return true, if i then "Mascota guardada" else `{Mascotas.porId[id].emoji} ¡Te acompaña!`
 	end
 	return false, "Compra no válida"
 end

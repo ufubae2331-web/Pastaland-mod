@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Tema = require(Shared.Tema)
 local Remotos = require(Shared.Remotos)
+local Mascotas = require(Shared.Mascotas)
 local Kit = require(script.Parent.Kit)
+local Sonidos = require(script.Parent.Parent.Sonidos)
 
 local C = Tema.Colores
 local Efectos = {}
@@ -145,6 +147,56 @@ function Efectos.temblor()
 	end)
 end
 
+-- Animación de abrir un huevo: tiembla, se rompe y sale la mascota.
+function Efectos.huevo(id: string)
+	local mascota = Mascotas.porId[id]
+	if not mascota then
+		return
+	end
+	local rareza = Mascotas.rarezas[mascota.rareza]
+	local fondo = Kit.nuevo("Frame", {
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 20,
+		Parent = raiz,
+	})
+	local icono = Kit.texto({
+		Text = "🥚",
+		ConBorde = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(260, 260),
+		ZIndex = 21,
+		Parent = fondo,
+	})
+	Kit.pop(icono, 0.2)
+	for i = 1, 8 do
+		icono.Rotation = if i % 2 == 0 then 14 else -14
+		Sonidos.tocar("clic", true)
+		task.wait(0.12 + i * 0.015)
+	end
+	icono.Rotation = 0
+	icono.Text = mascota.emoji
+	Kit.pop(icono, 0.3)
+	Sonidos.tocar("logro")
+	Efectos.confeti()
+	local nombre = Kit.texto({
+		Text = `{mascota.nombre}\n{rareza.nombre} · +{math.floor(mascota.bono * 100)}% monedas`,
+		TextColor3 = rareza.color,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.65),
+		Size = UDim2.fromOffset(640, 110),
+		GrosorBorde = 5,
+		ZIndex = 21,
+		Parent = fondo,
+	})
+	Kit.pop(nombre, 0.4)
+	task.delay(2.6, function()
+		fondo:Destroy()
+	end)
+end
+
 function Efectos.iniciar()
 	Remotos.evento("Efecto").OnClientEvent:Connect(function(datos)
 		if type(datos) ~= "table" then
@@ -154,10 +206,22 @@ function Efectos.iniciar()
 			Efectos.aviso(datos.texto, datos.color)
 		elseif datos.tipo == "flotante" then
 			Efectos.flotante(datos.posicion, datos.texto, datos.color)
+			if string.find(datos.texto, "🪙", 1, true) then
+				Sonidos.tocar("moneda", true)
+			end
 		elseif datos.tipo == "confeti" then
 			Efectos.confeti()
 		elseif datos.tipo == "temblor" then
 			Efectos.temblor()
+			Sonidos.tocar("choque", true)
+		elseif datos.tipo == "logro" then
+			Efectos.aviso(datos.texto, datos.color)
+			Efectos.confeti()
+			Sonidos.tocar("logro")
+		elseif datos.tipo == "huevo" then
+			task.spawn(Efectos.huevo, datos.mascota)
+		elseif datos.tipo == "sonido" then
+			Sonidos.tocar(datos.nombre)
 		end
 	end)
 end
